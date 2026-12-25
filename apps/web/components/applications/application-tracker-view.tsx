@@ -14,7 +14,9 @@ import React, { useCallback, useEffect, useState } from "react";
 
 import { PageHeader } from "@/components/ui/page-header";
 import type { TrackedApplication } from "@/lib/api";
+import { placeCard } from "@/lib/application-board";
 
+import { ApplicationBoard } from "./application-board";
 import { ReminderBadges } from "./reminder-badges";
 
 /* ── Status config ───────────────────────────────────────────────────────── */
@@ -281,6 +283,8 @@ function EmptyApplications({ onGoToJobs }: { onGoToJobs?: () => void }) {
 
 /* ── Main component ──────────────────────────────────────────────────────── */
 
+const VIEW_KEY = "careeros_applications_view";
+
 interface ApplicationTrackerViewProps {
   onGoToJobs?: () => void;
 }
@@ -289,12 +293,14 @@ export function ApplicationTrackerView({ onGoToJobs }: ApplicationTrackerViewPro
   const [apps, setApps] = useState<EnrichedApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [moveError, setMoveError] = useState<string | null>(null);
+  const [view, setView] = useState<"board" | "list">("board");
   const [filterStatus, setFilterStatus] = useState<ApplicationStatus | "all">("all");
 
   /* ── Load applications ──────────────────────────────────────────────── */
 
-  const loadApplications = useCallback(async () => {
-    setLoading(true);
+  const loadApplications = useCallback(async (options?: { quiet: boolean }) => {
+    if (!options?.quiet) setLoading(true);
     setError(null);
     try {
       const res = await fetch("/api/applications", {
@@ -323,6 +329,35 @@ export function ApplicationTrackerView({ onGoToJobs }: ApplicationTrackerViewPro
   useEffect(() => {
     void loadApplications();
   }, [loadApplications]);
+
+  useEffect(() => {
+    if (localStorage.getItem(VIEW_KEY) === "list") setView("list");
+  }, []);
+
+  const chooseView = (next: "board" | "list") => {
+    localStorage.setItem(VIEW_KEY, next);
+    setView(next);
+  };
+
+  /* ── Board moves ────────────────────────────────────────────────────── */
+
+  const handleMove = async (
+    applicationId: string,
+    status: ApplicationStatus,
+    beforeId: string | null,
+  ) => {
+    setMoveError(null);
+    setApps((prev) => placeCard(prev, applicationId, status, beforeId));
+    const response = await fetch(`/api/applications/${applicationId}/move`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status, beforeId }),
+    }).catch(() => null);
+    if (!response?.ok) {
+      setMoveError("That move couldn't be saved, so the card is back where it was. Try again.");
+      await loadApplications({ quiet: true });
+    }
+  };
 
   /* ── Status change ──────────────────────────────────────────────────── */
 
@@ -388,14 +423,26 @@ export function ApplicationTrackerView({ onGoToJobs }: ApplicationTrackerViewPro
         title="Applications"
         description="Every job you're pursuing, from saved to offer."
         actions={
-          <button type="button" onClick={() => void loadApplications()} className="btn btn-secondary">
-            Refresh
-          </button>
+          <div className="flex rounded-full border border-line-strong bg-surface p-1" role="group" aria-label="View">
+            {(["board", "list"] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                onClick={() => chooseView(option)}
+                aria-pressed={view === option}
+                className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${
+                  view === option ? "bg-mint text-ink" : "text-ink-soft hover:text-ink"
+                }`}
+              >
+                {option === "board" ? "Board" : "List"}
+              </button>
+            ))}
+          </div>
         }
       />
 
       {/* Filter bar */}
-      {!loading && apps.length > 0 && (
+      {!loading && view === "list" && apps.length > 0 && (
         <div className="flex gap-2 flex-wrap">
           {(["all", ...ORDERED_STATUSES] as const).map((s) => {
             const isActive = filterStatus === s;
@@ -418,8 +465,21 @@ export function ApplicationTrackerView({ onGoToJobs }: ApplicationTrackerViewPro
         </div>
       )}
 
+      {moveError && (
+        <p role="alert" className="rounded-xl border border-danger-line bg-danger-wash px-4 py-3 text-sm text-danger">
+          {moveError}
+        </p>
+      )}
+
       {/* Content */}
-      {loading ? (
+      {!loading && !error && view === "board" && apps.length > 0 ? (
+        <ApplicationBoard
+          applications={apps}
+          onMove={(id, status, beforeId) => {
+            void handleMove(id, status, beforeId);
+          }}
+        />
+      ) : loading ? (
         <div className="flex flex-col gap-2.5">
           {[1, 2, 3].map((i) => (
             <div

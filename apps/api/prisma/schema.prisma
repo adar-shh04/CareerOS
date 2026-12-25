@@ -496,6 +496,8 @@ model Application {
   /// Date-only semantics: stored as UTC midnight of the chosen calendar day.
   followUpAt      DateTime?                  @map("follow_up_at")
   deadlineAt      DateTime?                  @map("deadline_at")
+  /// Order within its board column. NULL = not placed by hand (shown first).
+  boardPosition   Int?                       @map("board_position")
   resumeProfileId String?                    @map("resume_profile_id") @db.Uuid
   resumeVersionId String?                    @map("resume_version_id") @db.Uuid
   createdAt       DateTime                   @default(now()) @map("created_at")

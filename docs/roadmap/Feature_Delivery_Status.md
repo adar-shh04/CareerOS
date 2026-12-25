@@ -53,6 +53,8 @@
 ## Interface
 
 - [x] One design system across the landing page, sign-in, onboarding and console (`docs/design/DESIGN_SYSTEM.md`).
+- [x] Home hub: one card per area with its state and last activity (`GET /workspaces/:id/overview`, never calls AI).
+- [x] Side panel that folds to icons inside an area.
 - [x] Shared console shell with animated page changes, loading, error and not-found screens.
 - [x] Console screens usable from 360px wide and by keyboard for navigation, search and job details.
 - [ ] Contrast of white labels on the brand teal (about 2.9:1; see the design system's known trade-off).
@@ -111,7 +113,7 @@
 - [x] REST: `GET/POST /workspaces/:id/applications`, `GET/PUT/DELETE /workspaces/:id/applications/:applicationId`, `GET .../history`.
 - [x] Follow-up and deadline dates, with in-app reminders (T-05).
 - [ ] Reminders outside the app (calendar or email).
-- [ ] Kanban board view.
+- [x] Board view: drag cards between and within stages (mouse, touch, keyboard), with saved order.
 - [ ] Contacts and interview rounds (T-08, T-09).
 - [ ] Company workspace grouping by organization.
 

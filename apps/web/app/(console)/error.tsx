@@ -25,7 +25,7 @@ export default function ConsoleError({
           Try again
         </button>
         <Link href="/dashboard" className="btn btn-secondary">
-          Go to dashboard
+          Go to Home
         </Link>
       </div>
     </div>

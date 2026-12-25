@@ -50,8 +50,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       {
         id: "nav-dashboard",
         category: "Navigation",
-        title: "Dashboard",
-        subtitle: "Your route, next step and best matches",
+        title: "Home",
+        subtitle: "Every part of your career at a glance",
         icon: LayoutDashboard,
         href: "/dashboard",
       },

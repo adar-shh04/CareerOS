@@ -14,12 +14,13 @@ import type {
   ApplicationStatusHistoryRecord,
   CreateApplicationInput,
   MarkAppliedInput,
+  MoveApplicationInput,
   UpdateApplicationInput,
 } from './applications.types';
 import { APPLICATION_STATUSES } from './applications.types';
 
 type ApplicationWithJob = Application & {
-  job?: Job | null;
+  job?: (Job & { matches?: { overallScore: number }[] }) | null;
 };
 
 type Tx = Prisma.TransactionClient;
@@ -30,6 +31,13 @@ const isUniqueViolation = (error: unknown) =>
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Order of cards in a board column. The web app sorts the same way. */
+const BOARD_ORDER = [
+  { boardPosition: { sort: 'asc', nulls: 'first' } },
+  { updatedAt: 'desc' },
+  { id: 'asc' },
+] satisfies Prisma.ApplicationOrderByWithRelationInput[];
 
 /** Pipeline stages that can only be reached after the user has applied. */
 const POST_APPLY_STATUSES: readonly ApplicationStatus[] = [
@@ -59,7 +67,16 @@ export class ApplicationsService {
   async listByWorkspace(workspaceId: string): Promise<ApplicationRecord[]> {
     const rows = await this.prisma.client.application.findMany({
       where: { organizationId: workspaceId },
-      include: { job: true },
+      include: {
+        job: {
+          include: {
+            matches: {
+              where: { organizationId: workspaceId, resumeProfileId: null },
+              select: { overallScore: true },
+            },
+          },
+        },
+      },
       orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
     });
     return rows.map((r: ApplicationWithJob) => this.map(r));
@@ -231,6 +248,10 @@ export class ApplicationsService {
         where: { id: applicationId },
         data: {
           ...(input.status ? { status: input.status } : {}),
+          // A new column is a new list: the card starts at the top of it.
+          ...(input.status && input.status !== existing.status
+            ? { boardPosition: null }
+            : {}),
           ...(input.notes !== undefined ? { notes: input.notes } : {}),
           ...(appliedAt !== undefined ? { appliedAt } : {}),
           ...(input.followUpAt !== undefined
@@ -259,6 +280,81 @@ export class ApplicationsService {
 
       await this.syncWorkspaceJobState(tx, workspaceId, updated);
       return updated;
+    });
+
+    return this.map(row);
+  }
+
+  /**
+   * Drop an application into a board column at a given place and save that
+   * column's order. Changing column is a normal stage change (history, applied
+   * date, Job Radar state). Moves in one workspace run one at a time.
+   */
+  async move(
+    workspaceId: string,
+    applicationId: string,
+    input: MoveApplicationInput,
+  ): Promise<ApplicationRecord> {
+    this.assertValidStatus(input.status);
+    if (!uuidPattern.test(applicationId)) {
+      throw new NotFoundException(`Application ${applicationId} not found.`);
+    }
+
+    const row = await this.prisma.client.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT id FROM applications
+        WHERE organization_id = ${workspaceId}::uuid
+        ORDER BY id
+        FOR UPDATE`;
+
+      const existing = await tx.application.findFirst({
+        where: { id: applicationId, organizationId: workspaceId },
+        include: { job: true },
+      });
+      if (!existing) {
+        throw new NotFoundException(`Application ${applicationId} not found.`);
+      }
+
+      let current: ApplicationWithJob = existing;
+      if (existing.status !== input.status) {
+        current = await tx.application.update({
+          where: { id: applicationId },
+          data: {
+            status: input.status,
+            ...(input.status === 'applied' && !existing.appliedAt
+              ? { appliedAt: new Date() }
+              : {}),
+          },
+          include: { job: true },
+        });
+        await tx.applicationStatusHistory.create({
+          data: { applicationId, status: input.status, notes: null },
+        });
+        await this.syncWorkspaceJobState(tx, workspaceId, current);
+      }
+
+      const others = await tx.application.findMany({
+        where: {
+          organizationId: workspaceId,
+          status: input.status,
+          id: { not: applicationId },
+        },
+        select: { id: true },
+        orderBy: BOARD_ORDER,
+      });
+      const ids = others.map((o) => o.id);
+      const index = input.beforeId ? ids.indexOf(input.beforeId) : -1;
+      ids.splice(index === -1 ? ids.length : index, 0, applicationId);
+
+      // Raw SQL on purpose: Prisma would also bump updated_at on every card in
+      // the column, and that date means "the user last changed this".
+      await tx.$executeRaw`
+        UPDATE applications AS a
+        SET board_position = o.position - 1
+        FROM unnest(${ids}::uuid[]) WITH ORDINALITY AS o(id, position)
+        WHERE a.id = o.id AND a.organization_id = ${workspaceId}::uuid`;
+
+      return { ...current, boardPosition: ids.indexOf(applicationId) };
     });
 
     return this.map(row);
@@ -323,7 +419,7 @@ export class ApplicationsService {
         const updated = await tx.application.update({
           where: { id: existing.id },
           data: {
-            ...(advancing ? { status: 'applied' } : {}),
+            ...(advancing ? { status: 'applied', boardPosition: null } : {}),
             ...(input.appliedAt
               ? { appliedAt: input.appliedAt }
               : existing.appliedAt
@@ -564,6 +660,9 @@ export class ApplicationsService {
           sourceUrl: row.job.sourceUrl,
           postedAt: row.job.postedAt,
           requiredSkills: row.job.requiredSkills,
+          matchScore: row.job.matches?.[0]
+            ? Math.round(row.job.matches[0].overallScore * 100)
+            : null,
         }
       : null;
 
@@ -578,6 +677,7 @@ export class ApplicationsService {
       deadlineAt: row.deadlineAt,
       resumeProfileId: row.resumeProfileId,
       resumeVersionId: row.resumeVersionId,
+      boardPosition: row.boardPosition,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       job,

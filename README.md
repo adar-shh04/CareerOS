@@ -1,8 +1,10 @@
 # CareerOS
 
-CareerOS is an open-source, self-hostable workspace for running a job search. You describe your experience once. CareerOS uses it to show how well each job fits, build a resume for it, and keep track of every application.
+CareerOS is an open-source, self-hostable platform for managing your career. You describe your experience once. CareerOS uses it to show how well each job fits, build a resume for it, and keep track of every application.
 
-![The CareerOS dashboard: a route showing applications by stage, the next step, best matches and follow-ups](docs/screenshots/dashboard.png)
+![The CareerOS home page: a card for each area showing its current state and last activity](docs/screenshots/home.png)
+
+Home shows every part of your career at a glance: where each one stands and what you last did there.
 
 It is not a job board or a bulk-apply bot. It never applies or sends messages for you, and it works without any AI.
 
@@ -22,9 +24,9 @@ Keep one resume per direction, then save a version for a specific job. You choos
 
 ### Keep applications moving
 
-Follow every application from saved to offer, with notes, history, deadlines and follow-up reminders.
+Drag each application from saved to offer and arrange cards in the order that suits you. Every application keeps its notes, history, deadlines and follow-up reminders.
 
-![The applications list, filtered by stage](docs/screenshots/applications.png)
+![The applications board with a column for each stage](docs/screenshots/applications.png)
 
 ### Get suggestions you control
 
@@ -41,7 +43,7 @@ AI Coach suggests changes to each part of your resume, based only on your profil
 
 **On a phone**
 
-<img src="docs/screenshots/dashboard-mobile.png" alt="The dashboard on a phone" width="320">
+<img src="docs/screenshots/home-mobile.png" alt="The home page on a phone" width="320">
 
 </details>
 
@@ -57,7 +59,7 @@ CareerOS is in active development and has not been deployed publicly. The core p
 | Career Profile | Full editing, import from PDF, DOCX, TXT or LaTeX | Public shareable profile |
 | Job Radar | Paste a job, import a link, search, filter, save, dismiss, explainable scores, keyword coverage | More job sources, saved searches |
 | Resume Studio | LaTeX resumes with a live page preview, versions per job, choosing what is included | Server-side PDF (use the browser's Print / PDF), side-by-side version comparison, cover letters |
-| Applications | Stages, notes, history, deadlines, follow-up reminders in the app | Board view, contacts, interview rounds, email or calendar reminders |
+| Applications | Drag-and-drop board and list, notes, history, deadlines, follow-up reminders in the app | Contacts, interview rounds, email or calendar reminders |
 | AI Coach | Section suggestions with accept or reject | Conversation |
 | Insights | Skills your jobs ask for, a career handbook for 7 fields | Results over time, external market data |
 

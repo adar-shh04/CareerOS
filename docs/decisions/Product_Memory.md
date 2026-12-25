@@ -54,7 +54,9 @@
 ## Design commitments
 
 - **One visual identity (decided 2026-12-25):** the landing page is the source of truth. The console, sign-in and onboarding use its colours, type, shapes and buttons. See `docs/design/DESIGN_SYSTEM.md`; earlier design documents are superseded.
-- The product should be professional and fast. Content leads; brand illustration appears in the console only on the dashboard route.
+- The product should be professional and fast. Content leads; brand illustration stays on the landing page.
+- **Home is a hub (decided 2026-12-25):** CareerOS is a career platform, not an application tracker. After sign-in, Home shows one card per area with its current state and last activity. Each card opens its area.
+- **Board order belongs to the user:** application cards can be dragged between and within columns, and that order is stored.
 - Motion answers a user action and respects reduced-motion settings. Avoid decorative motion and dashboard clutter.
 - Explanations are a first-class UI element, not a hidden model artifact.
 - AI features must surface their evidence sources and confidence level.

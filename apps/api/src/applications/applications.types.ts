@@ -11,6 +11,7 @@ export {
   APPLICATION_STATUSES,
   type ApplicationStats,
   type ApplicationStatus,
+  type MoveApplicationInput,
 } from '@repo/types';
 
 export type ApplicationJobSummary = BaseApplicationJobSummary<Date>;

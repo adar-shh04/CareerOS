@@ -110,7 +110,16 @@ describe('ApplicationsService', () => {
       expect(client.application.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { organizationId: workspaceId },
-          include: { job: true },
+          include: {
+            job: {
+              include: {
+                matches: {
+                  where: { organizationId: workspaceId, resumeProfileId: null },
+                  select: { overallScore: true },
+                },
+              },
+            },
+          },
         }),
       );
     });

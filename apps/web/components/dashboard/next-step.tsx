@@ -53,7 +53,7 @@ export function NextStep({ title, description, ctaText, ctaHref, completeness, i
         </div>
       )}
 
-      <Link href={ctaHref} className="btn btn-primary mt-6 self-start lg:mt-auto">
+      <Link href={ctaHref} className="btn btn-primary mt-6 self-start">
         {ctaText}
       </Link>
     </section>

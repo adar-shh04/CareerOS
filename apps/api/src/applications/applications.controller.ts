@@ -135,6 +135,23 @@ export class ApplicationsController {
   }
 
   /**
+   * POST /workspaces/:workspaceId/applications/:applicationId/move
+   * Drop a card into a board column: before `beforeId`, or at the end.
+   */
+  @Post(':applicationId/move')
+  @HttpCode(HttpStatus.OK)
+  async move(
+    @Param('workspaceId') workspaceId: string,
+    @Param('applicationId') applicationId: string,
+    @Body() body: { status: ApplicationStatus; beforeId?: string | null },
+  ) {
+    return this.applicationsService.move(workspaceId, applicationId, {
+      status: body.status,
+      beforeId: body.beforeId ?? null,
+    });
+  }
+
+  /**
    * DELETE /workspaces/:workspaceId/applications/:applicationId
    * Remove an application tracking record.
    */

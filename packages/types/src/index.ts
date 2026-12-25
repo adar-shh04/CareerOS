@@ -905,6 +905,8 @@ export interface ApplicationJobSummary<TDate = string | Date> {
   sourceUrl?: string | null;
   postedAt?: TDate | null;
   requiredSkills: string[];
+  /** Stored fit against the career profile, 0-100. Only on lists. */
+  matchScore?: number | null;
 }
 
 export interface ApplicationRecord<TDate = string | Date> {
@@ -920,6 +922,8 @@ export interface ApplicationRecord<TDate = string | Date> {
   deadlineAt?: TDate | null;
   resumeProfileId?: string | null;
   resumeVersionId?: string | null;
+  /** Order within its board column; null = not placed by hand (shown first). */
+  boardPosition?: number | null;
   createdAt: TDate;
   updatedAt: TDate;
   job?: ApplicationJobSummary<TDate> | null;
@@ -954,6 +958,13 @@ export interface UpdateApplicationInput<TDate = string | Date> {
   resumeVersionId?: string;
 }
 
+/** Drop an application into a column, before another card or at the end. */
+export interface MoveApplicationInput {
+  status: ApplicationStatus;
+  /** The card it lands in front of; null = end of the column. */
+  beforeId: string | null;
+}
+
 export interface MarkAppliedInput<TDate = string | Date> {
   resumeProfileId?: string;
   notes?: string;
@@ -966,6 +977,42 @@ export interface ApplicationStats {
   applied: number;
   interviewing: number;
   offers: number;
+}
+
+/* ── Home overview ────────────────────────────────────────────────────── */
+
+/** What each area of the console holds and what last happened there. */
+export interface WorkspaceOverview {
+  profile: {
+    updatedAt: string;
+    hasIdentity: boolean;
+    roles: number;
+    skills: number;
+    projects: number;
+    education: number;
+    certifications: number;
+  } | null;
+  jobs: {
+    total: number;
+    saved: number;
+    topMatch: { id: string; title: string; company: string; score: number } | null;
+    last: { action: "added" | "saved"; title: string; company: string; at: string } | null;
+  };
+  applications: {
+    byStatus: Record<ApplicationStatus, number>;
+    last: { title: string; company: string; status: ApplicationStatus; at: string } | null;
+  };
+  resumes: {
+    profiles: number;
+    versions: number;
+    last: { action: "created" | "edited"; name: string; at: string } | null;
+  };
+  coach: { aiAvailable: boolean; resumeName: string | null };
+  insights: {
+    jobsCompared: number;
+    /** The required skill most jobs ask for that the profile lacks. */
+    topGap: { skill: string; jobs: number } | null;
+  };
 }
 
 export * from "./latex.js";

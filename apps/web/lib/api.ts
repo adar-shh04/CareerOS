@@ -29,6 +29,7 @@ import type {
   SectionCoachingResponse,
   UpdateApplicationInput,
   WorkspaceJobStatus,
+  WorkspaceOverview,
 } from "@repo/types";
 
 import { getApiBaseUrl } from "./config";
@@ -859,6 +860,41 @@ export async function updateApplicationState(
   );
 
   return parseResponse<TrackedApplication>(response);
+}
+
+/** Drop an application into a board column, before another card or at the end. */
+export async function moveApplication(
+  sessionCookie: string,
+  workspaceId: string,
+  applicationId: string,
+  input: { status?: string; beforeId?: string | null },
+): Promise<TrackedApplication> {
+  const response = await fetch(
+    `${getWorkspacePath(workspaceId)}/applications/${applicationId}/move`,
+    {
+      method: "POST",
+      headers: {
+        Cookie: sessionCookie,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+  );
+
+  return parseResponse<TrackedApplication>(response);
+}
+
+/** What each console area holds and what last happened there. */
+export async function fetchWorkspaceOverview(
+  sessionCookie: string,
+  workspaceId: string,
+): Promise<WorkspaceOverview> {
+  const response = await fetch(`${getWorkspacePath(workspaceId)}/overview`, {
+    headers: { Cookie: sessionCookie },
+    cache: "no-store",
+  });
+
+  return parseResponse<WorkspaceOverview>(response);
 }
 
 export async function deleteApplication(

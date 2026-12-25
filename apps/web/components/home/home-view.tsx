@@ -1,0 +1,165 @@
+import type { WorkspaceOverview } from "@repo/types";
+import { FileText, MessageCircle, Radar, Route, TrendingUp, UserRound } from "lucide-react";
+
+import { FollowUpReminders } from "@/components/dashboard/follow-up-reminders";
+import { NextStep } from "@/components/dashboard/next-step";
+import { PageHeader } from "@/components/ui/page-header";
+import type { TrackedApplication } from "@/lib/api";
+import { ACTIVE_STAGES, STAGE_LABELS } from "@/lib/application-board";
+
+import { AreaCard } from "./area-card";
+import { getNextStep, getProfileChecklist } from "./next-step";
+
+const count = (n: number, one: string, many = `${one}s`) => `${String(n)} ${n === 1 ? one : many}`;
+
+interface HomeViewProps {
+  firstName: string;
+  overview: WorkspaceOverview;
+  applications: TrackedApplication[];
+}
+
+/** The console home: every area as a card, then what needs attention. */
+export function HomeView({ firstName, overview, applications }: HomeViewProps) {
+  const { profile, jobs, resumes, coach, insights } = overview;
+  const { byStatus, last: lastStage } = overview.applications;
+  const { items, completeness } = getProfileChecklist(profile);
+  const active = ACTIVE_STAGES.reduce((sum, stage) => sum + byStatus[stage], 0);
+  const missing = items.filter((item) => !item.completed);
+  const nextStep = getNextStep(overview, items);
+
+  return (
+    <div className="flex flex-col gap-8">
+      <PageHeader
+        title={`Welcome back, ${firstName}`}
+        description="Everything you're working on, and where you left each part."
+      />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <AreaCard
+          href="/career"
+          name="Career Profile"
+          icon={UserRound}
+          headline={completeness === 100 ? "Your profile is complete" : `${String(completeness)}% complete`}
+          detail={
+            missing[0]
+              ? `Still to add: ${missing.map((item) => item.label.toLowerCase()).join(", ")}`
+              : `${count(profile?.roles ?? 0, "role")}, ${count(profile?.skills ?? 0, "skill")}, ${count(profile?.projects ?? 0, "project")}`
+          }
+          last={profile && { text: "Profile updated", at: profile.updatedAt }}
+        >
+          <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-sunken" aria-hidden="true">
+            <span className="block h-full rounded-full bg-brand" style={{ width: `${String(completeness)}%` }} />
+          </span>
+        </AreaCard>
+
+        <AreaCard
+          href="/jobs"
+          name="Job Radar"
+          icon={Radar}
+          headline={
+            jobs.topMatch
+              ? `${String(jobs.topMatch.score)}% match: ${jobs.topMatch.title}`
+              : jobs.total > 0
+                ? count(jobs.total, "job")
+                : "Add your first job"
+          }
+          detail={
+            jobs.total > 0
+              ? `${count(jobs.total, "job")} on your radar, ${String(jobs.saved)} saved`
+              : "Paste a description or a link to see how well it fits"
+          }
+          last={
+            jobs.last && {
+              text: `${jobs.last.action === "added" ? "Added" : "Saved"} ${jobs.last.title} at ${jobs.last.company}`,
+              at: jobs.last.at,
+            }
+          }
+        />
+
+        <AreaCard
+          href="/applications"
+          name="Applications"
+          icon={Route}
+          headline={active > 0 ? `${String(active)} in progress` : "Nothing in progress"}
+          detail={
+            active > 0
+              ? ACTIVE_STAGES.filter((stage) => byStatus[stage] > 0)
+                  .map((stage) => `${String(byStatus[stage])} ${STAGE_LABELS[stage].toLowerCase()}`)
+                  .join(", ")
+              : "Track a job from saved to offer"
+          }
+          last={
+            lastStage && {
+              text:
+                lastStage.status === "saved"
+                  ? `Started tracking ${lastStage.title}`
+                  : `Moved to ${STAGE_LABELS[lastStage.status].toLowerCase()}: ${lastStage.title}`,
+              at: lastStage.at,
+            }
+          }
+        />
+
+        <AreaCard
+          href="/resumes"
+          name="Resume Studio"
+          icon={FileText}
+          headline={resumes.profiles > 0 ? count(resumes.profiles, "resume") : "Create your first resume"}
+          detail={
+            resumes.versions > 0
+              ? `${count(resumes.versions, "version")} saved for specific jobs`
+              : "Save a version for each job you go for"
+          }
+          last={
+            resumes.last && {
+              text: `${resumes.last.action === "created" ? "Created" : "Edited"} ${resumes.last.name}`,
+              at: resumes.last.at,
+            }
+          }
+        />
+
+        <AreaCard
+          href="/coach"
+          name="AI Coach"
+          icon={MessageCircle}
+          headline={coach.resumeName ? "Review your resume" : "Needs a resume first"}
+          detail={
+            coach.aiAvailable
+              ? "Written suggestions are on"
+              : "Working without AI. Add a key for written suggestions"
+          }
+          last={
+            resumes.last?.action === "edited"
+              ? { text: `Last resume change: ${resumes.last.name}`, at: resumes.last.at }
+              : null
+          }
+          empty="Every suggestion waits for your approval"
+        />
+
+        <AreaCard
+          href="/insights"
+          name="Insights"
+          icon={TrendingUp}
+          headline={insights.topGap ? `Most asked for: ${insights.topGap.skill}` : "No skill gaps found"}
+          detail={
+            insights.topGap
+              ? `${count(insights.topGap.jobs, "job")} ${insights.topGap.jobs === 1 ? "wants" : "want"} it, and it isn't in your profile`
+              : insights.jobsCompared > 0
+                ? "Your profile covers what your jobs ask for"
+                : "Add jobs to see which skills employers want"
+          }
+          last={
+            jobs.last && insights.jobsCompared > 0
+              ? { text: `Compared with ${count(insights.jobsCompared, "job")}`, at: jobs.last.at }
+              : null
+          }
+          empty={insights.jobsCompared > 0 ? `Compared with ${count(insights.jobsCompared, "job")}` : undefined}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <NextStep {...nextStep} completeness={completeness} items={items} />
+        <FollowUpReminders applications={applications} />
+      </div>
+    </div>
+  );
+}

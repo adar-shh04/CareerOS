@@ -13,11 +13,11 @@ glass interface). They are kept for history and are superseded by this one.
 
 ## The idea
 
-The landing page promises "a clearer route". The console delivers on it: a career
-search is a route with stages, and the interface always shows where you are on it and
-what comes next. Bright sky, paper planes and a dashed route line belong to the brand.
-Inside the console they appear once, on the dashboard route. Everywhere else the
-content leads and the brand shows through colour, type and shape.
+The landing page promises "a clearer route". The console delivers on it by always showing
+where each part of a career stands and what to do next. Home is a hub, not a tracker for
+any single thing: one card per area, each with its current state and what last happened
+there. Paper planes and the dashed route belong to the landing page. Inside the console
+the content leads, and the brand shows through colour, type and shape.
 
 ## Colour
 
@@ -94,7 +94,9 @@ One primary button per page header.
 
 ## Motion
 
-- The sidebar and top bar never move between pages. Only the page content changes.
+- The side panel is open on Home and folds to icons inside an area. Pointing at it, or
+  reaching it with the keyboard, opens it over the page without moving the content.
+- The top bar never moves between pages.
 - Page changes: the old content fades, the new content fades in and rises slightly,
   in about a quarter of a second.
 - Loading screens use the shape of the page that is coming.

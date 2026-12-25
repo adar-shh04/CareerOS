@@ -202,6 +202,12 @@ Update an application (status, notes, appliedAt, resumeProfileId, resumeVersionI
 
 **Note:** Status transitions are automatically recorded in `ApplicationStatusHistory`.
 
+### `POST /workspaces/:workspaceId/applications/:applicationId/move`
+Drop a card into a board column and save that column's order.
+Body: `{ status, beforeId }`. `beforeId` is the card it lands in front of; `null`, or a card
+no longer in that column, puts it at the end. Changing `status` works like a normal stage
+change (history, applied date, Job Radar state). Reordering does not change `updatedAt`.
+
 ### `DELETE /workspaces/:workspaceId/applications/:applicationId`
 Delete an application.
 
@@ -246,6 +252,13 @@ Apply an accepted AI Coach recommendation to a Resume Profile.
 **Body:** `{ resumeProfileId: uuid, section: string, content?: string, selectedRecordIds?: uuid[] }`
 
 **Behavior:** Updates only the target Resume Profile (section priority fields + LaTeX source if present). Master Career Profile is never modified.
+
+---
+
+## Overview
+
+### `GET /workspaces/:workspaceId/overview`
+What each console area holds and what last happened there, for the Home cards. Never calls AI.
 
 ---
 

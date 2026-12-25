@@ -1,11 +1,9 @@
 "use client";
 
 import {
-  ChevronsLeft,
-  ChevronsRight,
   Compass,
   FileText,
-  LayoutDashboard,
+  House,
   LogOut,
   Menu,
   MessageCircle,
@@ -33,7 +31,7 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { name: "Home", href: "/dashboard", icon: House },
   { name: "Job Radar", href: "/jobs", icon: Radar },
   { name: "Applications", href: "/applications", icon: Route },
   { name: "Resume Studio", href: "/resumes", icon: FileText },
@@ -43,8 +41,6 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 const SETTINGS_ITEM: NavItem = { name: "Settings", href: "/settings", icon: Settings };
-
-const COLLAPSED_KEY = "careeros_sidebar_collapsed";
 
 interface ConsoleShellProps {
   children: ReactNode;
@@ -58,12 +54,8 @@ export function ConsoleShell({ children, userName, userEmail, userAvatar }: Cons
   const pathname = usePathname();
   const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const [peeking, setPeeking] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-
-  useEffect(() => {
-    setCollapsed(localStorage.getItem(COLLAPSED_KEY) === "true");
-  }, []);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -77,14 +69,18 @@ export function ConsoleShell({ children, userName, userEmail, userAvatar }: Cons
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const toggleCollapsed = () => {
-    localStorage.setItem(COLLAPSED_KEY, String(!collapsed));
-    setCollapsed(!collapsed);
+  /** After choosing a page: closes the phone menu and folds the panel again. */
+  const closeMenu = () => {
+    setMenuOpen(false);
+    setPeeking(false);
   };
 
-  const closeMenu = () => setMenuOpen(false);
-  // Labels hide only on desktop: the phone menu is always full width.
-  const labelClass = collapsed ? "lg:hidden" : "";
+  // On desktop the panel is open on Home and folds to icons inside an area.
+  // Pointing at it, or reaching it with the keyboard, opens it over the page.
+  const isHome = pathname === "/dashboard";
+  const folded = !isHome && !peeking;
+  // Labels fade rather than unmount, so links keep their names when folded.
+  const labelClass = `whitespace-nowrap transition-opacity duration-200 ${folded ? "lg:opacity-0" : ""}`;
 
   const renderNavItem = (item: NavItem) => {
     const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -95,10 +91,8 @@ export function ConsoleShell({ children, userName, userEmail, userAvatar }: Cons
         href={item.href}
         onClick={closeMenu}
         aria-current={active ? "page" : undefined}
-        title={collapsed ? item.name : undefined}
-        className={`flex h-11 items-center gap-3 rounded-full px-4 text-sm transition-colors lg:h-10 ${
-          collapsed ? "lg:justify-center lg:px-0" : ""
-        } ${
+        title={folded ? item.name : undefined}
+        className={`flex h-11 shrink-0 items-center gap-3 overflow-hidden rounded-full px-4.5 text-sm transition-colors ${
           active
             ? "bg-mint font-bold text-ink"
             : "font-medium text-ink-soft hover:bg-mint-soft hover:text-ink"
@@ -127,21 +121,32 @@ export function ConsoleShell({ children, userName, userEmail, userAvatar }: Cons
         />
       )}
 
+      {/* Holds the panel's place, so opening it over an area never shifts the page. */}
+      <div
+        aria-hidden="true"
+        className={`hidden shrink-0 transition-[width] duration-250 lg:block print:hidden ${isHome ? "w-60" : "w-20"}`}
+      />
       <aside
         style={{ viewTransitionName: "console-sidebar" }}
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 shrink-0 flex-col border-r border-line bg-surface transition-[width,transform,visibility] duration-250 lg:visible lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 print:hidden ${
-          collapsed ? "lg:w-20" : "lg:w-60"
-        } ${menuOpen ? "visible translate-x-0" : "invisible -translate-x-full"}`}
+        onMouseEnter={() => setPeeking(true)}
+        onMouseLeave={() => setPeeking(false)}
+        onFocus={(event) => {
+          if (event.target.matches(":focus-visible")) setPeeking(true);
+        }}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setPeeking(false);
+        }}
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col overflow-hidden border-r border-line bg-surface transition-[width,transform,visibility,box-shadow] duration-250 lg:visible lg:translate-x-0 print:hidden ${
+          folded ? "lg:w-20" : "lg:w-60"
+        } ${!isHome && peeking ? "lg:shadow-float" : ""} ${
+          menuOpen ? "visible translate-x-0" : "invisible -translate-x-full"
+        }`}
       >
-        <div
-          className={`flex h-16 shrink-0 items-center justify-between px-5 ${
-            collapsed ? "lg:justify-center lg:px-0" : ""
-          }`}
-        >
+        <div className="flex h-16 shrink-0 items-center justify-between pr-4 pl-6">
           <Link
             href="/dashboard"
             onClick={closeMenu}
-            aria-label="CareerOS dashboard"
+            aria-label="CareerOS home"
             className="flex items-center gap-2.5 text-xl font-bold"
           >
             <span className="flex rounded-xl bg-brand p-1.5 text-white">
@@ -159,7 +164,7 @@ export function ConsoleShell({ children, userName, userEmail, userAvatar }: Cons
           </button>
         </div>
 
-        <nav aria-label="Main" className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
+        <nav aria-label="Main" className="flex flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto px-3 py-4">
           {NAV_ITEMS.map(renderNavItem)}
         </nav>
 
@@ -168,28 +173,11 @@ export function ConsoleShell({ children, userName, userEmail, userAvatar }: Cons
           <button
             type="button"
             onClick={() => void logout()}
-            title={collapsed ? "Sign out" : undefined}
-            className={`flex h-11 items-center gap-3 rounded-full px-4 text-sm font-medium text-ink-soft transition-colors hover:bg-danger-wash hover:text-danger lg:h-10 ${
-              collapsed ? "lg:justify-center lg:px-0" : ""
-            }`}
+            title={folded ? "Sign out" : undefined}
+            className="flex h-11 shrink-0 items-center gap-3 overflow-hidden rounded-full px-4.5 text-sm font-medium text-ink-soft transition-colors hover:bg-danger-wash hover:text-danger"
           >
             <LogOut className="h-4.5 w-4.5 shrink-0" />
             <span className={labelClass}>Sign out</span>
-          </button>
-          <button
-            type="button"
-            onClick={toggleCollapsed}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className={`hidden h-10 items-center gap-3 rounded-full px-4 text-sm font-medium text-muted transition-colors hover:bg-mint-soft hover:text-ink lg:flex ${
-              collapsed ? "lg:justify-center lg:px-0" : ""
-            }`}
-          >
-            {collapsed ? (
-              <ChevronsRight className="h-4.5 w-4.5" />
-            ) : (
-              <ChevronsLeft className="h-4.5 w-4.5" />
-            )}
-            <span className={labelClass}>Collapse</span>
           </button>
         </div>
       </aside>

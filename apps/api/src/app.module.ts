@@ -19,6 +19,7 @@ import { DatabaseModule } from './database/database.module';
 import { FeedbackModule } from './feedback/feedback.module';
 import { InsightsModule } from './insights/insights.module';
 import { JobsModule } from './jobs/jobs.module';
+import { OverviewModule } from './overview/overview.module';
 import { ResumeProfileModule } from './resume-profile/resume-profile.module';
 import { WorkspaceModule } from './workspace/workspace.module';
 
@@ -51,6 +52,7 @@ const envFilePaths = envCandidates.filter(
     ApplicationsModule,
     AiCoachModule,
     InsightsModule,
+    OverviewModule,
   ],
   controllers: [AppController],
   providers: [
