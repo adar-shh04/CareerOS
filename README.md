@@ -22,11 +22,17 @@ Keep one resume per direction, then save a version for a specific job. You choos
 
 ![A saved resume version with its explanation and a page preview](docs/screenshots/resume-version.png)
 
-### Keep applications moving
+### Let your inbox track your applications
 
-Drag each application from saved to offer and arrange cards in the order that suits you. Every application keeps its notes, history, deadlines and follow-up reminders.
+Connect Gmail once. CareerOS reads your job emails, adds what you applied to and moves each application along as confirmations, interviews and rejections arrive. It has read-only access, asks when an email is unclear, and lets you undo any change.
 
-![The applications board with a column for each stage](docs/screenshots/applications.png)
+![The applications board, filled in from emails, with an interview time and a deadline on the cards](docs/screenshots/applications.png)
+
+Open a card to see what the employer said: when to be available, how long it takes, the meeting link and what to prepare.
+
+![An application with the interview time, length, link and request taken from an email](docs/screenshots/application-emails.png)
+
+You can still drag cards yourself, and your changes win over older emails. Every application keeps its notes, history, deadlines and reminders.
 
 ### Get suggestions you control
 
@@ -51,7 +57,7 @@ Screenshots use a demo account with fictional people and companies.
 
 ## Status
 
-CareerOS is in active development and has not been deployed publicly. The core path works end to end: sign up, build a profile, add a job, see the fit, create a resume, and track the application.
+CareerOS is in active development and has not been deployed publicly yet. [Host the public demo](docs/guides/demo-hosting.md) explains how. The core path works end to end: sign up, build a profile, add a job, see the fit, create a resume, and track the application.
 
 | Area | Works today | Not built yet |
 |---|---|---|
@@ -59,12 +65,13 @@ CareerOS is in active development and has not been deployed publicly. The core p
 | Career Profile | Full editing, import from PDF, DOCX, TXT or LaTeX | Public shareable profile |
 | Job Radar | Paste a job, import a link, search, filter, save, dismiss, explainable scores, keyword coverage | More job sources, saved searches |
 | Resume Studio | LaTeX resumes with a live page preview, versions per job, choosing what is included | Server-side PDF (use the browser's Print / PDF), side-by-side version comparison, cover letters |
-| Applications | Drag-and-drop board and list, notes, history, deadlines, follow-up reminders in the app | Contacts, interview rounds, email or calendar reminders |
+| Applications | Tracking from Gmail, drag-and-drop board and list, notes, history, deadlines, follow-up reminders in the app | Outlook and other mailboxes, contacts, email or calendar reminders |
 | AI Coach | Section suggestions with accept or reject | Conversation |
 | Insights | Skills your jobs ask for, a career handbook for 7 fields | Results over time, external market data |
 
 Some features need extra setup:
 
+- **Gmail tracking** needs your own free Google credentials. See [Set up Gmail tracking](docs/guides/gmail-setup.md).
 - **Written AI suggestions and summaries** need an AI key, set by you in Settings or for the whole server.
 - **Find live jobs** needs an Apify token. Pasting jobs and importing links do not.
 
@@ -111,7 +118,8 @@ User
  │       └── Workspace Job State (save, dismiss, restore, apply)
  │
  ├── Applications CRM
- │       └── Status lifecycle + history; references resumeProfileId directly
+ │       ├── Status lifecycle + history; references resumeProfileId directly
+ │       └── Gmail tracking: read-only sync → rules → stage changes, review, undo
  │
  ├── AI Capability Layer
  │       ├── Workspace BYOK (openai, anthropic, google, mistral)
@@ -139,6 +147,7 @@ User
 | Backend | NestJS 11, TypeScript |
 | Database | PostgreSQL 17, Prisma 7 |
 | Authentication | Better Auth (email and password, organizations) |
+| Email tracking | Gmail API over HTTP, rule-based reading |
 | Job sources | Manual entry, public job links, Apify LinkedIn scraper |
 | AI providers | OpenRouter, OpenAI, Anthropic, called over HTTP |
 | Key storage | AES-256-GCM encryption on the server |
@@ -163,7 +172,8 @@ git clone https://github.com/adar-shh04/CareerOS.git
 cd CareerOS
 pnpm install
 
-# Create your settings file, then fill in the required values below
+# Create your settings file, then fill in the two required secrets
+# (BETTER_AUTH_SECRET and BYOK_ENCRYPTION_KEY; the file shows how)
 cp .env.example .env
 
 # Start PostgreSQL and Redis
@@ -201,7 +211,7 @@ Tests that need a database are skipped unless you name a disposable one. See [In
 | `DIRECT_URL` | Direct PostgreSQL URL (for Prisma migrations) |
 | `BETTER_AUTH_SECRET` | Random secret for Better Auth session signing |
 | `BETTER_AUTH_URL` | API base URL (default: `http://localhost:3001`) |
-| `BYOK_ENCRYPTION_KEY` | 32-byte hex key for encrypting BYOK credentials |
+| `BYOK_ENCRYPTION_KEY` | 32-byte hex key that encrypts saved AI keys and Gmail access |
 | `NEXT_PUBLIC_APP_URL` | Frontend URL (default: `http://localhost:3000`) |
 | `CAREEROS_API_URL` | API URL used by the frontend (default: `http://localhost:3001`) |
 | `CORS_ORIGIN` | Allowed CORS origin (default: `http://localhost:3000`) |
@@ -217,6 +227,20 @@ If none of these are set, AI features return an honest capability-unavailable re
 | `OPENROUTER_DEFAULT_MODEL` | Model identifier (default: `openai/gpt-4o-mini`) |
 | `OPENAI_API_KEY` | Platform OpenAI key (fallback) |
 | `ANTHROPIC_API_KEY` | Platform Anthropic key (fallback) |
+
+### Optional — Gmail tracking
+
+| Variable | Description |
+|---|---|
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Your own Google credentials ([setup](docs/guides/gmail-setup.md)) |
+| `GMAIL_SYNC_MINUTES` | How often to check for new emails (default: 15; 0 = only on request) |
+| `APP_URL` | Website address, when it is not `NEXT_PUBLIC_APP_URL` |
+
+### Optional — Public demo
+
+| Variable | Description |
+|---|---|
+| `DEMO_MODE` | `true` serves throwaway accounts with made-up data ([hosting](docs/guides/demo-hosting.md)) |
 
 ### Optional — Job Ingestion
 
@@ -239,6 +263,7 @@ If none of these are set, AI features return an honest capability-unavailable re
 
 ## Documentation
 
+- [Set up Gmail tracking](docs/guides/gmail-setup.md) and [Host the public demo](docs/guides/demo-hosting.md)
 - [Project Manifest](PROJECT_MANIFEST.md): product principles and scope
 - [System Architecture](docs/architecture/System_Architecture.md) and [API Reference](docs/architecture/API_Reference.md)
 - [Design System](docs/design/DESIGN_SYSTEM.md)

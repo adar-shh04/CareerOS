@@ -35,6 +35,11 @@ export async function proxy(request: NextRequest) {
   const isProtected =
     pathname.startsWith("/dashboard") || pathname.startsWith("/onboarding");
 
+  // The public demo has no accounts to sign in to.
+  if (isAuthPage && process.env.DEMO_MODE === "true") {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
+
   // Optimistic check only: protected pages validate the session server-side.
   if (isProtected && !sessionCookie) {
     const loginUrl = new URL("/login", request.url);

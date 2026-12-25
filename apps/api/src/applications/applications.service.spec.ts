@@ -119,6 +119,12 @@ describe('ApplicationsService', () => {
                 },
               },
             },
+            emailEvents: {
+              where: { state: 'applied' },
+              orderBy: { receivedAt: 'desc' },
+              take: 5,
+              select: { kind: true, receivedAt: true, details: true },
+            },
           },
         }),
       );

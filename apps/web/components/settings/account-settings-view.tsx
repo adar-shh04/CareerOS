@@ -9,8 +9,9 @@ import {
   User,
 } from "lucide-react";
 import Link from "next/link";
-import React from "react";
+import React, { Suspense } from "react";
 
+import { GmailSettings } from "@/components/gmail/gmail-settings";
 import { PageHeader } from "@/components/ui/page-header";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -42,7 +43,7 @@ export function AccountSettingsView({
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Settings" description="Your account, workspace and AI keys." />
+      <PageHeader title="Settings" description="Your account, Gmail tracking and AI keys." />
 
       {/* Bento Grid Layout: 2 Columns */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -141,6 +142,9 @@ export function AccountSettingsView({
 
         {/* Right Column (7 cols): BYOK Intelligence Key Management */}
         <div className="space-y-6 lg:col-span-7">
+          <Suspense>
+            <GmailSettings />
+          </Suspense>
           <ByokSettingsView />
         </div>
       </div>

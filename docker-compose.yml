@@ -22,9 +22,13 @@ services:
       PORT: 3000
       DATABASE_URL: postgresql://careeros:careeros@postgres:5432/careeros
       REDIS_URL: redis://redis:6379
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-change-me-better-auth-secret-32-chars-min}
-      BYOK_ENCRYPTION_KEY: ${BYOK_ENCRYPTION_KEY:-Bwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww=}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env (see .env.example)}
+      BYOK_ENCRYPTION_KEY: ${BYOK_ENCRYPTION_KEY:?Set BYOK_ENCRYPTION_KEY in .env (see .env.example)}
       CORS_ORIGIN: http://localhost:3000
+      APP_URL: http://localhost:3000
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GMAIL_SYNC_MINUTES: ${GMAIL_SYNC_MINUTES:-15}
     depends_on:
       postgres:
         condition: service_healthy

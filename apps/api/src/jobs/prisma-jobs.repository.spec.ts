@@ -395,6 +395,8 @@ describe('PrismaJobsRepository', () => {
         where: {
           AND: [
             visibility('ws-b'),
+            // Jobs known only from an email are not on the radar.
+            { source: { not: 'gmail' } },
             {
               OR: [
                 { sourceUrl: 'https://x.com/j/1' },

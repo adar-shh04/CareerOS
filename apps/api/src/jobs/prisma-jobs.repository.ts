@@ -13,6 +13,7 @@ import {
   Prisma,
   type WorkspaceJobState as PrismaWorkspaceJobState,
 } from '../generated/prisma/client';
+import { EMAIL_JOB_SOURCE } from './job-source';
 import type {
   CreateJobInput,
   GenericMatchSourceRow,
@@ -200,7 +201,10 @@ export class PrismaJobsRepository {
     query: ListJobsQuery = {},
   ): Promise<JobRankingKey[]> {
     const { query: q, remoteOnly, skill, savedOnly, hideDismissed } = query;
-    const and: Prisma.JobWhereInput[] = [visibleToWorkspace(workspaceId)];
+    const and: Prisma.JobWhereInput[] = [
+      visibleToWorkspace(workspaceId),
+      { source: { not: EMAIL_JOB_SOURCE } },
+    ];
 
     if (remoteOnly) and.push({ isRemote: true });
     if (skill) {
@@ -284,7 +288,13 @@ export class PrismaJobsRepository {
     }
     if (or.length === 0) return null;
     const row = await this.prisma.client.job.findFirst({
-      where: { AND: [visibleToWorkspace(workspaceId), { OR: or }] },
+      where: {
+        AND: [
+          visibleToWorkspace(workspaceId),
+          { source: { not: EMAIL_JOB_SOURCE } },
+          { OR: or },
+        ],
+      },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
     return row ? this.mapJob(row) : null;

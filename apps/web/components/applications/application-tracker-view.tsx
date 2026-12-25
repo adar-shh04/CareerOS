@@ -1,5 +1,6 @@
 "use client";
 
+import type { EmailEventRecord } from "@repo/types";
 import {
   ArrowRight,
   Briefcase,
@@ -12,11 +13,15 @@ import {
 import Link from "next/link";
 import React, { useCallback, useEffect, useState } from "react";
 
+import { EmailReview } from "@/components/gmail/email-review";
+import { GmailBar } from "@/components/gmail/gmail-bar";
+import { useGmail } from "@/components/gmail/use-gmail";
 import { PageHeader } from "@/components/ui/page-header";
 import type { TrackedApplication } from "@/lib/api";
 import { placeCard } from "@/lib/application-board";
 
 import { ApplicationBoard } from "./application-board";
+import { EmailBadges } from "./email-badges";
 import { ReminderBadges } from "./reminder-badges";
 
 /* ── Status config ───────────────────────────────────────────────────────── */
@@ -225,6 +230,7 @@ function ApplicationRow({
       {/* Status badge */}
       <StatusBadge status={app.status} />
       <ReminderBadges app={app} />
+      <EmailBadges app={app} />
 
       {/* Move to */}
       <StatusSelect
@@ -266,7 +272,7 @@ function EmptyApplications({ onGoToJobs }: { onGoToJobs?: () => void }) {
         No applications yet
       </h3>
       <p className="text-xs text-muted max-w-sm mx-auto mb-4 leading-relaxed">
-        Save or apply to jobs from the Job Radar to begin tracking your pipeline.
+        Connect Gmail to bring in what you&apos;ve applied to, or save a job from Job Radar.
       </p>
       {onGoToJobs && (
         <button
@@ -329,6 +335,23 @@ export function ApplicationTrackerView({ onGoToJobs }: ApplicationTrackerViewPro
   useEffect(() => {
     void loadApplications();
   }, [loadApplications]);
+
+  /* ── Gmail ──────────────────────────────────────────────────────────── */
+
+  const [toReview, setToReview] = useState<EmailEventRecord[]>([]);
+  const loadReview = useCallback(async () => {
+    const res = await fetch("/api/emails?state=review", { cache: "no-store" }).catch(() => null);
+    if (res?.ok) setToReview((await res.json()) as EmailEventRecord[]);
+  }, []);
+  const reload = useCallback(() => {
+    void loadApplications({ quiet: true });
+    void loadReview();
+  }, [loadApplications, loadReview]);
+  const gmail = useGmail(reload);
+
+  useEffect(() => {
+    void loadReview();
+  }, [loadReview]);
 
   useEffect(() => {
     if (localStorage.getItem(VIEW_KEY) === "list") setView("list");
@@ -440,6 +463,9 @@ export function ApplicationTrackerView({ onGoToJobs }: ApplicationTrackerViewPro
           </div>
         }
       />
+
+      <GmailBar gmail={gmail} />
+      <EmailReview emails={toReview} applications={apps} onDone={reload} />
 
       {/* Filter bar */}
       {!loading && view === "list" && apps.length > 0 && (

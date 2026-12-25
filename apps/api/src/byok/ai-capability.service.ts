@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+import { isDemo } from '../demo/demo-mode';
 import type { ByokProvider } from './byok.dto';
 import { ByokService } from './byok.service';
 
@@ -49,6 +50,11 @@ export class AiCapabilityService {
    * 2. Platform environment configuration (OPENROUTER_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, MISTRAL_API_KEY)
    */
   async resolveCapability(workspaceId: string): Promise<ResolvedAiCapability> {
+    // Demo visitors must never spend anyone's credits.
+    if (isDemo()) {
+      return { available: false, reason: 'AI is switched off in the demo.' };
+    }
+
     const providers: ByokProvider[] = [
       'openai',
       'anthropic',

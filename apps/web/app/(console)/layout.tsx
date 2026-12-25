@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 
 import { ConsoleShell } from "@/components/console/console-shell";
+import { DemoBanner } from "@/components/demo/demo-banner";
 import { requireConsoleSession } from "@/lib/console-session";
+import { isDemo } from "@/lib/demo";
 
 export default async function ConsoleLayout({ children }: { children: ReactNode }) {
   const session = await requireConsoleSession();
@@ -12,6 +14,7 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
       userEmail={session.user.email}
       userAvatar={session.user.avatar}
     >
+      {(await isDemo()) && <DemoBanner />}
       {children}
     </ConsoleShell>
   );

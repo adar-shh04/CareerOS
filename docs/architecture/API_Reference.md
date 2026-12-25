@@ -216,6 +216,47 @@ Return the full status transition history for an application.
 
 ---
 
+## Gmail tracking
+
+### `GET /workspaces/:workspaceId/gmail`
+Connection state: address, last check, whether a check is running, and how many emails wait for review.
+
+### `POST /workspaces/:workspaceId/gmail/connect`
+Returns `{ url }`, Google's consent page. The link is signed for the current user and lasts 10 minutes.
+
+### `POST /workspaces/:workspaceId/gmail/callback`
+Finishes connecting with `{ code, state }` from Google and starts the first import.
+
+### `POST /workspaces/:workspaceId/gmail/sync`
+Starts a check (202). Does nothing if one is running.
+
+### `PATCH /workspaces/:workspaceId/gmail`
+`{ useAi }`: let AI name a company or role the rules could not find.
+
+### `DELETE /workspaces/:workspaceId/gmail`
+Removes the stored access. Applications stay.
+
+### `GET /workspaces/:workspaceId/emails?state=&applicationId=`
+Job emails and what each one changed, newest first. `state`: `applied`, `review`, `dismissed`, `undone`.
+
+### `POST /workspaces/:workspaceId/emails/:emailId/confirm`
+Answers a waiting email: `{ applicationId }` links it, `{ company, role }` starts a new application. Other waiting emails from that company follow.
+
+### `POST /workspaces/:workspaceId/emails/:emailId/dismiss`
+Ignores a waiting email.
+
+### `POST /workspaces/:workspaceId/emails/:emailId/undo`
+Takes back the change an email made. 409 when the application has moved on since.
+
+---
+
+## Public demo
+
+### `POST /public/demo`
+Only with `DEMO_MODE=true` (404 otherwise). Creates a private copy with made-up data and signs the visitor in.
+
+---
+
 ## AI Coach
 
 > **Capability-dependent.** All endpoints return `{ available: false, message: '...' }` when no AI provider is configured (BYOK or platform). No fabricated advice is ever returned.

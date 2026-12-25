@@ -6,6 +6,7 @@ import { NextStep } from "@/components/dashboard/next-step";
 import { PageHeader } from "@/components/ui/page-header";
 import type { TrackedApplication } from "@/lib/api";
 import { ACTIVE_STAGES, STAGE_LABELS } from "@/lib/application-board";
+import { nextAppointment } from "@/lib/email-details";
 
 import { AreaCard } from "./area-card";
 import { getNextStep, getProfileChecklist } from "./next-step";
@@ -25,6 +26,7 @@ export function HomeView({ firstName, overview, applications }: HomeViewProps) {
   const { items, completeness } = getProfileChecklist(profile);
   const active = ACTIVE_STAGES.reduce((sum, stage) => sum + byStatus[stage], 0);
   const missing = items.filter((item) => !item.completed);
+  const upcoming = nextAppointment(applications);
   const nextStep = getNextStep(overview, items);
 
   return (
@@ -82,7 +84,11 @@ export function HomeView({ firstName, overview, applications }: HomeViewProps) {
           icon={Route}
           headline={active > 0 ? `${String(active)} in progress` : "Nothing in progress"}
           detail={
-            active > 0
+            upcoming
+              ? `Next: ${upcoming}`
+              : overview.applications.toReview > 0
+                ? `${count(overview.applications.toReview, "email")} ${overview.applications.toReview === 1 ? "needs" : "need"} your answer`
+                : active > 0
               ? ACTIVE_STAGES.filter((stage) => byStatus[stage] > 0)
                   .map((stage) => `${String(byStatus[stage])} ${STAGE_LABELS[stage].toLowerCase()}`)
                   .join(", ")

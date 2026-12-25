@@ -36,6 +36,7 @@ import {
   toColumns,
 } from "@/lib/application-board";
 
+import { EmailBadges } from "./email-badges";
 import { ReminderBadges } from "./reminder-badges";
 
 const ALL_STAGES = [...ACTIVE_STAGES, ...CLOSED_STAGES];
@@ -312,6 +313,7 @@ function CardBody({ app, handle }: { app: TrackedApplication; handle?: React.Rea
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         {score != null && <span className="text-xs font-semibold text-brand-deep">{score}% match</span>}
         <ReminderBadges app={app} />
+        <EmailBadges app={app} />
       </div>
     </>
   );

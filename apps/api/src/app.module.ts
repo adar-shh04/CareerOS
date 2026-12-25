@@ -16,7 +16,10 @@ import { BetterAuthGuard } from './common/guards/better-auth.guard';
 import { CareerOsThrottlerGuard } from './common/throttler/careeros-throttler.guard';
 import { CareerOsThrottlerModule } from './common/throttler/careeros-throttler.module';
 import { DatabaseModule } from './database/database.module';
+import { DemoGuard } from './demo/demo.guard';
+import { DemoModule } from './demo/demo.module';
 import { FeedbackModule } from './feedback/feedback.module';
+import { GmailModule } from './gmail/gmail.module';
 import { InsightsModule } from './insights/insights.module';
 import { JobsModule } from './jobs/jobs.module';
 import { OverviewModule } from './overview/overview.module';
@@ -50,9 +53,11 @@ const envFilePaths = envCandidates.filter(
     ResumeProfileModule,
     JobsModule,
     ApplicationsModule,
+    GmailModule,
     AiCoachModule,
     InsightsModule,
     OverviewModule,
+    DemoModule,
   ],
   controllers: [AppController],
   providers: [
@@ -64,6 +69,10 @@ const envFilePaths = envCandidates.filter(
     {
       provide: APP_GUARD,
       useClass: CareerOsThrottlerGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: DemoGuard,
     },
   ],
 })

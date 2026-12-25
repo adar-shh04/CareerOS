@@ -924,6 +924,8 @@ export interface ApplicationRecord<TDate = string | Date> {
   resumeVersionId?: string | null;
   /** Order within its board column; null = not placed by hand (shown first). */
   boardPosition?: number | null;
+  /** What tracked emails say about it; absent when no email is linked. */
+  email?: ApplicationEmailSummary | null;
   createdAt: TDate;
   updatedAt: TDate;
   job?: ApplicationJobSummary<TDate> | null;
@@ -934,6 +936,8 @@ export interface ApplicationStatusHistoryRecord<TDate = string | Date> {
   applicationId: string;
   status: ApplicationStatus;
   notes?: string | null;
+  /** Who made the change: the person, or Gmail tracking. */
+  source: "user" | "email";
   createdAt: TDate;
 }
 
@@ -979,6 +983,88 @@ export interface ApplicationStats {
   offers: number;
 }
 
+/* ── Gmail tracking ───────────────────────────────────────────────────── */
+
+export const EMAIL_KINDS = [
+  "applied",
+  "action",
+  "assessment",
+  "interview",
+  "offer",
+  "rejected",
+] as const;
+
+/** What a job email is about. "action" = the employer needs something. */
+export type EmailKind = (typeof EMAIL_KINDS)[number];
+
+/** One fact taken from an email, with the words it came from. */
+export interface EmailDetail {
+  type: "time" | "deadline" | "duration" | "link" | "request";
+  text: string;
+  /** Calendar day and clock time exactly as the email states them. */
+  date?: string;
+  time?: string;
+  /** Time zone as written in the email, e.g. "IST". Never converted. */
+  zone?: string;
+  /** Only for known meeting, scheduling and test sites. */
+  url?: string;
+  quote: string;
+}
+
+export interface EmailEventRecord {
+  id: string;
+  applicationId: string | null;
+  kind: EmailKind;
+  state: "applied" | "review" | "dismissed" | "undone";
+  receivedAt: string;
+  fromName: string;
+  subject: string;
+  company: string | null;
+  role: string | null;
+  details: EmailDetail[];
+  reviewReason: string | null;
+  previousStatus: ApplicationStatus | null;
+  newStatus: ApplicationStatus | null;
+  createdApplication: boolean;
+  /** Opens the original email in Gmail. */
+  gmailUrl: string;
+  /** Title and company of the linked application, when there is one. */
+  application: { id: string; title: string; company: string; status: ApplicationStatus } | null;
+}
+
+export interface ApplicationEmailSummary {
+  lastAt: string;
+  lastKind: EmailKind;
+  /** The facts most worth showing on the card, soonest first. */
+  highlights: EmailDetail[];
+}
+
+export interface GmailStatus {
+  /** False until the server has Google credentials, and always in the demo. */
+  available: boolean;
+  demo: boolean;
+  connected: boolean;
+  emailAddress: string | null;
+  needsReconnect: boolean;
+  syncing: boolean;
+  /** True until the first import has finished. */
+  importing: boolean;
+  lastSyncedAt: string | null;
+  lastError: string | null;
+  useAi: boolean;
+  aiAvailable: boolean;
+  tracked: number;
+  toReview: number;
+}
+
+/** What to do with an email that is waiting for review. */
+export interface ConfirmEmailInput {
+  /** Link to this application; omit to create a new one. */
+  applicationId?: string;
+  company?: string;
+  role?: string;
+}
+
 /* ── Home overview ────────────────────────────────────────────────────── */
 
 /** What each area of the console holds and what last happened there. */
@@ -1001,6 +1087,8 @@ export interface WorkspaceOverview {
   applications: {
     byStatus: Record<ApplicationStatus, number>;
     last: { title: string; company: string; status: ApplicationStatus; at: string } | null;
+    /** Emails waiting for a decision. */
+    toReview: number;
   };
   resumes: {
     profiles: number;

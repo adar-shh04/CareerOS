@@ -897,6 +897,26 @@ export async function fetchWorkspaceOverview(
   return parseResponse<WorkspaceOverview>(response);
 }
 
+/** Gmail tracking and job emails. `path` is below the workspace. */
+export async function workspaceRequest<T>(
+  sessionCookie: string,
+  workspaceId: string,
+  path: string,
+  init: { method?: string; body?: unknown } = {},
+): Promise<T> {
+  const response = await fetch(`${getWorkspacePath(workspaceId)}${path}`, {
+    method: init.method ?? "GET",
+    headers: {
+      Cookie: sessionCookie,
+      ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    cache: "no-store",
+  });
+
+  return parseResponse<T>(response);
+}
+
 export async function deleteApplication(
   sessionCookie: string,
   workspaceId: string,

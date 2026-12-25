@@ -82,7 +82,9 @@ export const auth = betterAuth({
     },
 
     defaultCookieAttributes: {
-      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      // Sign-in goes through the web app's own address, so the cookie is never
+      // needed on requests that start on another site.
+      sameSite: 'lax',
       secure: process.env.NODE_ENV === 'production',
     },
   },

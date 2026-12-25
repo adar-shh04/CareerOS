@@ -449,7 +449,7 @@ function emptySelectedRecordIds() {
 }
 
 async function waitForHealth() {
-  for (let attempt = 0; attempt < 150; attempt += 1) {
+  for (let attempt = 0; attempt < 600; attempt += 1) {
     try {
       const response = await fetch(`${baseUrl}/health`);
       if (response.ok) return;

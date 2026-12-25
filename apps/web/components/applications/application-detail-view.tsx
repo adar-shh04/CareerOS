@@ -17,12 +17,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useState } from "react";
 
+import { ApplicationEmails } from "@/components/gmail/application-emails";
 import type {
   ApplicationStatusHistory,
   TrackedApplication,
 } from "@/lib/api";
 import { storedDayKey } from "@/lib/application-reminders";
 
+import { EmailBadges } from "./email-badges";
 import { ReminderBadges } from "./reminder-badges";
 
 type ApplicationStatus =
@@ -286,7 +288,7 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
         </div>
 
         <div className="flex items-center gap-2">
-          {app.jobId && (
+          {app.jobId && app.job?.source !== "gmail" && (
             <Link
               href={`/jobs/${app.jobId}`}
               className="btn btn-secondary btn-sm"
@@ -337,6 +339,7 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
           )}
           <div className="flex flex-wrap gap-1.5 mt-2">
             <ReminderBadges app={app} />
+            <EmailBadges app={app} />
           </div>
 
           {app.job?.requiredSkills && app.job.requiredSkills.length > 0 && (
@@ -398,6 +401,14 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
           })}
         </div>
       </div>
+
+      <ApplicationEmails
+        applicationId={app.id}
+        onUndone={(removed) => {
+          if (removed) router.push("/applications");
+          else void loadData();
+        }}
+      />
 
       {/* Details Grid: Left: Notes & Linked Artifacts, Right: Status History */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -587,6 +598,9 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
                           style={{ color: stageCfg?.color ?? "var(--color-ink)" }}
                         >
                           {stageCfg?.label ?? entry.status}
+                          {entry.source === "email" && (
+                            <span className="font-normal text-muted"> from an email</span>
+                          )}
                         </span>
                         <span className="text-2xs text-muted flex items-center gap-1">
                           <Clock className="w-3 h-3" />

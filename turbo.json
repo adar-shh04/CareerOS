@@ -19,7 +19,14 @@
     "ANTHROPIC_MODEL",
     "DIRECT_URL",
     "REDIS_URL",
-    "CAREEROS_TEST_ENV"
+    "CAREEROS_TEST_ENV",
+    "GOOGLE_CLIENT_ID",
+    "GOOGLE_CLIENT_SECRET",
+    "GMAIL_SYNC_MINUTES",
+    "DEMO_MODE",
+    "GMAIL_TEST_SERVER_URL",
+    "APP_URL",
+    "NEXT_PUBLIC_APP_URL"
   ],
   "tasks": {
     "build": {

@@ -4,6 +4,7 @@ import { APPLICATION_STATUSES } from '@repo/types';
 
 import { AiCapabilityService } from '../byok/ai-capability.service';
 import { PrismaService } from '../database/prisma.service';
+import { EMAIL_JOB_SOURCE } from '../jobs/job-source';
 import { JobsService } from '../jobs/jobs.service';
 
 /** Newest of several dated entries, ignoring missing ones. */
@@ -59,6 +60,7 @@ export class OverviewService {
 
     const visibleJob = {
       OR: [{ ownerOrganizationId: null }, { ownerOrganizationId: workspaceId }],
+      source: { not: EMAIL_JOB_SOURCE },
       workspaceStates: {
         none: { organizationId: workspaceId, isDismissed: true },
       },
@@ -77,6 +79,7 @@ export class OverviewService {
       lastVersion,
       matches,
       capability,
+      toReview,
     ] = await Promise.all([
       db.masterCareerProfile.findUnique({
         where: { organizationId: workspaceId },
@@ -104,7 +107,10 @@ export class OverviewService {
         },
       }),
       db.job.findFirst({
-        where: { ownerOrganizationId: workspaceId },
+        where: {
+          ownerOrganizationId: workspaceId,
+          source: { not: EMAIL_JOB_SOURCE },
+        },
         orderBy: { createdAt: 'desc' },
         select: { title: true, company: true, createdAt: true },
       }),
@@ -166,6 +172,9 @@ export class OverviewService {
         },
       }),
       this.aiCapability.resolveCapability(workspaceId),
+      db.emailEvent.count({
+        where: { organizationId: workspaceId, state: 'review' },
+      }),
     ]);
 
     const byStatus = Object.fromEntries(
@@ -225,6 +234,7 @@ export class OverviewService {
           status: lastStageChange.status as ApplicationStatus,
           at: lastStageChange.createdAt.toISOString(),
         },
+        toReview,
       },
       resumes: {
         profiles: resumeProfiles.length,

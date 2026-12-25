@@ -99,6 +99,7 @@ CareerOS enables users to run a deliberate, structured, and high-probability job
 - [x] Stage transition history auditing candidate pipeline progress.
 - [x] List view with stage filters in frontend (`/applications`).
 - [x] Board view with drag and drop between and within stages, and saved card order.
+- [x] Gmail tracking: applications and stages from job emails, with review and undo.
 - [ ] Follow-up reminder automation and interview scheduling.
 
 ### 4.7 Career Handbook

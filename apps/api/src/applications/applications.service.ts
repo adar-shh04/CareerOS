@@ -5,8 +5,15 @@ import {
 } from '@nestjs/common';
 
 import { PrismaService } from '../database/prisma.service';
-import { type Application, type Job, Prisma } from '../generated/prisma/client';
+import {
+  type Application,
+  type EmailEvent,
+  type Job,
+  Prisma,
+} from '../generated/prisma/client';
+import { EMAIL_JOB_SOURCE } from '../jobs/job-source';
 import { deriveJobStateStatus } from '../jobs/job-state';
+import { summarizeEmails } from './application-emails';
 import type {
   ApplicationJobSummary,
   ApplicationRecord,
@@ -21,9 +28,11 @@ import { APPLICATION_STATUSES } from './applications.types';
 
 type ApplicationWithJob = Application & {
   job?: (Job & { matches?: { overallScore: number }[] }) | null;
+  emailEvents?: Pick<EmailEvent, 'kind' | 'receivedAt' | 'details'>[];
 };
 
 type Tx = Prisma.TransactionClient;
+type StatusSource = ApplicationStatusHistoryRecord['source'];
 
 const isUniqueViolation = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -38,6 +47,14 @@ const BOARD_ORDER = [
   { updatedAt: 'desc' },
   { id: 'asc' },
 ] satisfies Prisma.ApplicationOrderByWithRelationInput[];
+
+/** The emails behind what a card shows, newest first. */
+const LINKED_EMAILS = {
+  where: { state: 'applied' },
+  orderBy: { receivedAt: 'desc' },
+  take: 5,
+  select: { kind: true, receivedAt: true, details: true },
+} satisfies Prisma.Application$emailEventsArgs;
 
 /** Pipeline stages that can only be reached after the user has applied. */
 const POST_APPLY_STATUSES: readonly ApplicationStatus[] = [
@@ -76,6 +93,7 @@ export class ApplicationsService {
             },
           },
         },
+        emailEvents: LINKED_EMAILS,
       },
       orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
     });
@@ -89,7 +107,7 @@ export class ApplicationsService {
     if (!uuidPattern.test(applicationId)) return null;
     const row = await this.prisma.client.application.findFirst({
       where: { id: applicationId, organizationId: workspaceId },
-      include: { job: true },
+      include: { job: true, emailEvents: LINKED_EMAILS },
     });
     return row ? this.map(row) : null;
   }
@@ -129,6 +147,7 @@ export class ApplicationsService {
       applicationId: r.applicationId,
       status: r.status as ApplicationStatus,
       notes: r.notes,
+      source: r.source === 'email' ? 'email' : 'user',
       createdAt: r.createdAt,
     }));
   }
@@ -472,6 +491,114 @@ export class ApplicationsService {
         status: null,
         appliedAt: null,
       });
+      if (existing.job?.source === EMAIL_JOB_SOURCE) {
+        await this.dropEmailJob(tx, workspaceId, existing.jobId);
+      }
+    });
+  }
+
+  // ── Changes made from emails ───────────────────────────────────────────
+  // These run inside the caller's transaction, so an email and what it changed
+  // are saved together, and carry the date the email arrived.
+
+  async createInTransaction(
+    tx: Tx,
+    workspaceId: string,
+    input: {
+      jobId: string;
+      status: ApplicationStatus;
+      at: Date;
+      source: StatusSource;
+    },
+  ): Promise<string> {
+    const created = await tx.application.create({
+      data: {
+        organizationId: workspaceId,
+        jobId: input.jobId,
+        status: input.status,
+        appliedAt: input.at,
+      },
+    });
+    await tx.applicationStatusHistory.create({
+      data: {
+        applicationId: created.id,
+        status: input.status,
+        source: input.source,
+        createdAt: input.at,
+      },
+    });
+    await this.syncWorkspaceJobState(tx, workspaceId, created);
+    return created.id;
+  }
+
+  async changeStatusInTransaction(
+    tx: Tx,
+    workspaceId: string,
+    applicationId: string,
+    input: {
+      status: ApplicationStatus;
+      at: Date;
+      source: StatusSource;
+      notes?: string;
+    },
+  ): Promise<void> {
+    const current = await tx.application.findFirst({
+      where: { id: applicationId, organizationId: workspaceId },
+    });
+    if (!current) {
+      throw new NotFoundException(`Application ${applicationId} not found.`);
+    }
+    const updated = await tx.application.update({
+      where: { id: applicationId },
+      data: {
+        status: input.status,
+        boardPosition: null,
+        // Any reply from the employer means the application was sent.
+        ...(input.status !== 'saved' && !current.appliedAt
+          ? { appliedAt: input.at }
+          : {}),
+      },
+    });
+    await tx.applicationStatusHistory.create({
+      data: {
+        applicationId,
+        status: input.status,
+        source: input.source,
+        notes: input.notes ?? null,
+        createdAt: input.at,
+      },
+    });
+    await this.syncWorkspaceJobState(tx, workspaceId, updated);
+  }
+
+  async deleteInTransaction(
+    tx: Tx,
+    workspaceId: string,
+    applicationId: string,
+  ): Promise<void> {
+    const deleted = await tx.application.delete({
+      where: { id: applicationId, organizationId: workspaceId },
+    });
+    await this.syncWorkspaceJobState(tx, workspaceId, {
+      jobId: deleted.jobId,
+      status: null,
+      appliedAt: null,
+    });
+    await this.dropEmailJob(tx, workspaceId, deleted.jobId);
+  }
+
+  /** A job known only from an email is of no use without its application. */
+  private async dropEmailJob(
+    tx: Tx,
+    workspaceId: string,
+    jobId: string,
+  ): Promise<void> {
+    await tx.job.deleteMany({
+      where: {
+        id: jobId,
+        source: EMAIL_JOB_SOURCE,
+        ownerOrganizationId: workspaceId,
+      },
     });
   }
 
@@ -678,6 +805,7 @@ export class ApplicationsService {
       resumeProfileId: row.resumeProfileId,
       resumeVersionId: row.resumeVersionId,
       boardPosition: row.boardPosition,
+      email: summarizeEmails(row.emailEvents ?? [], new Date()),
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       job,

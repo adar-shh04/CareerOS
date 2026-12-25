@@ -1,10 +1,9 @@
 import { organizationClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 
-import { getApiBaseUrl } from "./config";
-
 export const authClient = createAuthClient({
-  baseURL: `${getApiBaseUrl()}/api/auth`,
+  // This site's own address: app/api/auth passes requests on to the API.
+  baseURL: `${typeof window === "undefined" ? "http://localhost:3000" : window.location.origin}/api/auth`,
   plugins: [organizationClient()],
 });
 

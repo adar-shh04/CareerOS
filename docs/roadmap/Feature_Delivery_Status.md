@@ -37,6 +37,10 @@
 - [x] Multi-field onboarding (`CompleteOnboardingDto`: name, workspaceName, field, targetRole, careerDirection, skills, locationPreference, workArrangement, jobSearchPreferences).
 - [x] Workspace initialization seeds Master Career Profile and initial Resume Profile.
 
+- [x] Sign-in through the website's own address, so website and API can be on different domains.
+- [x] Docker refuses to start without private secrets.
+- [x] Public demo mode: a private, self-deleting copy per visitor. Not deployed yet.
+
 ---
 
 ## Master Career Profile
@@ -112,6 +116,11 @@
 - [x] `ApplicationsService`: create, update, delete, list, findById, getStatusHistory.
 - [x] REST: `GET/POST /workspaces/:id/applications`, `GET/PUT/DELETE /workspaces/:id/applications/:applicationId`, `GET .../history`.
 - [x] Follow-up and deadline dates, with in-app reminders (T-05).
+- [x] Gmail tracking: read-only sign-in, six-month import, checks every 15 minutes, stage changes with their email, review list, undo.
+- [x] Facts from emails on the card: time, deadline, length, meeting link, requests.
+- [x] "No reply in 30 days" on confirmed applications.
+- [ ] Gmail tracking confirmed against a live Google account (tested with a local stand-in for Google's API).
+- [ ] Outlook and forwarding addresses.
 - [ ] Reminders outside the app (calendar or email).
 - [x] Board view: drag cards between and within stages (mouse, touch, keyboard), with saved order.
 - [ ] Contacts and interview rounds (T-08, T-09).

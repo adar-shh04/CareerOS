@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 
 import { AiCapabilityService } from '../byok/ai-capability.service';
 import { PrismaService } from '../database/prisma.service';
+import { EMAIL_JOB_SOURCE } from '../jobs/job-source';
 import { canonicalSkillKey } from '../jobs/skill-identity';
 import type {
   CareerHandbookResponse,
@@ -36,6 +37,7 @@ export class InsightsService {
           { ownerOrganizationId: null },
           { ownerOrganizationId: workspaceId },
         ],
+        source: { not: EMAIL_JOB_SOURCE },
       },
     });
     if (jobDataCount === 0) {
@@ -56,6 +58,7 @@ export class InsightsService {
           { ownerOrganizationId: null },
           { ownerOrganizationId: workspaceId },
         ],
+        source: { not: EMAIL_JOB_SOURCE },
       },
       take: 20,
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
