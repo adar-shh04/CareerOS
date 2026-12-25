@@ -41,7 +41,9 @@
 - **AI Capability Resolution:** Workspace BYOK credentials checked first, then platform-level env vars, then honest unavailable state. No AI key required to use CareerOS core features.
 - **Multi-field support:** CareerOS does not assume Software Engineering. Onboarding, Job Radar ingestion, Career Handbook, and AI Coach support all career fields (SWE, Data Analysis, PM, Design, Research, Healthcare, Finance, and others).
 - **Job Intelligence:** Ingest, normalize, deduplicate, score, rank, and recommend jobs. SHA-256 fingerprint deduplication on normalized `company|title|location`. Matching is deterministic and multi-dimensional (skill, role, experience, location, seniority).
-- **Platform job token:** `APIFY_API_TOKEN` can be set at the platform level so users do not need personal Apify accounts for basic job discovery.
+- **Where someone can work is a rule, not a preference (decided 2026-12-25):** a job in a country the person didn't choose, a remote job closed to their country, or a job that doesn't say where it is, is never shown. Jobs they added, saved or applied to themselves stay.
+- **Job search is for every profession (decided 2026-12-25):** what differs between people is a search plan, not a generated scraper. Everyone uses the same tested sources.
+- **Job keys belong to the person:** each workspace can add its own Apify or Adzuna key, with a monthly spending limit. The server's owner can also set shared ones. Jobs found by one workspace are private to it.
 - **Career Handbook:** Permanently offline educational reference across career fields. Not AI-generated, not live market data.
 - **AI Market Intelligence:** Analyzes real ingested job data with AI synthesis. Never fabricates market statistics. Honestly unavailable without ingested jobs or AI capability.
 - **Workspace Job State:** Users can save, dismiss, restore, and annotate jobs per workspace without mutating canonical job data.

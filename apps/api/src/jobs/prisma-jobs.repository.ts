@@ -13,6 +13,9 @@ import {
   Prisma,
   type WorkspaceJobState as PrismaWorkspaceJobState,
 } from '../generated/prisma/client';
+import { findWishes } from '../job-search/search-wishes';
+import type { SearchWishes } from '../job-search/suitability';
+import { takeableJobs } from '../job-search/takeable-jobs';
 import { EMAIL_JOB_SOURCE } from './job-source';
 import type {
   CreateJobInput,
@@ -43,6 +46,34 @@ const uuidPattern =
 export class PrismaJobsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** What this workspace is looking for, or null if it hasn't said yet. */
+  findWishes(workspaceId: string): Promise<SearchWishes | null> {
+    return findWishes(this.prisma, workspaceId);
+  }
+
+  async findFoundJobs(where: Prisma.JobWhereInput): Promise<CanonicalJob[]> {
+    const rows = await this.prisma.client.job.findMany({ where });
+    return rows.map((row) => this.mapJob(row));
+  }
+
+  /**
+   * Add jobs a search found, private to the workspace that searched. Ones it
+   * already has are skipped; returns how many were new.
+   */
+  async addFoundJobs(
+    jobs: (CreateJobInput & {
+      ownerOrganizationId: string;
+      fingerprint: string;
+    })[],
+  ): Promise<number> {
+    if (jobs.length === 0) return 0;
+    const { count } = await this.prisma.client.job.createMany({
+      data: jobs.map((job) => this.toJobData(job)),
+      skipDuplicates: true,
+    });
+    return count;
+  }
+
   // ── Canonical Jobs ─────────────────────────────────────────────────────
 
   /** Column values for a job row built from a CreateJobInput. */
@@ -67,6 +98,8 @@ export class PrismaJobsRepository {
       preferredSkills: input.preferredSkills ?? [],
       postedAt: input.postedAt ?? null,
       expiresAt: input.expiresAt ?? null,
+      countries: input.countries ?? [],
+      worldwide: input.worldwide ?? false,
       // Normalized data is written only by the normalization pipeline; other
       // writers leave the stored value untouched.
       ...(input.normalized
@@ -202,8 +235,7 @@ export class PrismaJobsRepository {
   ): Promise<JobRankingKey[]> {
     const { query: q, remoteOnly, skill, savedOnly, hideDismissed } = query;
     const and: Prisma.JobWhereInput[] = [
-      visibleToWorkspace(workspaceId),
-      { source: { not: EMAIL_JOB_SOURCE } },
+      takeableJobs(workspaceId, await this.findWishes(workspaceId)),
     ];
 
     if (remoteOnly) and.push({ isRemote: true });
@@ -625,6 +657,8 @@ export class PrismaJobsRepository {
       preferredSkills: row.preferredSkills,
       postedAt: row.postedAt?.toISOString() ?? undefined,
       expiresAt: row.expiresAt?.toISOString() ?? undefined,
+      countries: row.countries,
+      worldwide: row.worldwide,
       seniority: normalized?.seniority ?? undefined,
       experienceRequirements: normalized?.experienceRequirements ?? undefined,
       isNormalized: normalized !== null,

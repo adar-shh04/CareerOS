@@ -27,6 +27,11 @@ import type { PrismaJobsRepository } from './prisma-jobs.repository';
  * job-radar.db.spec.ts against PostgreSQL.)
  */
 class FakeJobsRepository {
+  /** Nobody here has said where they can work. */
+  findWishes() {
+    return Promise.resolve(null);
+  }
+
   jobs = new Map<string, CanonicalJob>();
   matches: StoredJobMatch[] = [];
   states = new Map<string, WorkspaceJobState>();

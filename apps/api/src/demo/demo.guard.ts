@@ -12,7 +12,8 @@ import { isDemo } from './demo-mode';
 const SWITCHED_OFF = [
   /\/byok(?:\/|$)/,
   /\/gmail(?:\/|$)/,
-  /\/jobs\/(?:ingest|import-url)$/,
+  /\/job-search(?:\/|$)/,
+  /\/jobs\/import-url$/,
   /\/resume-profiles\/(?:parse|import-latex)$/,
 ];
 

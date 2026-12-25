@@ -1,9 +1,57 @@
 import { Injectable } from '@nestjs/common';
 
+import {
+  findProfessionSkills,
+  professionsOf,
+} from '../../job-search/professions';
 import type { CreateJobInput } from '../jobs.types';
 import { classifySeniorityFromTitle } from '../seniority';
-import { KNOWN_TECH_DICTIONARY } from '../skill-identity';
-import type { RawIngestedJob } from './job-source-adapter.interface';
+import { canonicalSkillKey, KNOWN_TECH_DICTIONARY } from '../skill-identity';
+import type { RawIngestedJob } from './raw-ingested-job';
+
+/** Everyday words that are also technologies ("the rest", "react quickly"). */
+const EVERYDAY_WORDS = new Set([
+  'go',
+  'rest',
+  'react',
+  'express',
+  'node',
+  'angular',
+  'flask',
+  'rust',
+  'ruby',
+  'rails',
+  'swift',
+  'triton',
+  'electron',
+  'git',
+  'ts',
+  'js',
+  'ci',
+  'cd',
+  'ci/cd',
+  'llm',
+  'pwa',
+  'spring',
+]);
+const TECH_WORK = ['software', 'data', 'it support'];
+
+const TECH_PATTERNS = Object.entries(KNOWN_TECH_DICTIONARY).map(
+  ([key, name]) => ({
+    key,
+    name,
+    pattern: new RegExp(
+      `(?:^|\\W)${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|\\W)`,
+      'i',
+    ),
+  }),
+);
+
+/** "Remote areas" and "remote patient monitoring" don't make a job remote. */
+const SAYS_REMOTE =
+  /\b(?:(?:fully|100%|completely|entirely) remote|remote[- ](?:position|role|job|work|working|first|only|opportunity|friendly|based|team)|work(?:ing)? remotely|work(?:ing)? from (?:home|anywhere)|(?:role|position|job) is (?:fully )?remote)\b/i;
+const SAYS_HYBRID =
+  /\bhybrid[- ](?:work|working|role|position|model|schedule|setup|arrangement|policy|remote)\b|\b(?:role|position|job) is hybrid\b/i;
 
 @Injectable()
 export class JobNormalizationService {
@@ -20,6 +68,7 @@ export class JobNormalizationService {
     );
 
     const { requiredSkills, preferredSkills } = this.extractSkills(
+      title,
       description,
       raw.rawSkills,
     );
@@ -110,27 +159,25 @@ export class JobNormalizationService {
     locationStr?: string,
     descriptionStr?: string,
   ): { isRemote: boolean; remotePolicy: 'REMOTE' | 'HYBRID' | 'ONSITE' } {
-    const text = `${locationStr ?? ''} ${descriptionStr ?? ''}`.toLowerCase();
+    const place = locationStr ?? '';
+    const description = descriptionStr ?? '';
 
+    if (/\bhybrid\b/i.test(place) || SAYS_HYBRID.test(description)) {
+      return { isRemote: false, remotePolicy: 'HYBRID' };
+    }
     if (
       explicitRemote ||
-      text.includes('remote') ||
-      text.includes('work from home')
+      /\bremote\b|work from home/i.test(place) ||
+      SAYS_REMOTE.test(description)
     ) {
-      if (text.includes('hybrid')) {
-        return { isRemote: false, remotePolicy: 'HYBRID' };
-      }
       return { isRemote: true, remotePolicy: 'REMOTE' };
-    }
-
-    if (text.includes('hybrid')) {
-      return { isRemote: false, remotePolicy: 'HYBRID' };
     }
 
     return { isRemote: false, remotePolicy: 'ONSITE' };
   }
 
   private extractSkills(
+    title: string,
     description: string,
     rawSkills?: string[],
   ): { requiredSkills: string[]; preferredSkills: string[] } {
@@ -148,18 +195,29 @@ export class JobNormalizationService {
       }
     }
 
-    // 2. Scan description using tech dictionary tokens
+    // 2. Scan the description: technologies, then the skills of other kinds of
+    // work. Technologies that are everyday words only count in tech jobs.
     const descLower = description.toLowerCase();
-    for (const [key, canonicalName] of Object.entries(KNOWN_TECH_DICTIONARY)) {
-      // Word boundary regex check
-      const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const regex = new RegExp(`(?:^|\\W)${escaped}(?:$|\\W)`, 'i');
-      if (regex.test(descLower)) {
-        foundSkills.add(canonicalName);
-      }
+    const mentioned = TECH_PATTERNS.filter(({ pattern }) =>
+      pattern.test(description),
+    );
+    const isTechWork =
+      professionsOf(title).some((kind) => TECH_WORK.includes(kind)) ||
+      new Set(
+        mentioned.filter((t) => !EVERYDAY_WORDS.has(t.key)).map((t) => t.name),
+      ).size >= 2;
+    for (const { key, name } of mentioned) {
+      if (isTechWork || !EVERYDAY_WORDS.has(key)) foundSkills.add(name);
+    }
+    for (const skill of findProfessionSkills(description)) {
+      foundSkills.add(skill);
     }
 
-    const allSkills = Array.from(foundSkills);
+    const seen = new Set<string>();
+    const allSkills = Array.from(foundSkills).filter((skill) => {
+      const key = canonicalSkillKey(skill);
+      return seen.has(key) ? false : (seen.add(key), true);
+    });
 
     // Split required vs preferred if description contains a "preferred/bonus" section
     const preferredIndex = Math.max(

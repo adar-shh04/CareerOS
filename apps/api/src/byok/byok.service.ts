@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 
 import { PrismaService } from '../database/prisma.service';
-import type { ByokProvider } from './byok.dto';
+import { BYOK_PROVIDERS, type ByokProvider, type StoredKey } from './byok.dto';
 import { EncryptionService } from './encryption.service';
 
 export interface ByokCredentialSummary {
@@ -26,7 +26,10 @@ export class ByokService {
     workspaceId: string,
   ): Promise<ByokCredentialSummary[]> {
     const credentials = await this.prisma.client.byokCredential.findMany({
-      where: { organizationId: workspaceId },
+      where: {
+        organizationId: workspaceId,
+        provider: { in: [...BYOK_PROVIDERS] },
+      },
       orderBy: { provider: 'asc' },
     });
 
@@ -44,11 +47,11 @@ export class ByokService {
     }));
   }
 
-  async storeCredential(
+  async storeCredential<Key extends StoredKey>(
     workspaceId: string,
-    provider: ByokProvider,
+    provider: Key,
     apiKey: string,
-  ): Promise<ByokCredentialSummary> {
+  ): Promise<Omit<ByokCredentialSummary, 'provider'> & { provider: Key }> {
     const encrypted = this.encryption.encrypt(apiKey);
 
     const credential = await this.prisma.client.byokCredential.upsert({
@@ -82,7 +85,7 @@ export class ByokService {
 
   async deleteCredential(
     workspaceId: string,
-    provider: ByokProvider,
+    provider: StoredKey,
   ): Promise<void> {
     const existing = await this.prisma.client.byokCredential.findUnique({
       where: {
@@ -104,7 +107,7 @@ export class ByokService {
 
   async getDecryptedKey(
     workspaceId: string,
-    provider: ByokProvider,
+    provider: StoredKey,
   ): Promise<string> {
     const credential = await this.prisma.client.byokCredential.findUnique({
       where: {

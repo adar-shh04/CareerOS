@@ -24,9 +24,9 @@ AI requests routed through:
         ├── Platform env vars (OPENROUTER_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY)
         └── Honest unavailable state (no fabrication)
 
-Job ingestion via:
-    ApifyLinkedInAdapter
-        └── APIFY_API_TOKEN (platform or per-request)
+Job search keys:
+    ├── The workspace's own (byok_credentials table)
+    └── The server's (APIFY_API_TOKEN, ADZUNA_APP_ID and ADZUNA_APP_KEY)
 ```
 
 ---
@@ -105,22 +105,18 @@ Applications reference `resumeProfileId` directly. A `ResumeVersion` is not requ
 ## Job Ingestion Pipeline
 
 ```text
-POST /workspaces/:id/jobs/ingest
+POST /workspaces/:id/job-search/run, or once a day
     ↓
-JobIngestionService
+planSearches()              only countries the person can work in
     ↓
-ApifyLinkedInAdapter.fetchJobs()
-    ├── APIFY_API_TOKEN: params.apiKey ?? APIFY_API_TOKEN env var
-    └── Calls: apify~linkedin-jobs-scraper actor (sync run)
+Himalayas · Adzuna · Apify (Indeed, LinkedIn, Naukri)
     ↓
-JobNormalizationService.normalize()
-    └── Standardizes title, company, location, remote, skills, salary
+judge()                     country, visa, city, remote, kind of work, level
+    ├── no  → counted in the report with the reason
+    └── yes ↓
+JobNormalizationService     skills, salary, seniority
     ↓
-JobDeduplicationService.computeFingerprint()
-    └── SHA-256 of normalized(company | title | location)
-    ↓
-PrismaJobsRepository.upsertCanonicalJob()
-    └── Upsert by (source, externalId) or fingerprint
+addFoundJobs()              private to the workspace, repeats skipped
 ```
 
 If `APIFY_API_TOKEN` is not configured, ingestion returns a clear error. No jobs are fabricated.

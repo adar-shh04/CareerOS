@@ -14,6 +14,7 @@ import { DEFAULT_MATCHING_WEIGHTS } from '@repo/types';
 
 import { ApplicationsService } from '../applications/applications.service';
 import { CareerProfileService } from '../career-profile/career-profile.service';
+import { needsVisa, type SearchWishes } from '../job-search/suitability';
 import {
   ResumeProfileService,
   ResumeProfileValidationError,
@@ -152,17 +153,25 @@ export class JobsService {
       .map((c) => c.id);
     if (pageIds.length === 0) return [];
 
-    const [jobs, matches, states] = await Promise.all([
+    const [jobs, matches, states, wishes] = await Promise.all([
       this.repository.findJobsByIds(pageIds),
       this.repository.findGenericMatchesForJobs(workspaceId, pageIds),
       this.repository.findWorkspaceStatesForJobs(workspaceId, pageIds),
+      this.repository.findWishes(workspaceId),
     ]);
     const jobsById = new Map(jobs.map((j) => [j.id, j]));
 
     return pageIds.flatMap((id) => {
       const job = jobsById.get(id);
       return job
-        ? [this.toEnrichedOpportunity(job, matches.get(id), states.get(id))]
+        ? [
+            this.toEnrichedOpportunity(
+              job,
+              matches.get(id),
+              states.get(id),
+              wishes,
+            ),
+          ]
         : [];
     });
   }
@@ -224,6 +233,10 @@ export class JobsService {
       }
     }
 
+    const wishes =
+      staleIds.length > 0
+        ? await this.repository.findWishes(workspaceId)
+        : null;
     for (let i = 0; i < staleIds.length; i += MATCH_BATCH_SIZE) {
       const batch = await this.repository.findJobsByIds(
         staleIds.slice(i, i + MATCH_BATCH_SIZE),
@@ -232,6 +245,7 @@ export class JobsService {
         const output = this.matchingService.match({
           job,
           masterProfile,
+          wishes,
           weights: DEFAULT_MATCHING_WEIGHTS,
         });
         scores.set(job.id, output.overallScore);
@@ -288,6 +302,7 @@ export class JobsService {
       job,
       masterProfile,
       resumeProfile,
+      wishes: await this.repository.findWishes(workspaceId),
       weights: effectiveWeights,
     });
 
@@ -464,60 +479,21 @@ export class JobsService {
   ): Promise<JobOpportunity> {
     const job = await this.requireJob(jobId, workspaceId);
 
-    const [match, state] = await Promise.all([
+    const [match, state, wishes] = await Promise.all([
       this.repository.findJobMatch(jobId, workspaceId, resumeProfileId),
       this.repository.findWorkspaceJobState(workspaceId, jobId),
+      this.repository.findWishes(workspaceId),
     ]);
 
     return this.toEnrichedOpportunity(
       job,
       match ?? undefined,
       state ?? undefined,
+      wishes,
     );
   }
 
   // ── Admin / Ingestion ──────────────────────────────────────────────────
-
-  async ingestJobs(
-    workspaceId: string,
-    params: {
-      query?: string;
-      location?: string;
-      limit?: number;
-      source?: string;
-    },
-  ) {
-    let resolvedQuery = params.query;
-    if (!resolvedQuery) {
-      const masterProfile =
-        await this.careerProfileService.findByWorkspace(workspaceId);
-      if (masterProfile?.identity.headline) {
-        resolvedQuery = masterProfile.identity.headline
-          .split(/[·|]/)[0]
-          ?.trim();
-      }
-    }
-
-    const result = await this.ingestionService.ingest({
-      query: resolvedQuery ?? 'Software Engineer',
-      location: params.location,
-      limit: params.limit ?? 20,
-      source: params.source,
-    });
-
-    const jobs = await this.listByWorkspace(workspaceId, {
-      query: params.query,
-    });
-
-    return {
-      source: result.source,
-      fetchedCount: result.fetchedCount,
-      createdCount: result.createdCount,
-      updatedCount: result.updatedCount,
-      skippedCount: result.skippedCount,
-      jobs,
-    };
-  }
 
   /**
    * Add a job the user pasted in. Stored as a private job of this workspace,
@@ -583,7 +559,11 @@ export class JobsService {
       );
     }
 
-    const matchOutput = this.matchingService.match({ job, masterProfile });
+    const matchOutput = this.matchingService.match({
+      job,
+      masterProfile,
+      wishes: await this.repository.findWishes(workspaceId),
+    });
     return this.jobAnalysisService.analyze(job, matchOutput);
   }
 
@@ -630,12 +610,14 @@ export class JobsService {
 
     let bestProfile = profiles[0];
     let bestScore = -1;
+    const wishes = await this.repository.findWishes(workspaceId);
 
     for (const profile of profiles) {
       const match = this.matchingService.match({
         job,
         masterProfile,
         resumeProfile: profile,
+        wishes,
       });
       if (match.overallScore > bestScore) {
         bestScore = match.overallScore;
@@ -670,6 +652,7 @@ export class JobsService {
       job,
       masterProfile,
       resumeProfile: targetProfile,
+      wishes: await this.repository.findWishes(workspaceId),
     });
 
     const analysis = this.jobAnalysisService.analyze(job, matchOutput);
@@ -779,6 +762,7 @@ export class JobsService {
     job: CanonicalJob,
     match: StoredJobMatch | undefined,
     state: JobStateView | undefined,
+    wishes: SearchWishes | null,
   ): JobOpportunity {
     const evidence = match
       ? (match.evidence ?? {
@@ -798,6 +782,7 @@ export class JobsService {
 
     return {
       ...this.toOpportunity(job),
+      needsVisa: wishes ? needsVisa(job, wishes) : undefined,
       matchScore: match ? Math.round(match.overallScore * 100) : undefined,
       whyFits: match?.explanation ?? undefined,
       missingSkills: match?.missingSkills ?? undefined,

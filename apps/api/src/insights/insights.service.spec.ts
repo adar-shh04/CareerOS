@@ -10,6 +10,7 @@ describe('InsightsService', () => {
         count: jest.Mock;
         findMany: jest.Mock;
       };
+      jobSearch: { findUnique: jest.Mock };
     };
   };
   let mockAiCapabilityService: {
@@ -27,6 +28,7 @@ describe('InsightsService', () => {
           count: jest.fn(),
           findMany: jest.fn(),
         },
+        jobSearch: { findUnique: jest.fn().mockResolvedValue(null) },
       },
     };
     mockAiCapabilityService = {

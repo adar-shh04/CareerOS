@@ -22,6 +22,10 @@ Keep one resume per direction, then save a version for a specific job. You choos
 
 ![A saved resume version with its explanation and a page preview](docs/screenshots/resume-version.png)
 
+### Only see jobs you can take
+
+Say what you do, where you live, which countries you can work in and whether you want remote work. CareerOS searches once a day and leaves out every job you couldn't take, including remote jobs that are closed to your country. It works for any profession, and tells you how many jobs it left out and why.
+
 ### Let your inbox track your applications
 
 Connect Gmail once. CareerOS reads your job emails, adds what you applied to and moves each application along as confirmations, interviews and rejections arrive. It has read-only access, asks when an email is unclear, and lets you undo any change.
@@ -63,7 +67,7 @@ CareerOS is in active development and has not been deployed publicly yet. [Host 
 |---|---|---|
 | Account | Email sign-up and sign-in, onboarding, separate workspaces | Password reset, email verification, team invitations |
 | Career Profile | Full editing, import from PDF, DOCX, TXT or LaTeX | Public shareable profile |
-| Job Radar | Paste a job, import a link, search, filter, save, dismiss, explainable scores, keyword coverage | More job sources, saved searches |
+| Job Radar | Daily search for any profession, limited to jobs you can take; paste a job, import a link, filter, save, dismiss, explainable scores, keyword coverage | Company job boards as a source |
 | Resume Studio | LaTeX resumes with a live page preview, versions per job, choosing what is included | Server-side PDF (use the browser's Print / PDF), side-by-side version comparison, cover letters |
 | Applications | Tracking from Gmail, drag-and-drop board and list, notes, history, deadlines, follow-up reminders in the app | Outlook and other mailboxes, contacts, email or calendar reminders |
 | AI Coach | Section suggestions with accept or reject | Conversation |
@@ -73,7 +77,7 @@ Some features need extra setup:
 
 - **Gmail tracking** needs your own free Google credentials. See [Set up Gmail tracking](docs/guides/gmail-setup.md).
 - **Written AI suggestions and summaries** need an AI key, set by you in Settings or for the whole server.
-- **Find live jobs** needs an Apify token. Pasting jobs and importing links do not.
+- **Job search** finds remote jobs without any key. On-site jobs need a free Adzuna key or an Apify key. See the [job search guide](docs/guides/job-search.md).
 
 The detailed list is in [Feature Delivery Status](docs/roadmap/Feature_Delivery_Status.md), and what comes next is in the [MVP Execution Plan](docs/roadmap/MVP_EXECUTION_PLAN.md).
 
@@ -111,7 +115,7 @@ User
  │       └── Import: .tex source
  │
  ├── Job Radar
- │       ├── Ingestion (Apify LinkedIn adapter)
+ │       ├── Job search (Himalayas, Adzuna, Apify)
  │       ├── Normalization
  │       ├── SHA-256 Deduplication
  │       ├── Deterministic Multi-Dimensional Matching
@@ -148,7 +152,7 @@ User
 | Database | PostgreSQL 17, Prisma 7 |
 | Authentication | Better Auth (email and password, organizations) |
 | Email tracking | Gmail API over HTTP, rule-based reading |
-| Job sources | Manual entry, public job links, Apify LinkedIn scraper |
+| Job sources | Himalayas, Adzuna, Indeed, LinkedIn and Naukri (through Apify), manual entry, public job links |
 | AI providers | OpenRouter, OpenAI, Anthropic, called over HTTP |
 | Key storage | AES-256-GCM encryption on the server |
 | Resume parsing | `pdf-parse`, `mammoth` and text rules |
@@ -242,11 +246,13 @@ If none of these are set, AI features return an honest capability-unavailable re
 |---|---|
 | `DEMO_MODE` | `true` serves throwaway accounts with made-up data ([hosting](docs/guides/demo-hosting.md)) |
 
-### Optional — Job Ingestion
+### Optional — Job search
 
 | Variable | Description |
 |---|---|
-| `APIFY_API_TOKEN` | Apify token for LinkedIn job scraping |
+| `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Free Adzuna key for on-site jobs, shared by everyone on this server |
+| `APIFY_API_TOKEN` | Apify token for Indeed, LinkedIn and Naukri, shared by everyone on this server. People can add their own key instead |
+| `JOB_SEARCH_DAILY` | `false` stops the daily searches. On by default |
 
 ### Optional — Infrastructure
 

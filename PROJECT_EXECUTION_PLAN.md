@@ -46,7 +46,7 @@ CareerOS enables users to run a deliberate, structured, and high-probability job
 | **AI Providers** | OpenRouter / OpenAI / Anthropic | Capability-resolved direct HTTP client (no heavy vendor SDKs) |
 | **BYOK Encryption** | Node.js `crypto` (AES-256-GCM) | Encrypted workspace-level API credential storage |
 | **Resume Parser** | `pdf-parse` + Heuristics | Multi-format text extraction with optional AI enhancement |
-| **Job Discovery** | Apify LinkedIn Scraper | Scheduled and on-demand job ingestion with offline sample fallback |
+| **Job Discovery** | Himalayas, Adzuna, Apify | Daily and on-demand search, limited to jobs the person can take |
 
 ---
 
@@ -77,13 +77,13 @@ CareerOS enables users to run a deliberate, structured, and high-probability job
 - [ ] Full drag-and-drop Resume Studio visual editor.
 
 ### 4.4 Job Radar & Matching Engine
-- [x] Ingestion adapter for Apify LinkedIn scraper with offline mock fallback.
+- [x] Job search for every profession (Himalayas, Adzuna, Indeed, LinkedIn, Naukri).
 - [x] Normalization pipeline extracting salary ranges, workplace types, and skills.
 - [x] SHA-256 fingerprinting on `(company, title, location)` for robust deduplication.
 - [x] Deterministic multi-dimensional matching engine (overall, skill, role, experience, location, seniority).
 - [x] Workspace job interaction states (saved, dismissed, restored, applied).
 - [x] Job Radar drawer UI with detailed match score explanations and skill breakdowns.
-- [ ] Additional ingestion providers (Indeed, Greenhouse, Lever).
+- [ ] More job sources: company job boards (Greenhouse, Lever, Ashby).
 
 ### 4.5 AI Coach & Market Intelligence
 - [x] AI Capability Resolution Layer: checks workspace BYOK credentials, then platform keys, else returns honest unavailable status.

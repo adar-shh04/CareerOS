@@ -522,40 +522,6 @@ export async function importJobFromUrl(
   return parseResponse<ImportedJobDraft>(response);
 }
 
-export async function ingestJobs(
-  sessionCookie: string,
-  workspaceId: string,
-  params?: { query?: string; location?: string; limit?: number; source?: string },
-): Promise<{
-  source: string;
-  fetchedCount: number;
-  createdCount: number;
-  updatedCount: number;
-  skippedCount: number;
-  jobs: JobOpportunity[];
-}> {
-  const response = await fetch(
-    `${getWorkspacePath(workspaceId)}/jobs/ingest`,
-    {
-      method: "POST",
-      headers: {
-        Cookie: sessionCookie,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(params ?? {}),
-    },
-  );
-
-  return parseResponse<{
-    source: string;
-    fetchedCount: number;
-    createdCount: number;
-    updatedCount: number;
-    skippedCount: number;
-    jobs: JobOpportunity[];
-  }>(response);
-}
-
 export async function triggerJobMatch(
   sessionCookie: string,
   workspaceId: string,

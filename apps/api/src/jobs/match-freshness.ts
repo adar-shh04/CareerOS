@@ -8,8 +8,9 @@ import { DEFAULT_MATCHING_WEIGHTS } from '@repo/types';
  *       seniority/experience (stabilization passes 1–2).
  *   3 — evidence.coverage: term-by-term keyword coverage with evidence
  *       locations (T-06). Older stored matches lack it, so they recompute.
+ *   4 — roles wanted and countries someone can work in; skills beyond tech.
  */
-export const MATCHER_VERSION = 3;
+export const MATCHER_VERSION = 4;
 
 export const DEFAULT_WEIGHTS_KEY = 'default';
 

@@ -3,6 +3,9 @@
   "ui": "tui",
   "globalEnv": [
     "APIFY_API_TOKEN",
+    "ADZUNA_APP_ID",
+    "ADZUNA_APP_KEY",
+    "JOB_SEARCH_DAILY",
     "BETTER_AUTH_SECRET",
     "OPENROUTER_API_KEY",
     "OPENROUTER_BASE_URL",

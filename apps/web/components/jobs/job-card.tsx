@@ -4,6 +4,7 @@ import type { JobOpportunity } from "@repo/types";
 import React from "react";
 
 import type { TrackedApplication } from "@/lib/api";
+import { foundOn } from "@/lib/job-search";
 
 import { JobMatchBadge } from "./job-match-badge";
 
@@ -32,6 +33,7 @@ export function JobCard({
     }
   };
 
+  const source = foundOn(job.source);
   const status = trackedApplication
     ? `In applications: ${trackedApplication.status}`
     : job.workspaceState?.isDismissed
@@ -84,8 +86,10 @@ export function JobCard({
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3 text-xs text-muted">
         {job.salaryRange && <span className="font-semibold text-ink">{job.salaryRange}</span>}
-        {job.isRemote && job.location !== "Remote" && <span>Remote</span>}
+        {job.isRemote && !job.location.startsWith("Remote") && <span>Remote</span>}
+        {job.needsVisa && <span className="font-semibold text-danger">Needs a visa</span>}
         <span>{formatDate(job.postedAt)}</span>
+        {source && <span>Found on {source}</span>}
         {status && <span className="ml-auto font-semibold text-brand-deep">{status}</span>}
       </div>
     </article>

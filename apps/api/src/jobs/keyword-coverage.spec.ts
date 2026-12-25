@@ -336,7 +336,7 @@ describe('keyword coverage and the matcher agree', () => {
   );
 
   it('the matcher version was bumped so stored matches without coverage recompute', () => {
-    expect(MATCHER_VERSION).toBe(3);
+    expect(MATCHER_VERSION).toBeGreaterThanOrEqual(3);
   });
 
   it('coverage is reported next to the score without being a second score', () => {

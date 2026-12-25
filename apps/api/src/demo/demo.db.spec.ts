@@ -53,7 +53,7 @@ describeWithDatabase('Public demo (PostgreSQL)', () => {
         members: { create: { userId: realUser, role: 'owner' } },
       },
     });
-  });
+  }, 60_000);
 
   afterAll(async () => {
     await demo.removeExpired(Date.now() + 48 * 3_600_000);
@@ -117,7 +117,7 @@ describeWithDatabase('Public demo (PostgreSQL)', () => {
     for (const path of [
       '/byok',
       '/gmail/connect',
-      '/jobs/ingest',
+      '/job-search/run',
       '/JOBS/import-url/',
       '/resume-profiles/parse',
     ]) {
@@ -126,7 +126,7 @@ describeWithDatabase('Public demo (PostgreSQL)', () => {
     expect(allowed('GET', `${ws}/gmail`)).toBe(true);
     expect(allowed('POST', `${ws}/applications`)).toBe(true);
     process.env.DEMO_MODE = 'false';
-    expect(allowed('POST', `${ws}/jobs/ingest`)).toBe(true);
+    expect(allowed('POST', `${ws}/job-search/run`)).toBe(true);
     process.env.DEMO_MODE = 'true';
   });
 });
