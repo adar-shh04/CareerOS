@@ -8,11 +8,10 @@ import { randomUUID } from 'node:crypto';
 import type { ExecutionContext } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 
-import { AppModule } from '../app.module';
 import { ApplicationsService } from '../applications/applications.service';
 import { PrismaService } from '../database/prisma.service';
 import { DemoGuard } from './demo.guard';
-import { DemoService } from './demo.service';
+import type { DemoService } from './demo.service';
 import { DEMO_EMAIL_DOMAIN } from './demo-mode';
 
 const describeWithDatabase = process.env.DATABASE_URL
@@ -29,6 +28,10 @@ describeWithDatabase('Public demo (PostgreSQL)', () => {
 
   beforeAll(async () => {
     process.env.DEMO_MODE = 'true';
+    // Loaded here, not at the top: these pull in the ESM-only better-auth, which
+    // Jest can't parse without --experimental-vm-modules (CI's unit run).
+    const { AppModule } = await import('../app.module.js');
+    const { DemoService } = await import('./demo.service.js');
     app = await Test.createTestingModule({ imports: [AppModule] }).compile();
     prisma = app.get(PrismaService);
     demo = app.get(DemoService);
