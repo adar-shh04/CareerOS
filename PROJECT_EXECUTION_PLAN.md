@@ -97,7 +97,8 @@ CareerOS enables users to run a deliberate, structured, and high-probability job
 - [x] Durable application entities tracking job, status, stage notes, and applied timestamps.
 - [x] Direct linkage to `resumeProfileId` for provenance.
 - [x] Stage transition history auditing candidate pipeline progress.
-- [x] Kanban and list views in frontend (`/applications`).
+- [x] List view with stage filters in frontend (`/applications`).
+- [ ] Kanban board view (previously marked done in error; only the list exists).
 - [ ] Follow-up reminder automation and interview scheduling.
 
 ### 4.7 Career Handbook

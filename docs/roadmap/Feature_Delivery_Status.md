@@ -2,7 +2,7 @@
 
 **Purpose:** The live feature inventory for implementation. Keep this file aligned with `Implementation_Checklist.md` and `Product_Memory.md` whenever scope changes.
 
-**Last updated:** 2026-09-08  
+**Last updated:** 2026-12-25  
 **Current state:** Core vertical slice operational. AI layer, Job Radar, and Applications CRM implemented and tested.
 
 ---
@@ -50,6 +50,15 @@
 
 ---
 
+## Interface
+
+- [x] One design system across the landing page, sign-in, onboarding and console (`docs/design/DESIGN_SYSTEM.md`).
+- [x] Shared console shell with animated page changes, loading, error and not-found screens.
+- [x] Console screens usable from 360px wide and by keyboard for navigation, search and job details.
+- [ ] Contrast of white labels on the brand teal (about 2.9:1; see the design system's known trade-off).
+
+---
+
 ## Resume Intelligence
 
 - [x] Named `ResumeProfile` model — multiple per workspace.
@@ -62,6 +71,7 @@
 - [x] `POST /workspaces/:id/resume-profiles/parse` — upload PDF/DOCX/TXT; heuristic parsing with AI enhancement when available.
 - [x] Resume Profile CRUD (`GET`, `POST`, `PUT`, `DELETE`).
 - [x] Resume Version CRUD (`GET`, `POST /workspaces/:id/resume-profiles/:profileId/versions`).
+- [x] Selection review and revised versions (T-04), awaiting owner review.
 - [ ] LaTeX PDF compilation — source stored; external compiler not yet integrated.
 - [ ] Resume Studio full editor UI — shell exists; editor not built.
 - [ ] Cover letter templates.
@@ -84,6 +94,9 @@
 - [x] `createTargetedResumeVersion()` — creates a Resume Version targeting a specific job.
 - [x] Job ingestion auto-derives search query from Master Career Profile headline if none provided.
 - [x] REST: `GET /workspaces/:id/jobs`, `POST /workspaces/:id/jobs/ingest`, `POST /workspaces/:id/jobs/:jobId/apply`.
+- [x] Manual job entry, private to the workspace, with duplicate detection (T-01).
+- [x] Import a public job URL into a draft for review (T-07).
+- [x] Keyword coverage with evidence locations (T-06), awaiting owner review.
 - [ ] Additional source adapters (Greenhouse, Lever, Ashby, Workday).
 - [ ] User-managed saved searches and preference-based recommendation queue.
 
@@ -96,7 +109,10 @@
 - [x] `ApplicationStatusHistory` — all status transitions recorded with timestamp.
 - [x] `ApplicationsService`: create, update, delete, list, findById, getStatusHistory.
 - [x] REST: `GET/POST /workspaces/:id/applications`, `GET/PUT/DELETE /workspaces/:id/applications/:applicationId`, `GET .../history`.
-- [ ] Calendar reminders for applications and follow-ups.
+- [x] Follow-up and deadline dates, with in-app reminders (T-05).
+- [ ] Reminders outside the app (calendar or email).
+- [ ] Kanban board view.
+- [ ] Contacts and interview rounds (T-08, T-09).
 - [ ] Company workspace grouping by organization.
 
 ---

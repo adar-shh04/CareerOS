@@ -1,7 +1,7 @@
 # CareerOS Product Memory
 
 **Version:** 1.2  
-**Last updated:** 2026-09-08  
+**Last updated:** 2026-12-25  
 **Status:** Living document
 
 ## Identity and mission
@@ -53,8 +53,9 @@
 
 ## Design commitments
 
-- The product should be professional, minimal, and fast, with the utility and restraint of Linear, Notion, or GitHub.
-- Avoid decorative motion and dashboard clutter.
+- **One visual identity (decided 2026-12-25):** the landing page is the source of truth. The console, sign-in and onboarding use its colours, type, shapes and buttons. See `docs/design/DESIGN_SYSTEM.md`; earlier design documents are superseded.
+- The product should be professional and fast. Content leads; brand illustration appears in the console only on the dashboard route.
+- Motion answers a user action and respects reduced-motion settings. Avoid decorative motion and dashboard clutter.
 - Explanations are a first-class UI element, not a hidden model artifact.
 - AI features must surface their evidence sources and confidence level.
 

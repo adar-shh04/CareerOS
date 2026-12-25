@@ -1,3 +1,5 @@
+> **Superseded on 2026-12-25 by [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).** Kept for history. Do not design from this document.
+
 # CareerOS Frontend Experience Directive
 
 ## Role
