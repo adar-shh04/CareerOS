@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import React, { useCallback, useEffect, useState } from "react";
 
+import { PageHeader } from "@/components/ui/page-header";
 import type { TrackedApplication } from "@/lib/api";
 
 import { ReminderBadges } from "./reminder-badges";
@@ -33,52 +34,52 @@ const STATUS_CONFIG: Record<
 > = {
   saved: {
     label: "Saved",
-    textClass: "text-purple-700",
-    bgClass: "bg-purple-50",
-    borderClass: "border-purple-200/80",
-    badgeClass: "bg-purple-50 text-purple-700 border-purple-200/80",
+    textClass: "text-brand-deep",
+    bgClass: "bg-mint-soft",
+    borderClass: "border-mint-line/80",
+    badgeClass: "bg-mint-soft text-brand-deep border-mint-line/80",
   },
   applied: {
     label: "Applied",
-    textClass: "text-[#1d68ed]",
-    bgClass: "bg-blue-50",
-    borderClass: "border-blue-200/80",
-    badgeClass: "bg-blue-50 text-[#1d68ed] border-blue-200/80",
+    textClass: "text-brand-deep",
+    bgClass: "bg-mint-soft",
+    borderClass: "border-mint-line/80",
+    badgeClass: "bg-mint-soft text-brand-deep border-mint-line/80",
   },
   screening: {
     label: "Screening",
-    textClass: "text-amber-700",
-    bgClass: "bg-amber-50",
-    borderClass: "border-amber-200/80",
-    badgeClass: "bg-amber-50 text-amber-700 border-amber-200/80",
+    textClass: "text-coral-deep",
+    bgClass: "bg-coral-wash",
+    borderClass: "border-coral-line/80",
+    badgeClass: "bg-coral-wash text-coral-deep border-coral-line/80",
   },
   interview: {
     label: "Interview",
-    textClass: "text-indigo-700",
-    bgClass: "bg-indigo-50",
-    borderClass: "border-indigo-200/80",
-    badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200/80",
+    textClass: "text-brand-deep",
+    bgClass: "bg-mint-soft",
+    borderClass: "border-mint-line/80",
+    badgeClass: "bg-mint-soft text-brand-deep border-mint-line/80",
   },
   offer: {
     label: "Offer",
-    textClass: "text-emerald-700",
-    bgClass: "bg-emerald-50",
-    borderClass: "border-emerald-200/80",
-    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
+    textClass: "text-good",
+    bgClass: "bg-good-wash",
+    borderClass: "border-good-line/80",
+    badgeClass: "bg-good-wash text-good border-good-line/80",
   },
   rejected: {
     label: "Rejected",
-    textClass: "text-rose-700",
-    bgClass: "bg-rose-50",
-    borderClass: "border-rose-200/80",
-    badgeClass: "bg-rose-50 text-rose-700 border-rose-200/80",
+    textClass: "text-danger",
+    bgClass: "bg-danger-wash",
+    borderClass: "border-danger-line/80",
+    badgeClass: "bg-danger-wash text-danger border-danger-line/80",
   },
   withdrawn: {
     label: "Withdrawn",
-    textClass: "text-slate-600",
-    bgClass: "bg-slate-100",
-    borderClass: "border-slate-200",
-    badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
+    textClass: "text-ink-soft",
+    bgClass: "bg-sunken",
+    borderClass: "border-line",
+    badgeClass: "bg-sunken text-ink-soft border-line",
   },
 };
 
@@ -92,40 +93,16 @@ const ORDERED_STATUSES: ApplicationStatus[] = [
   "withdrawn",
 ];
 
-/* ── Pipeline stat card ──────────────────────────────────────────────────── */
-
-function PipelineStat({
-  label,
-  count,
-  status,
-}: {
-  label: string;
-  count: number;
-  status: ApplicationStatus;
-}) {
-  const cfg = STATUS_CONFIG[status];
-  return (
-    <div className="flex-1 min-w-[90px] rounded-xl border border-slate-200/80 bg-white p-4 text-center shadow-xs">
-      <div className={`text-2xl font-bold tracking-tight leading-none ${cfg.textClass}`}>
-        {count}
-      </div>
-      <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mt-1.5">
-        {label}
-      </div>
-    </div>
-  );
-}
-
 /* ── Status badge ────────────────────────────────────────────────────────── */
 
 function StatusBadge({ status }: { status: string }) {
   const cfg = (STATUS_CONFIG as Record<string, { label: string; badgeClass: string }>)[status] ?? {
     label: status,
-    badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
+    badgeClass: "bg-sunken text-ink-soft border-line",
   };
   return (
     <span
-      className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${cfg.badgeClass}`}
+      className={`rounded-full border px-2.5 py-0.5 text-2xs font-bold   whitespace-nowrap ${cfg.badgeClass}`}
     >
       {cfg.label}
     </span>
@@ -147,13 +124,13 @@ function StatusSelect({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 cursor-pointer transition-colors shadow-2xs"
+        className="btn btn-secondary btn-sm"
       >
         <span>Move to</span>
-        <ChevronDown className="w-3 h-3 text-slate-400" />
+        <ChevronDown className="w-3 h-3 text-muted" />
       </button>
       {open && (
-        <div className="absolute top-[calc(100%+4px)] left-0 z-50 rounded-lg border border-slate-200 bg-white py-1 min-w-[140px] shadow-lg">
+        <div className="absolute top-[calc(100%+4px)] left-0 z-50 rounded-lg border border-line bg-white py-1 min-w-[140px] shadow-lg">
           {ORDERED_STATUSES.filter((s) => s !== current).map((s) => {
             const cfg = STATUS_CONFIG[s];
             return (
@@ -164,7 +141,7 @@ function StatusSelect({
                   onSelect(s);
                   setOpen(false);
                 }}
-                className={`block w-full text-left px-3 py-1.5 text-xs font-medium hover:bg-slate-50 transition-colors cursor-pointer ${cfg.textClass}`}
+                className={`block w-full text-left px-3 py-1.5 text-xs font-medium hover:bg-canvas transition-colors cursor-pointer ${cfg.textClass}`}
               >
                 {cfg.label}
               </button>
@@ -206,16 +183,16 @@ function ApplicationRow({
   const sourceUrl = app.job?.sourceUrl ?? null;
 
   return (
-    <div className="flex items-center gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-xs hover:border-slate-300 transition-colors">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-3 p-4 sm:gap-x-4 card hover:border-line-strong transition-colors">
       {/* Icon */}
-      <div className="w-9 h-9 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0 text-[#1d68ed]">
+      <div className="hidden sm:flex w-9 h-9 rounded-lg bg-mint-soft border border-mint-line items-center justify-center shrink-0 text-brand-deep">
         <Briefcase className="w-4 h-4" />
       </div>
 
-      {/* Job info */}
-      <div className="flex-1 min-w-0">
+      {/* Job info: takes the full row on phones, so the controls wrap below it */}
+      <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
         <div className="flex items-center gap-1.5">
-          <span className="text-sm font-semibold text-slate-900 truncate">
+          <span className="truncate text-base font-bold text-ink">
             {title}
           </span>
           {sourceUrl && (
@@ -224,18 +201,18 @@ function ApplicationRow({
               target="_blank"
               rel="noopener noreferrer"
               title="View original job posting"
-              className="text-[#1d68ed] hover:text-[#1555c8] inline-flex items-center"
+              className="text-brand-deep hover:text-ink inline-flex items-center"
             >
               <ExternalLink className="w-3 h-3" />
             </a>
           )}
         </div>
-        <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5 flex-wrap">
-          <span className="font-semibold text-slate-900">{company}</span>
-          {location && <span>• {location}</span>}
-          {salary && <span className="text-emerald-700 font-medium">• {salary}</span>}
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted">
+          <span className="font-semibold text-ink">{company}</span>
+          {location && <span>{location}</span>}
+          {salary && <span className="text-ink-soft">{salary}</span>}
           {appliedDate && (
-            <span className="flex items-center gap-1 text-slate-400">
+            <span className="flex items-center gap-1 text-muted">
               <Calendar className="w-3 h-3 inline" />
               {appliedDate}
             </span>
@@ -256,10 +233,10 @@ function ApplicationRow({
       {/* View Workspace */}
       <Link
         href={`/applications/${app.id}`}
-        title="Open application workspace"
-        className="flex items-center gap-1 rounded-lg bg-[#1d68ed] hover:bg-[#1555c8] text-white px-3 py-1.5 text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+        title="Open application"
+        className="btn btn-secondary btn-sm"
       >
-        <span>Workspace</span>
+        <span>Open</span>
         <ArrowRight className="w-3 h-3" />
       </Link>
 
@@ -268,7 +245,8 @@ function ApplicationRow({
         type="button"
         onClick={() => onDelete(app.id)}
         title="Remove application"
-        className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+        aria-label={`Remove ${title}`}
+        className="p-1.5 rounded-md text-muted hover:text-danger hover:bg-danger-wash transition-colors cursor-pointer"
       >
         <Trash2 className="w-3.5 h-3.5" />
       </button>
@@ -280,19 +258,19 @@ function ApplicationRow({
 
 function EmptyApplications({ onGoToJobs }: { onGoToJobs?: () => void }) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-200 bg-white p-12 text-center shadow-xs">
-      <Briefcase className="w-10 h-10 text-[#1d68ed] mx-auto mb-3" />
-      <h3 className="text-base font-bold text-slate-900 mb-1">
+    <div className="rounded-xl border border-dashed border-line bg-white p-12 text-center">
+      <Briefcase className="w-10 h-10 text-brand-deep mx-auto mb-3" />
+      <h3 className="text-base font-bold text-ink mb-1">
         No applications yet
       </h3>
-      <p className="text-xs text-slate-500 max-w-sm mx-auto mb-4 leading-relaxed">
+      <p className="text-xs text-muted max-w-sm mx-auto mb-4 leading-relaxed">
         Save or apply to jobs from the Job Radar to begin tracking your pipeline.
       </p>
       {onGoToJobs && (
         <button
           type="button"
           onClick={onGoToJobs}
-          className="rounded-lg bg-[#1d68ed] hover:bg-[#1555c8] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
+          className="btn btn-primary"
         >
           Browse Job Radar
         </button>
@@ -375,6 +353,7 @@ export function ApplicationTrackerView({ onGoToJobs }: ApplicationTrackerViewPro
 
   const handleDelete = useCallback(
     async (applicationId: string) => {
+      if (!window.confirm("Remove this application? Its notes and history will be deleted.")) return;
       setApps((prev) => prev.filter((a) => a.id !== applicationId));
       try {
         await fetch(`/api/applications/${applicationId}`, { method: "DELETE" });
@@ -405,55 +384,34 @@ export function ApplicationTrackerView({ onGoToJobs }: ApplicationTrackerViewPro
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold tracking-tight text-slate-900">
-            Application Pipeline
-          </h2>
-          <span className="text-xs text-slate-500">
-            Track every application from discovery to outcome.
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={() => void loadApplications()}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs cursor-pointer"
-        >
-          Refresh
-        </button>
-      </div>
-
-      {/* Pipeline stats */}
-      {!loading && !error && apps.length > 0 && (
-        <div className="flex gap-3 flex-wrap">
-          <PipelineStat label="Saved" count={stats.saved} status="saved" />
-          <PipelineStat label="Applied" count={stats.applied} status="applied" />
-          <PipelineStat label="Screening" count={stats.screening} status="screening" />
-          <PipelineStat label="Interview" count={stats.interview} status="interview" />
-          <PipelineStat label="Offer" count={stats.offer} status="offer" />
-          <PipelineStat label="Rejected" count={stats.rejected} status="rejected" />
-        </div>
-      )}
+      <PageHeader
+        title="Applications"
+        description="Every job you're pursuing, from saved to offer."
+        actions={
+          <button type="button" onClick={() => void loadApplications()} className="btn btn-secondary">
+            Refresh
+          </button>
+        }
+      />
 
       {/* Filter bar */}
       {!loading && apps.length > 0 && (
         <div className="flex gap-2 flex-wrap">
           {(["all", ...ORDERED_STATUSES] as const).map((s) => {
             const isActive = filterStatus === s;
-            const cfg = s !== "all" ? STATUS_CONFIG[s] : null;
             return (
               <button
                 key={s}
                 type="button"
                 onClick={() => setFilterStatus(s)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer border ${
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors cursor-pointer border ${
                   isActive
-                    ? (cfg?.badgeClass ?? "bg-blue-50 text-[#1d68ed] border-blue-200/80")
-                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                    ? "border-ink bg-ink text-white"
+                    : "border-line bg-white text-ink-soft hover:bg-canvas hover:text-ink"
                 }`}
               >
-                {s === "all" ? `All (${String(apps.length)})` : STATUS_CONFIG[s].label}
+                {s === "all" ? "All" : STATUS_CONFIG[s].label}{" "}
+                <span className="font-normal">{s === "all" ? stats.total : stats[s]}</span>
               </button>
             );
           })}
@@ -466,28 +424,28 @@ export function ApplicationTrackerView({ onGoToJobs }: ApplicationTrackerViewPro
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="flex items-center gap-4 p-4 rounded-xl border border-slate-200/80 bg-white animate-pulse"
+              className="flex items-center gap-4 p-4 card animate-pulse"
             >
-              <div className="w-9 h-9 rounded-lg bg-slate-200 shrink-0" />
+              <div className="w-9 h-9 rounded-lg bg-line shrink-0" />
               <div className="flex-1 space-y-2">
-                <div className="h-4 w-52 bg-slate-200 rounded-md" />
-                <div className="h-3 w-36 bg-slate-100 rounded-md" />
+                <div className="h-4 w-52 bg-line rounded-md" />
+                <div className="h-3 w-36 bg-sunken rounded-md" />
               </div>
-              <div className="h-6 w-16 bg-slate-100 rounded-full" />
-              <div className="h-7 w-20 bg-slate-100 rounded-lg" />
+              <div className="h-6 w-16 bg-sunken rounded-full" />
+              <div className="h-7 w-20 bg-sunken rounded-lg" />
             </div>
           ))}
         </div>
       ) : error ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700 flex items-center justify-between shadow-2xs">
+        <div className="rounded-xl border border-danger-line bg-danger-wash p-4 text-xs text-danger flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <XCircle className="w-4 h-4 shrink-0 text-rose-500" />
+            <XCircle className="w-4 h-4 shrink-0 text-danger" />
             <span>{error}</span>
           </div>
           <button
             type="button"
             onClick={() => void loadApplications()}
-            className="rounded-lg bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+            className="btn btn-danger btn-sm"
           >
             Retry
           </button>
@@ -496,7 +454,7 @@ export function ApplicationTrackerView({ onGoToJobs }: ApplicationTrackerViewPro
         apps.length === 0 ? (
           <EmptyApplications onGoToJobs={onGoToJobs} />
         ) : (
-          <div className="py-12 text-center text-slate-500 text-xs">
+          <div className="py-12 text-center text-muted text-xs">
             No applications with status &quot;{filterStatus}&quot;.
           </div>
         )

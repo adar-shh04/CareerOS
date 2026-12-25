@@ -33,14 +33,15 @@ export function JobFilters({
         <button
           type="button"
           onClick={() => onToggleSavedOnly(!savedOnly)}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all shadow-2xs cursor-pointer ${
+          aria-pressed={savedOnly}
+          className={`flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors ${
             savedOnly
-              ? "bg-purple-50 text-purple-700 border-purple-200"
-              : "bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-900"
+              ? "border-ink bg-ink text-white"
+              : "border-line-strong bg-surface text-ink-soft hover:border-brand hover:text-ink"
           }`}
         >
-          <Bookmark className="w-3.5 h-3.5" />
-          Saved Only
+          <Bookmark className="h-4 w-4" />
+          Saved
         </button>
       )}
 
@@ -48,14 +49,15 @@ export function JobFilters({
       <button
         type="button"
         onClick={() => onToggleRemoteOnly(!remoteOnly)}
-        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all shadow-2xs cursor-pointer ${
+        aria-pressed={remoteOnly}
+        className={`flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors ${
           remoteOnly
-            ? "bg-blue-50 text-[#1d68ed] border-blue-200"
-            : "bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-900"
+            ? "border-ink bg-ink text-white"
+            : "border-line-strong bg-surface text-ink-soft hover:border-brand hover:text-ink"
         }`}
       >
-        <Globe className="w-3.5 h-3.5" />
-        Remote Only
+        <Globe className="h-4 w-4" />
+        Remote
       </button>
 
       {/* Show Dismissed Filter */}
@@ -63,30 +65,32 @@ export function JobFilters({
         <button
           type="button"
           onClick={() => onToggleShowDismissed(!showDismissed)}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all shadow-2xs cursor-pointer ${
+          aria-pressed={showDismissed}
+          className={`flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors ${
             showDismissed
-              ? "bg-amber-50 text-amber-800 border-amber-200"
-              : "bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-900"
+              ? "border-ink bg-ink text-white"
+              : "border-line-strong bg-surface text-ink-soft hover:border-brand hover:text-ink"
           }`}
         >
-          <EyeOff className="w-3.5 h-3.5" />
-          {showDismissed ? "Showing Dismissed" : "Show Dismissed"}
+          <EyeOff className="h-4 w-4" />
+          Show dismissed
         </button>
       )}
 
       {/* Skill Filter Dropdown */}
-      <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-800 shadow-2xs">
-        <Filter className="w-3.5 h-3.5 text-[#1d68ed] shrink-0" />
+      <div className="flex h-10 items-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-sm font-semibold text-ink-soft">
+        <Filter className="h-4 w-4 text-brand-deep shrink-0" />
         <select
+          aria-label="Filter by skill"
           value={selectedSkill}
           onChange={(e) => onSelectSkill(e.target.value)}
-          className="bg-transparent outline-none text-slate-800 cursor-pointer"
+          className="bg-transparent outline-none text-ink cursor-pointer"
         >
-          <option value="" className="bg-white text-slate-500">
-            All Skills
+          <option value="" className="bg-white text-muted">
+            All skills
           </option>
           {availableSkills.map((sk) => (
-            <option key={sk} value={sk} className="bg-white text-slate-900">
+            <option key={sk} value={sk} className="bg-white text-ink">
               {sk}
             </option>
           ))}

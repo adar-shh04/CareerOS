@@ -1,17 +1,6 @@
 "use client";
 
 import type { JobOpportunity } from "@repo/types";
-import {
-  Bookmark,
-  Building2,
-  Calendar,
-  DollarSign,
-  ExternalLink,
-  EyeOff,
-  Globe,
-  MapPin,
-  TrendingUp,
-} from "lucide-react";
 import React from "react";
 
 import type { TrackedApplication } from "@/lib/api";
@@ -43,100 +32,62 @@ export function JobCard({
     }
   };
 
+  const status = trackedApplication
+    ? `In applications: ${trackedApplication.status}`
+    : job.workspaceState?.isDismissed
+      ? "Dismissed"
+      : job.workspaceState?.isSaved
+        ? "Saved"
+        : null;
+
   return (
-    <div
-      onClick={() => onSelect(job)}
-      className={`group relative rounded-xl border p-5 transition-all cursor-pointer space-y-4 shadow-xs ${
-        isSelected
-          ? "border-[#1d68ed] ring-2 ring-[#1d68ed]/30 bg-blue-50/20 shadow-sm"
-          : "border-slate-200/80 bg-white hover:border-[#1d68ed]/40 hover:shadow-md"
+    <article
+      className={`card relative flex flex-col gap-4 p-5 transition-colors has-focus-visible:border-brand ${
+        isSelected ? "border-brand bg-mint-soft/50" : "hover:border-brand"
       }`}
     >
-      <div className="flex flex-col sm:flex-row justify-between items-start gap-2">
-        <div>
-          <h3 className="text-base font-bold text-slate-900 group-hover:text-[#1d68ed] transition-colors">
-            {job.title}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-base font-bold text-ink">
+            {/* The button covers the whole card, so all of it is clickable and it is one keyboard stop. */}
+            <button
+              type="button"
+              onClick={() => onSelect(job)}
+              aria-pressed={isSelected}
+              className="text-left after:absolute after:inset-0 after:rounded-2xl"
+            >
+              {job.title}
+            </button>
           </h3>
-          <div className="flex items-center gap-3 text-xs text-slate-500 mt-1">
-            <span className="flex items-center gap-1 text-slate-800 font-medium">
-              <Building2 className="w-3.5 h-3.5 text-[#1d68ed]" />
-              {job.company}
-            </span>
-            <span className="flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5 text-slate-400" />
-              {job.location}
-            </span>
-            {job.isRemote && (
-              <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px]">
-                <Globe className="w-3 h-3" /> Remote
-              </span>
-            )}
-          </div>
+          <p className="mt-1 text-sm text-ink-soft">
+            <span className="font-semibold">{job.company}</span>
+            {job.location && <span className="text-muted">, {job.location}</span>}
+          </p>
         </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          {trackedApplication && (
-            <span className="inline-flex items-center gap-1 text-blue-700 font-semibold px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-[10px]">
-              <TrendingUp className="w-3 h-3 text-[#1d68ed]" /> In Pipeline ({trackedApplication.status})
-            </span>
-          )}
-          {job.workspaceState?.isSaved && !trackedApplication && (
-            <span className="inline-flex items-center gap-1 text-purple-700 font-semibold px-2 py-0.5 rounded-full bg-purple-50 border border-purple-200 text-[10px]">
-              <Bookmark className="w-3 h-3 fill-purple-400 text-purple-600" /> Saved
-            </span>
-          )}
-          {job.workspaceState?.isDismissed && (
-            <span className="inline-flex items-center gap-1 text-amber-700 font-semibold px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px]">
-              <EyeOff className="w-3 h-3 text-amber-600" /> Dismissed
-            </span>
-          )}
-          {job.matchScore != null && <JobMatchBadge score={job.matchScore} />}
-        </div>
+        {job.matchScore != null && <JobMatchBadge score={job.matchScore} />}
       </div>
 
       {job.whyFits && (
-        <p className="text-xs text-slate-700 leading-relaxed bg-[#f4f8ff] p-3 rounded-lg border border-blue-100 line-clamp-2">
-          <span className="font-semibold text-[#1d68ed]">Match Reason:</span> {job.whyFits}
-        </p>
+        <p className="line-clamp-2 text-sm leading-relaxed text-ink-soft">{job.whyFits}</p>
       )}
 
-      <div className="flex flex-wrap gap-1.5">
+      <ul className="flex flex-wrap gap-1.5" aria-label="Required skills">
         {job.requiredSkills.slice(0, 4).map((skill) => (
-          <span
-            key={skill}
-            className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 text-[11px] font-medium border border-slate-200/60"
-          >
+          <li key={skill} className="rounded-full bg-sunken px-2.5 py-1 text-xs text-ink-soft">
             {skill}
-          </span>
+          </li>
         ))}
         {job.requiredSkills.length > 4 && (
-          <span className="px-2 py-0.5 rounded bg-slate-50 text-slate-500 text-[11px]">
-            +{job.requiredSkills.length - 4} more
-          </span>
+          <li className="px-1 py-1 text-xs text-muted">+{job.requiredSkills.length - 4} more</li>
         )}
-      </div>
+      </ul>
 
-      <div className="flex justify-between items-center pt-3 border-t border-slate-100 text-xs text-slate-500">
-        <div className="flex items-center gap-3">
-          {job.salaryRange && (
-            <span className="flex items-center gap-1 text-slate-800 font-semibold">
-              <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
-              {job.salaryRange}
-            </span>
-          )}
-          <span className="flex items-center gap-1 text-slate-500">
-            <Calendar className="w-3.5 h-3.5" />
-            {formatDate(job.postedAt)}
-          </span>
-        </div>
-
-        <button
-          type="button"
-          className="flex items-center gap-1 text-[#1d68ed] hover:text-[#1555c8] font-semibold text-xs transition-colors cursor-pointer"
-        >
-          Details <ExternalLink className="w-3.5 h-3.5" />
-        </button>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3 text-xs text-muted">
+        {job.salaryRange && <span className="font-semibold text-ink">{job.salaryRange}</span>}
+        {job.isRemote && job.location !== "Remote" && <span>Remote</span>}
+        <span>{formatDate(job.postedAt)}</span>
+        {status && <span className="ml-auto font-semibold text-brand-deep">{status}</span>}
       </div>
-    </div>
+    </article>
   );
 }

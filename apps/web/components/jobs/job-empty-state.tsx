@@ -35,13 +35,13 @@ export function JobEmptyState({
   // hidden. Offer to bring them back instead of the first-run onboarding.
   if (dismissedHidden && !filtersActive) {
     return (
-      <div className="p-10 text-center rounded-xl border border-slate-200/80 bg-white space-y-4 shadow-xs">
-        <Briefcase className="w-12 h-12 text-slate-300 mx-auto" />
+      <div className="p-10 text-center card space-y-4">
+        <Briefcase className="w-12 h-12 text-line-strong mx-auto" />
         <div className="space-y-1.5">
-          <h3 className="text-lg font-bold text-slate-900">
+          <h3 className="text-lg font-bold text-ink">
             You have dismissed every job
           </h3>
-          <p className="text-sm text-slate-500 max-w-md mx-auto">
+          <p className="text-sm text-muted max-w-md mx-auto">
             Dismissed jobs are hidden from the radar. Show them again, or add a
             new job.
           </p>
@@ -51,7 +51,7 @@ export function JobEmptyState({
             <button
               type="button"
               onClick={onShowDismissed}
-              className="px-4 py-2.5 rounded-lg bg-[#1d68ed] hover:bg-[#1555c8] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+              className="btn btn-primary"
             >
               Show dismissed jobs
             </button>
@@ -60,7 +60,7 @@ export function JobEmptyState({
             <button
               type="button"
               onClick={onAddJob}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-medium transition-colors cursor-pointer"
+              className="btn btn-secondary"
             >
               <ClipboardPaste className="w-3.5 h-3.5" />
               Add a job
@@ -75,13 +75,13 @@ export function JobEmptyState({
   // radar genuinely has no jobs yet. Tell the user how to get their first one.
   if (!filtersActive && onAddJob) {
     return (
-      <div className="p-10 text-center rounded-xl border border-slate-200/80 bg-white space-y-4 shadow-xs">
-        <Briefcase className="w-12 h-12 text-slate-300 mx-auto" />
+      <div className="p-10 text-center card space-y-4">
+        <Briefcase className="w-12 h-12 text-line-strong mx-auto" />
         <div className="space-y-1.5">
-          <h3 className="text-lg font-bold text-slate-900">
+          <h3 className="text-lg font-bold text-ink">
             No active jobs yet
           </h3>
-          <p className="text-sm text-slate-500 max-w-md mx-auto">
+          <p className="text-sm text-muted max-w-md mx-auto">
             Add a job you are interested in and CareerOS will score it against
             your Master Career Profile, show the skills you match and miss, and
             let you build a targeted resume for it.
@@ -91,7 +91,7 @@ export function JobEmptyState({
           <button
             type="button"
             onClick={onAddJob}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#1d68ed] hover:bg-[#1555c8] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+            className="btn btn-primary"
           >
             <ClipboardPaste className="w-3.5 h-3.5" />
             Paste your first job
@@ -101,7 +101,7 @@ export function JobEmptyState({
               type="button"
               onClick={onFetchLive}
               disabled={fetchingLive}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+              className="btn btn-secondary"
             >
               <Sparkles
                 className={`w-3.5 h-3.5 ${fetchingLive ? "animate-spin" : ""}`}
@@ -110,7 +110,7 @@ export function JobEmptyState({
             </button>
           )}
         </div>
-        <p className="text-[11px] text-slate-400 max-w-md mx-auto">
+        <p className="text-2xs text-muted max-w-md mx-auto">
           Live market jobs are optional and need an Apify API token in your
           server configuration. Pasting a job works without any setup.
         </p>
@@ -119,10 +119,10 @@ export function JobEmptyState({
   }
 
   return (
-    <div className="p-12 text-center rounded-xl border border-slate-200/80 bg-white space-y-3 shadow-xs">
-      <Briefcase className="w-12 h-12 text-slate-300 mx-auto" />
-      <h3 className="text-lg font-bold text-slate-900">No Jobs Found</h3>
-      <p className="text-sm text-slate-500 max-w-sm mx-auto">
+    <div className="p-12 text-center card space-y-3">
+      <Briefcase className="w-12 h-12 text-line-strong mx-auto" />
+      <h3 className="text-lg font-bold text-ink">No Jobs Found</h3>
+      <p className="text-sm text-muted max-w-sm mx-auto">
         {query
           ? `No job opportunities matching "${query}". Try adjusting your filters or search term.`
           : savedOnly
@@ -135,7 +135,7 @@ export function JobEmptyState({
         <button
           type="button"
           onClick={onResetQuery}
-          className="px-4 py-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-100 transition-colors cursor-pointer"
+          className="px-4 py-2 rounded-lg bg-canvas border border-line text-ink-soft font-semibold text-xs hover:bg-sunken transition-colors cursor-pointer"
         >
           Clear Search Query
         </button>

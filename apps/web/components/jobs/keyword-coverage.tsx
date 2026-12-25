@@ -24,19 +24,19 @@ const STATUS: Record<
   evidenced: {
     label: "Listed on experience or project",
     hint: "The term is in the technologies list of an experience or project. The profile does not verify how it was used.",
-    className: "bg-emerald-50 border-emerald-200 text-emerald-800",
+    className: "bg-good-wash border-good-line text-good",
     Icon: CheckCircle2,
   },
   listed_only: {
     label: "Listed only in skills",
     hint: "It is in your skills list, but no experience or project lists it.",
-    className: "bg-amber-50 border-amber-200 text-amber-800",
+    className: "bg-coral-wash border-coral-line text-coral-deep",
     Icon: HelpCircle,
   },
   missing: {
     label: "Not found in profile",
     hint: "Nothing in your Master Career Profile lists this.",
-    className: "bg-slate-100 border-slate-200 text-slate-600",
+    className: "bg-sunken border-line text-ink-soft",
     Icon: CircleDashed,
   },
 };
@@ -58,8 +58,8 @@ function CoverageBar({
 }) {
   if (summary.total === 0) {
     return (
-      <div className="text-xs text-slate-500">
-        <span className="font-semibold text-slate-700">{title}:</span> the
+      <div className="text-xs text-muted">
+        <span className="font-semibold text-ink-soft">{title}:</span> the
         posting lists none.
       </div>
     );
@@ -73,27 +73,27 @@ function CoverageBar({
   return (
     <div className="space-y-1">
       <div className="flex items-baseline justify-between gap-2 text-xs">
-        <span className="font-semibold text-slate-700">{title}</span>
-        <span className="text-slate-700">
+        <span className="font-semibold text-ink-soft">{title}</span>
+        <span className="text-ink-soft">
           {summary.evidenced} of {summary.total} listed on an experience or
           project
         </span>
       </div>
       <div
-        className="flex h-1.5 rounded-full bg-slate-200 overflow-hidden"
+        className="flex h-1.5 rounded-full bg-line overflow-hidden"
         role="img"
         aria-label={`${title}: ${String(summary.evidenced)} listed on an experience or project, ${String(summary.listedOnly)} listed only in skills, ${String(summary.missing)} not found in profile, out of ${String(summary.total)}`}
       >
         <div
-          className="h-full bg-[#1d68ed]"
+          className="h-full bg-brand"
           style={{ width: `${String(evidencedWidth)}%` }}
         />
         <div
-          className="h-full bg-amber-300"
+          className="h-full bg-coral"
           style={{ width: `${String(listedOnlyWidth)}%` }}
         />
       </div>
-      <p className="text-[11px] text-slate-500">
+      <p className="text-2xs text-muted">
         {summary.matched} of {summary.total} are in your profile ({percent}%)
         {summary.listedOnly > 0
           ? `, but ${String(summary.listedOnly)} of those ${summary.listedOnly === 1 ? "is" : "are"} listed only in your skills, on no experience or project`
@@ -113,23 +113,23 @@ function TermRow({ term }: { term: KeywordCoverageTerm }) {
   const shown = expanded ? term.evidence : term.evidence.slice(0, 3);
   const hidden = term.evidence.length - shown.length;
   return (
-    <li className="rounded-lg border border-slate-200/80 bg-white p-2.5 space-y-1.5">
+    <li className="rounded-lg border border-line/80 bg-white p-2.5 space-y-1.5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-semibold text-slate-900">
+        <span className="text-sm font-semibold text-ink">
           {term.term}
         </span>
-        <span className="text-[10px] uppercase tracking-wide text-slate-500 border border-slate-200 rounded px-1.5 py-0.5">
+        <span className="text-2xs text-muted border border-line rounded px-1.5 py-0.5">
           {term.importance}
         </span>
         <span
           title={status.hint}
-          className={`inline-flex items-center gap-1 text-[11px] font-medium border rounded-md px-1.5 py-0.5 ${status.className}`}
+          className={`inline-flex items-center gap-1 text-2xs font-medium border rounded-md px-1.5 py-0.5 ${status.className}`}
         >
           <status.Icon className="w-3 h-3" aria-hidden="true" />
           {status.label}
         </span>
         {term.selectedForResume !== undefined && (
-          <span className="text-[11px] text-slate-600">
+          <span className="text-2xs text-ink-soft">
             {term.selectedForResume
               ? "In this resume's selection"
               : "Not in this resume's selection"}
@@ -137,8 +137,8 @@ function TermRow({ term }: { term: KeywordCoverageTerm }) {
         )}
       </div>
       {term.evidence.length > 0 ? (
-        <p className="text-xs text-slate-600">
-          <span className="font-medium text-slate-700">
+        <p className="text-xs text-ink-soft">
+          <span className="font-medium text-ink-soft">
             {term.status === "listed_only" ? "Only listed in: " : "Listed on: "}
           </span>
           {shown.map(evidenceLabel).join(" · ")}
@@ -150,7 +150,7 @@ function TermRow({ term }: { term: KeywordCoverageTerm }) {
                 onClick={() => {
                   setExpanded(true);
                 }}
-                className="text-[#1d68ed] hover:underline cursor-pointer"
+                className="text-brand-deep hover:underline cursor-pointer"
               >
                 +{hidden} more
               </button>
@@ -158,7 +158,7 @@ function TermRow({ term }: { term: KeywordCoverageTerm }) {
           )}
         </p>
       ) : (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted">
           A gap. Add it to your profile only if you genuinely have this
           experience.
         </p>
@@ -182,23 +182,23 @@ export function KeywordCoveragePanel({
       <div>
         <h4
           id="keyword-coverage-title"
-          className="text-xs font-bold uppercase tracking-wider text-slate-900"
+          className="text-xs font-bold text-ink"
         >
           Keyword coverage
         </h4>
-        <p className="text-[11px] text-slate-500 mt-0.5">
+        <p className="text-2xs text-muted mt-0.5">
           How the posting&apos;s keywords line up with your Master Career
           Profile. This is not an ATS score.
         </p>
       </div>
 
-      <div className="space-y-3 rounded-xl border border-slate-200/80 bg-slate-50 p-3">
+      <div className="space-y-3 rounded-xl border border-line/80 bg-canvas p-3">
         <CoverageBar title="Required coverage" summary={coverage.required} />
         <CoverageBar title="Preferred coverage" summary={coverage.preferred} />
       </div>
 
       {coverage.terms.length === 0 && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted">
           This posting does not list any identifiable skills, so there is
           nothing to compare.
         </p>
@@ -209,7 +209,7 @@ export function KeywordCoveragePanel({
         if (terms.length === 0) return null;
         return (
           <div key={id} className="space-y-1.5">
-            <span className="block text-xs font-medium text-slate-700">
+            <span className="block text-xs font-medium text-ink-soft">
               {label}
             </span>
             <ul className="space-y-1.5">
@@ -221,7 +221,7 @@ export function KeywordCoveragePanel({
         );
       })}
 
-      <p className="text-[11px] text-slate-500">
+      <p className="text-2xs text-muted">
         Matches come from the technologies listed on your experiences and
         projects and from your skills lists. CareerOS does not verify how a
         listed technology was used, and skills mentioned only inside bullet text

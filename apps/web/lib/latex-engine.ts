@@ -129,6 +129,8 @@ export function compileLatexToHtml(latex: string): {
     out = out.replace(/\\vspace\*?\{[^}]+\}/g, "");
     out = out.replace(/\\hspace\*?\{[^}]+\}/g, " ");
     out = out.replace(/\\\\/g, "<br/>");
+    // Control space: a backslash followed by whitespace
+    out = out.replace(/\\(?=\s|$)/g, " ");
     out = out.replace(/\\small\b/g, "");
     out = out.replace(/\\large\b/g, "");
     out = out.replace(/\\Huge\b/g, "");
@@ -215,7 +217,7 @@ export function compileLatexToHtml(latex: string): {
         '<li style="margin-bottom: 3px; line-height: 1.45;">$1</li>',
       );
 
-      content = content.replace(/\\begin\{itemize\}[^\]]*\]?/g, '<ul style="margin: 4px 0 8px 18px; padding: 0; list-style-type: disc; font-size: 9.5pt; color: #1e293b;">');
+      content = content.replace(/\\begin\{itemize\}(?:\[[^\]]*\])?/g, '<ul style="margin: 4px 0 8px 18px; padding: 0; list-style-type: disc; font-size: 9.5pt; color: #1e293b;">');
       content = content.replace(/\\end\{itemize\}/g, "</ul>");
       content = content.replace(/\\begin\{achievements\}/g, '<ul style="margin: 4px 0 8px 18px; padding: 0; list-style-type: disc; font-size: 9.5pt; color: #1e293b;">');
       content = content.replace(/\\end\{achievements\}/g, "</ul>");

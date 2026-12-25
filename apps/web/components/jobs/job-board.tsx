@@ -1,10 +1,11 @@
 "use client";
 
 import type { JobOpportunity, ResumeProfile, ResumeVersion } from "@repo/types";
-import { Briefcase, Plus, RefreshCw, Sparkles } from "lucide-react";
+import { Briefcase, Plus, Radar, RefreshCw, } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { PageHeader } from "@/components/ui/page-header";
 import type { TrackedApplication } from "@/lib/api";
 
 import { AddJobDialog } from "./add-job-dialog";
@@ -236,11 +237,11 @@ export function JobBoard({
           message?: string;
         };
         setIngestError(
-          body.message ?? "Live market job ingestion failed.",
+          body.message ?? "Live jobs could not be fetched. Try again in a minute.",
         );
       }
     } catch {
-      setIngestError("Network error — could not reach ingestion service.");
+      setIngestError("CareerOS could not be reached. Check your connection and try again.");
     } finally {
       setIngesting(false);
     }
@@ -254,7 +255,7 @@ export function JobBoard({
           void loadMore();
         }}
         disabled={loadingMore}
-        className="self-center mt-2 px-4 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 text-xs font-medium shadow-2xs transition-colors disabled:opacity-50 cursor-pointer"
+        className="btn btn-secondary self-center mt-2"
       >
         {loadingMore ? "Loading…" : "Load more"}
       </button>
@@ -329,68 +330,56 @@ export function JobBoard({
   };
 
   return (
-    <div ref={containerRef} className="flex flex-col gap-6 max-w-7xl mx-auto p-4 sm:p-6 w-full">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-200/80">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-[#0d131f] text-[#38bdf8] flex items-center justify-center shadow-xs">
-            <Briefcase className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-              Job Radar &amp; Board
-            </h1>
-            <p className="text-xs text-slate-500">
-              Personalized job intelligence matching your Master Career Profile.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setAddJobOpen(true);
-            }}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#1d68ed] hover:bg-[#1555c8] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Add Job
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              void handleIngestJobs();
-            }}
-            disabled={ingesting}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#1d68ed] hover:bg-[#1555c8] text-white text-xs font-semibold shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
-          >
-            <Sparkles className={`w-3.5 h-3.5 ${ingesting ? "animate-spin" : ""}`} />
-            {ingesting ? "Ingesting Market Data..." : "Fetch Live Market Jobs"}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              runSearch(searchQuery);
-            }}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 text-xs font-medium shadow-2xs transition-colors cursor-pointer"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-            Refresh Radar
-          </button>
-        </div>
-      </div>
+    <div ref={containerRef} className="flex w-full flex-col gap-6">
+      <PageHeader
+        title="Job Radar"
+        description="Every job you've added, ranked by how well it fits your profile."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                runSearch(searchQuery);
+              }}
+              aria-label="Refresh jobs"
+              title="Refresh"
+              className="btn btn-quiet px-2.5"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                void handleIngestJobs();
+              }}
+              disabled={ingesting}
+              className="btn btn-secondary"
+            >
+              <Radar className={`h-4 w-4 ${ingesting ? "animate-spin" : ""}`} />
+              {ingesting ? "Finding jobs…" : "Find live jobs"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAddJobOpen(true);
+              }}
+              className="btn btn-primary"
+            >
+              <Plus className="h-4 w-4" />
+              Add a job
+            </button>
+          </>
+        }
+      />
 
       {/* Ingestion Error Alert */}
       {ingestError && (
-        <div className="flex items-center justify-between gap-3 p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+        <div className="flex items-center justify-between gap-3 p-3.5 rounded-lg bg-danger-wash border border-danger-line text-danger text-xs">
           <span>{ingestError}</span>
           <button
             type="button"
             onClick={() => setIngestError(null)}
-            className="text-rose-600 hover:text-rose-800 font-bold px-1.5 py-0.5"
+            className="text-danger hover:text-danger font-bold px-1.5 py-0.5"
           >
             ✕
           </button>
@@ -448,7 +437,7 @@ export function JobBoard({
           </div>
 
           {/* Right Column: In-flow Job Details Panel */}
-          <div className="col-span-12 xl:col-span-7">
+          <div className="col-span-12 self-start xl:sticky xl:top-24 xl:col-span-7 xl:max-h-[calc(100vh-7.5rem)] xl:overflow-y-auto xl:rounded-2xl">
             {selectedJob ? (
               <JobDetailsDrawer
                 isInline={true}
@@ -467,14 +456,14 @@ export function JobBoard({
                 onNavigateToResume={handleTargetedResumeCreated}
               />
             ) : (
-              <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 flex flex-col items-center justify-center text-center space-y-3 sticky top-4 min-h-[420px] shadow-2xs">
-                <div className="w-12 h-12 rounded-xl bg-blue-50 text-[#1d68ed] flex items-center justify-center">
+              <div className="rounded-2xl border border-dashed border-line bg-white p-10 flex flex-col items-center justify-center text-center space-y-3 sticky top-4 min-h-[420px]">
+                <div className="w-12 h-12 rounded-xl bg-mint-soft text-brand-deep flex items-center justify-center">
                   <Briefcase className="w-6 h-6" />
                 </div>
                 <div className="space-y-1 max-w-xs">
-                  <h3 className="text-sm font-bold text-slate-900">Select a job opportunity</h3>
-                  <p className="text-xs text-slate-500 leading-relaxed">
-                    Choose a role from the radar to inspect match intelligence, missing skills analysis, and one-click targeted resume generation.
+                  <h3 className="text-sm font-bold text-ink">Pick a job to see the fit</h3>
+                  <p className="text-xs text-muted leading-relaxed">
+                    You&apos;ll see what matches, what&apos;s missing, and can create a resume for it.
                   </p>
                 </div>
               </div>

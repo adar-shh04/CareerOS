@@ -92,10 +92,10 @@ export function reminderLabel(reminder: Reminder): string {
 
 export function reminderBadgeClass(urgency: ReminderUrgency): string {
   return urgency === "overdue"
-    ? "bg-rose-50 text-rose-700 border-rose-200"
+    ? "bg-danger-wash text-danger border-danger-line"
     : urgency === "today"
-      ? "bg-amber-50 text-amber-800 border-amber-300"
-      : "bg-amber-50 text-amber-700 border-amber-200";
+      ? "bg-coral-wash text-coral-deep border-coral-line"
+      : "bg-sunken text-ink-soft border-line";
 }
 
 /** Today's local day key; null until mounted so SSR and hydration agree. */

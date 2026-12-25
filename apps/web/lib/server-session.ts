@@ -29,6 +29,13 @@ export interface ServerSession {
   needsOnboarding: boolean;
 }
 
+interface SessionOrganization {
+  id: string;
+  name: string;
+  slug: string;
+  metadata?: unknown;
+}
+
 export interface GetServerSessionOptions {
   /**
    * If false, skips fetching full organization metadata.
@@ -92,6 +99,8 @@ export async function getServerSession(
   }
 
   let workspaceId = payload.session.activeOrganizationId ?? null;
+  // Set when the workspace had to be looked up because none is active yet.
+  let listedOrganization: SessionOrganization | null = null;
 
   if (!workspaceId) {
     const organizationsUrl =
@@ -111,13 +120,11 @@ export async function getServerSession(
       return null;
     }
 
-    const organizations = (await organizationsResponse.json()) as {
-      id: string;
-      name: string;
-      slug: string;
-    }[];
+    const organizations =
+      (await organizationsResponse.json()) as SessionOrganization[];
 
-    workspaceId = organizations[0]?.id ?? null;
+    listedOrganization = organizations[0] ?? null;
+    workspaceId = listedOrganization?.id ?? null;
   }
 
   if (!workspaceId) {
@@ -155,14 +162,13 @@ export async function getServerSession(
     cache: "no-store",
   });
 
-  const org = orgResponse.ok
-    ? ((await orgResponse.json()) as {
-        id: string;
-        name: string;
-        slug: string;
-        metadata?: unknown;
-      })
-    : null;
+  // Right after sign-up the session has no active workspace, and Better Auth
+  // then answers this request with 200 and `null`. The listed workspace carries
+  // the same metadata, so new users are still sent to onboarding.
+  const org =
+    (orgResponse.ok
+      ? ((await orgResponse.json()) as SessionOrganization | null)
+      : null) ?? listedOrganization;
 
   if (!orgResponse.ok) {
     console.error(

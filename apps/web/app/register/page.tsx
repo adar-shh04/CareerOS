@@ -54,7 +54,7 @@ export default function RegisterPage() {
   return (
     <AuthShell
       title="Start your career OS"
-      subtitle="Create a secure workspace for AI-powered career intelligence."
+      subtitle="Set up your workspace. It takes a few minutes."
       footer={
         <>
           Already have an account? <AuthLink href="/login">Sign in</AuthLink>
@@ -93,16 +93,10 @@ export default function RegisterPage() {
           onChange={setPassword}
         />
 
-        {error ? <p style={errorStyle}>{error}</p> : null}
+        {error ? <p role="alert" className="mb-3 text-sm text-danger">{error}</p> : null}
 
         <AuthButton loading={loading}>Create account</AuthButton>
       </form>
     </AuthShell>
   );
 }
-
-const errorStyle = {
-  color: "#f87171",
-  fontSize: "0.875rem",
-  marginBottom: "0.75rem",
-};

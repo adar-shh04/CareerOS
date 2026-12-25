@@ -39,14 +39,14 @@ function Badge({
   tone?: "slate" | "green" | "amber" | "blue";
 }) {
   const tones = {
-    slate: "border-slate-200 bg-slate-50 text-slate-600",
-    green: "border-emerald-200 bg-emerald-50 text-emerald-700",
-    amber: "border-amber-200 bg-amber-50 text-amber-800",
-    blue: "border-blue-200 bg-blue-50 text-[#1d68ed]",
+    slate: "border-line bg-canvas text-ink-soft",
+    green: "border-good-line bg-good-wash text-good",
+    amber: "border-coral-line bg-coral-wash text-coral-deep",
+    blue: "border-mint-line bg-mint-soft text-brand-deep",
   };
   return (
     <span
-      className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${tones[tone]}`}
+      className={`rounded border px-1.5 py-0.5 text-2xs font-semibold ${tones[tone]}`}
     >
       {children}
     </span>
@@ -79,11 +79,11 @@ function RecordRow({
       <div className="min-w-0 flex-1 space-y-1">
         <label
           htmlFor={inputId}
-          className="block cursor-pointer text-xs font-semibold text-slate-900"
+          className="block cursor-pointer text-xs font-semibold text-ink"
         >
           {record.label}
           {record.detail && (
-            <span className="ml-1.5 font-normal text-slate-500">
+            <span className="ml-1.5 font-normal text-muted">
               {record.detail}
             </span>
           )}
@@ -112,12 +112,12 @@ function RecordRow({
         </div>
 
         {showRecommendations && record.reasons.length > 0 && (
-          <p className="text-[11px] leading-relaxed text-slate-600">
+          <p className="text-2xs leading-relaxed text-ink-soft">
             {record.reasons.join(" ")}
           </p>
         )}
         {showRecommendations && record.matchedTerms.length > 0 && (
-          <p className="text-[11px] text-slate-500">
+          <p className="text-2xs text-muted">
             Matched terms:{" "}
             {record.matchedTerms
               .map((match) => `${match.term} (${match.importance})`)
@@ -196,9 +196,9 @@ export function VersionSelectionReview({
     return (
       <section
         aria-busy="true"
-        className="flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white p-6 text-xs text-slate-500 shadow-xs"
+        className="flex items-center gap-2 card p-6 text-xs text-muted"
       >
-        <Loader2 className="h-4 w-4 animate-spin text-[#1d68ed]" />
+        <Loader2 className="h-4 w-4 animate-spin text-brand-deep" />
         Loading selection review...
       </section>
     );
@@ -206,15 +206,15 @@ export function VersionSelectionReview({
 
   if (loadError || !review || !selection || !initial || !counts) {
     return (
-      <section className="space-y-2 rounded-xl border border-slate-200/80 bg-white p-6 text-xs shadow-xs">
-        <h2 className="text-sm font-bold text-slate-900">Selection review</h2>
-        <p role="alert" className="text-red-700">
+      <section className="space-y-2 card p-6 text-xs">
+        <h2 className="text-sm font-bold text-ink">Selection review</h2>
+        <p role="alert" className="text-danger">
           {loadError ?? "The selection review is not available."}
         </p>
         <button
           type="button"
           onClick={() => void load()}
-          className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50"
+          className="btn btn-secondary btn-sm"
         >
           Try again
         </button>
@@ -266,29 +266,29 @@ export function VersionSelectionReview({
   return (
     <section
       aria-labelledby="selection-review-heading"
-      className="space-y-5 rounded-xl border border-slate-200/80 bg-white p-6 shadow-xs print:hidden"
+      className="space-y-5 card p-6 print:hidden"
     >
       <div className="space-y-1">
         <h2
           id="selection-review-heading"
-          className="text-base font-bold text-slate-900"
+          className="text-base font-bold text-ink"
         >
           Review what this resume includes
         </h2>
-        <p className="text-xs leading-relaxed text-slate-500">
+        <p className="text-xs leading-relaxed text-muted">
           {target ? `Target: ${target}. ` : ""}
           Three things are shown separately: whether a record exists in the
           Master Profile snapshot of this version, whether it is selected for
           the resume, and whether it appears in the document. Selecting a
           record does not by itself put its content in the document.
         </p>
-        <p className="text-xs leading-relaxed text-slate-500">
+        <p className="text-xs leading-relaxed text-muted">
           {showRecommendations
             ? "Recommendations come from a deterministic comparison with the job posting and each one lists its reasons. They are not a score and do not predict an outcome."
             : "There is no job context for this version, so there are no recommendations to show."}
         </p>
         {review.selectionMode === "prioritized" && (
-          <p className="text-xs leading-relaxed text-slate-500">
+          <p className="text-xs leading-relaxed text-muted">
             This version contains every record of the sections the standard
             template prints; Prioritized only marks the ones placed first.
           </p>
@@ -298,19 +298,19 @@ export function VersionSelectionReview({
       {review.document.limitation && (
         <p
           role="note"
-          className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+          className="rounded-lg border border-coral-line bg-coral-wash px-3 py-2 text-xs text-coral-deep"
         >
           {review.document.limitation}
         </p>
       )}
 
       {documentStays && (
-        <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-700">
+        <div className="space-y-2 rounded-lg border border-line bg-canvas px-3 py-2.5 text-xs text-ink-soft">
           <p>
             Your selection is recorded, but the document stays as it is: this
             version keeps your own LaTeX unchanged.
           </p>
-          <label className="flex cursor-pointer items-center gap-2 font-medium text-slate-900">
+          <label className="flex cursor-pointer items-center gap-2 font-medium text-ink">
             <input
               type="checkbox"
               checked={useStandardTemplate}
@@ -329,9 +329,9 @@ export function VersionSelectionReview({
             : [];
           return (
             <fieldset key={section.kind} className="space-y-2">
-              <legend className="text-xs font-bold uppercase tracking-wide text-slate-700">
+              <legend className="text-xs font-bold text-ink-soft">
                 {section.label}{" "}
-                <span className="font-normal normal-case text-slate-500">
+                <span className="font-normal normal-case text-muted">
                   (
                   {
                     section.records.filter((record) =>
@@ -343,18 +343,18 @@ export function VersionSelectionReview({
               </legend>
 
               {!section.renderedByTemplate && (
-                <p className="text-[11px] text-slate-500">
+                <p className="text-2xs text-muted">
                   The standard template does not print this section. Selecting
                   items here records them for this version only.
                 </p>
               )}
 
               {missed.length > 0 && (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2">
-                  <p className="text-[11px] font-bold text-emerald-800">
+                <div className="rounded-lg border border-good-line bg-good-wash/60 px-3 py-2">
+                  <p className="text-2xs font-bold text-good">
                     Relevant but not selected
                   </p>
-                  <ul className="divide-y divide-emerald-100">
+                  <ul className="divide-y divide-good-line">
                     {missed.map((record) => (
                       <RecordRow
                         key={record.id}
@@ -379,11 +379,11 @@ export function VersionSelectionReview({
               )}
 
               {section.records.length === 0 ? (
-                <p className="text-[11px] text-slate-500">
-                  No records in the Master Profile snapshot.
+                <p className="text-2xs text-muted">
+                  Nothing here in your profile when this version was saved.
                 </p>
               ) : (
-                <ul className="divide-y divide-slate-100">
+                <ul className="divide-y divide-line">
                   {section.records
                     .filter((record) => !missed.includes(record))
                     .map((record) => (
@@ -412,13 +412,13 @@ export function VersionSelectionReview({
         })}
       </div>
 
-      <div className="space-y-3 border-t border-slate-100 pt-4">
-        <p aria-live="polite" className="text-xs font-medium text-slate-800">
+      <div className="space-y-3 border-t border-line pt-4">
+        <p aria-live="polite" className="text-xs font-medium text-ink">
           {keepsDocument
             ? "The document will stay unchanged; the new version records this selection."
             : `The revised version will contain: ${plural(counts.experiences, "experience", "experiences")}, ${plural(counts.projects, "project", "projects")}, ${plural(counts.skills, "skill", "skills")}, ${plural(counts.certifications, "certification", "certifications")}.`}
         </p>
-        <p className="text-[11px] text-slate-500">
+        <p className="text-2xs text-muted">
           Creating a revision adds a new version. It does not change this
           version, any other version, or any application.
         </p>
@@ -430,7 +430,7 @@ export function VersionSelectionReview({
               onClick={() =>
                 setSelection(applyRecommendations(review, selection))
               }
-              className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="btn btn-secondary btn-sm"
             >
               Apply recommendations
             </button>
@@ -442,7 +442,7 @@ export function VersionSelectionReview({
               setUseStandardTemplate(false);
             }}
             disabled={!changed && !useStandardTemplate}
-            className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn btn-secondary btn-sm"
           >
             Reset to this version
           </button>
@@ -450,7 +450,7 @@ export function VersionSelectionReview({
             type="button"
             onClick={() => void handleCreate()}
             disabled={(!changed && !useStandardTemplate) || saving || created}
-            className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#1d68ed] px-4 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-[#1555c8] disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn btn-primary btn-sm"
           >
             {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             Create revised version
@@ -458,12 +458,12 @@ export function VersionSelectionReview({
         </div>
 
         {saveError && (
-          <p role="alert" className="text-xs text-red-700">
+          <p role="alert" className="text-xs text-danger">
             {saveError}
           </p>
         )}
         {created && (
-          <p role="status" className="text-xs text-emerald-700">
+          <p role="status" className="text-xs text-good">
             Revised version created. This version and your applications were not
             changed. Opening the new version...
           </p>

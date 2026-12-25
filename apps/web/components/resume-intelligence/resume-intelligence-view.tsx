@@ -246,16 +246,16 @@ export function ResumeIntelligenceView({ initialVersion, initialProfile }: Resum
   return (
     <div className="flex flex-col gap-6">
       {/* Module Header Navigation */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-4 border-b border-slate-200/80 gap-4">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-4 border-b border-line/80 gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-blue-50 text-[#1d68ed] border border-blue-200/80 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-lg bg-mint-soft text-brand-deep border border-mint-line/80 flex items-center justify-center">
             <FileText className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-xl font-bold tracking-tight text-slate-900">
+            <h2 className="text-xl font-bold tracking-tight text-ink">
               Resume Intelligence
             </h2>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-muted">
               Master profile source of truth, targeted LaTeX resume variants, and live studio.
             </span>
           </div>
@@ -266,7 +266,7 @@ export function ResumeIntelligenceView({ initialVersion, initialProfile }: Resum
           <button
             type="button"
             onClick={() => setShowImport(true)}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1d68ed] hover:bg-[#1555c8] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+            className="btn btn-primary btn-sm"
           >
             <Upload className="w-3.5 h-3.5" />
             Import Resume
@@ -286,11 +286,11 @@ export function ResumeIntelligenceView({ initialVersion, initialProfile }: Resum
                 onClick={() => setSubTab(tab.id as typeof subTab)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors border cursor-pointer ${
                   isActive
-                    ? "bg-blue-50 text-[#1d68ed] border-blue-200/80 font-semibold shadow-2xs"
-                    : "bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 border-slate-200 font-medium"
+                    ? "bg-mint-soft text-brand-deep border-mint-line/80 font-semibold "
+                    : "bg-white text-ink-soft hover:text-ink hover:bg-canvas border-line font-medium"
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? "text-[#1d68ed]" : "text-slate-400"}`} />
+                <Icon className={`w-3.5 h-3.5 ${isActive ? "text-brand-deep" : "text-muted"}`} />
                 {tab.label}
               </button>
             );
@@ -300,7 +300,7 @@ export function ResumeIntelligenceView({ initialVersion, initialProfile }: Resum
 
       {/* Error Banner */}
       {error && (
-        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between shadow-2xs">
+        <div className="p-3.5 rounded-xl bg-danger-wash border border-danger-line text-danger text-xs flex items-center justify-between">
           <span>{error.message}</span>
           <button
             type="button"
@@ -308,7 +308,7 @@ export function ResumeIntelligenceView({ initialVersion, initialProfile }: Resum
               void loadMasterProfile();
               void loadProfiles();
             }}
-            className="text-rose-800 underline font-semibold hover:text-rose-950 cursor-pointer text-xs"
+            className="text-danger underline font-semibold hover:text-danger cursor-pointer text-xs"
           >
             Retry
           </button>

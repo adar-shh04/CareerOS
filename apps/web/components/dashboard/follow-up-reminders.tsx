@@ -34,11 +34,11 @@ export function FollowUpReminders({
   return (
     <section
       aria-label="Follow-up reminders"
-      className="rounded-xl border border-amber-200/80 bg-white p-5 shadow-xs"
+      className="rounded-2xl border border-coral-line bg-surface p-6"
     >
-      <h3 className="mb-3 text-sm font-semibold text-slate-900">
+      <h2 className="mb-4 text-xl font-medium tracking-tight text-ink">
         Needs your attention
-      </h3>
+      </h2>
       <ul className="flex flex-col gap-2">
         {items.slice(0, 6).map(({ app, reminder }) => {
           const Icon = reminder.kind === "followUp" ? AlarmClock : CalendarClock;
@@ -46,7 +46,7 @@ export function FollowUpReminders({
             <li key={`${app.id}-${reminder.kind}`}>
               <Link
                 href={`/applications/${app.id}`}
-                className="flex items-center gap-3 rounded-lg border border-slate-200/70 p-2.5 transition-colors hover:bg-slate-50"
+                className="flex items-center gap-3 rounded-lg border border-line/70 p-2.5 transition-colors hover:bg-canvas"
               >
                 <span
                   className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border ${reminderBadgeClass(reminder.urgency)}`}
@@ -54,15 +54,15 @@ export function FollowUpReminders({
                   <Icon className="h-3.5 w-3.5" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xs font-semibold text-slate-900">
+                  <span className="block truncate text-sm font-semibold text-ink">
                     {app.job?.title ?? "Tracked opportunity"}
                     {app.job?.company ? ` · ${app.job.company}` : ""}
                   </span>
-                  <span className="block text-[11px] text-slate-500">
+                  <span className="block text-xs text-muted">
                     {reminderLabel(reminder)}
                   </span>
                 </span>
-                <ChevronRight className="h-4 w-4 text-slate-400" />
+                <ChevronRight className="h-4 w-4 text-muted" />
               </Link>
             </li>
           );
@@ -71,7 +71,7 @@ export function FollowUpReminders({
       {items.length > 6 && (
         <Link
           href="/applications"
-          className="mt-2 inline-block text-xs font-medium text-[#1d68ed] hover:underline"
+          className="mt-2 inline-block text-xs font-medium text-brand-deep hover:underline"
         >
           View all {String(items.length)} reminders
         </Link>

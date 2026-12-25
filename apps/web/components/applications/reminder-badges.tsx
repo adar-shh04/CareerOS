@@ -29,7 +29,7 @@ export function ReminderBadges({
         return (
           <span
             key={r.kind}
-            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${reminderBadgeClass(r.urgency)}`}
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-2xs font-semibold ${reminderBadgeClass(r.urgency)}`}
           >
             <Icon className="w-3 h-3" />
             {reminderLabel(r)}

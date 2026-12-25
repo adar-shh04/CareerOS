@@ -5,10 +5,9 @@ import type {
   JobOpportunity,
   MasterCareerProfile,
 } from "@repo/types";
-import { ChevronRight, User } from "lucide-react";
-import Link from "next/link";
 import React, { useEffect, useMemo, useState } from "react";
 
+import { PageHeader } from "@/components/ui/page-header";
 import type { TrackedApplication } from "@/lib/api";
 
 import { ApplicationActivity } from "./application-activity";
@@ -17,10 +16,10 @@ import {
   type HandbookHighlight,
   type MarketSkillDemand,
 } from "./career-insights-card";
-import { CareerSnapshot } from "./career-snapshot";
+import { CareerRoute } from "./career-route";
 import { FollowUpReminders } from "./follow-up-reminders";
 import { JobRadarPreview } from "./job-radar-preview";
-import { NextBestAction } from "./next-best-action";
+import { NextStep } from "./next-step";
 
 export interface CareerDashboardProps {
   initialProfile?: MasterCareerProfile | null;
@@ -184,62 +183,62 @@ export function CareerDashboardView({
       const missing = checklistItems.find((item) => !item.completed);
       if (missing?.id === "personal") {
         return {
-          title: "Complete Career Identity",
+          title: "Add your name and headline",
           description:
-            "Add your full name, headline, and location to establish your canonical career evidence baseline.",
-          ctaText: "Edit Identity",
+            "They appear on every resume and help match you to the right level of role.",
+          ctaText: "Edit details",
           ctaHref: "/career",
         };
       }
       if (missing?.id === "education") {
         return {
-          title: "Add Education & Degrees",
+          title: "Add your education",
           description:
-            "Record your degrees, institutions, and graduation years to satisfy baseline role requirements.",
-          ctaText: "Add Education",
+            "Many roles ask for a degree or equivalent. Add yours so it shows on your resumes.",
+          ctaText: "Add education",
           ctaHref: "/career",
         };
       }
       if (missing?.id === "skills") {
         return {
-          title: "Add Skills & Work Experience",
+          title: "Add your skills and experience",
           description:
-            "Document your past roles and core technical skills to power deterministic job match scoring.",
-          ctaText: "Add Experience",
+            "Job matches are scored against these, so this is what makes your matches useful.",
+          ctaText: "Add experience",
           ctaHref: "/career",
         };
       }
       return {
-        title: "Add Your Certifications",
+        title: "Add your certifications",
         description:
-          "Record certifications to demonstrate verified domain knowledge and increase interview match confidence.",
-        ctaText: "Add Certifications",
+          "If you have any, they help back up the skills on your profile.",
+        ctaText: "Add certifications",
         ctaHref: "/career",
       };
     }
 
     if (jobs.length > 0 && applications.length === 0) {
       return {
-        title: "Apply to Top Matched Opportunities",
-        description: `You have ${String(jobs.length)} matching job(s) available on your Job Radar. Review matches and track your first submission.`,
-        ctaText: "Review Matches",
+        title: "Review your best matches",
+        description: "There are jobs on your radar you haven't tracked yet. Pick one and start your first application.",
+        ctaText: "Review matches",
         ctaHref: "/jobs",
       };
     }
 
     if (applications.length > 0) {
       return {
-        title: "Manage Application Pipeline",
-        description: `You are tracking ${String(applications.length)} application(s). Review stage updates, record interview notes, and stay organized.`,
-        ctaText: "View Pipeline",
+        title: "Keep your applications moving",
+        description: `You are tracking ${String(applications.length)} ${applications.length === 1 ? "application" : "applications"}. Update their stages and set follow-up dates.`,
+        ctaText: "Open applications",
         ctaHref: "/applications",
       };
     }
 
     return {
-      title: "Explore Live Job Radar",
+      title: "Add your first job",
       description:
-        "Your Master Career Profile is complete. Discover opportunities deterministically matched against your competencies.",
+        "Your profile is ready. Paste a job you like and see how well it fits.",
       ctaText: "Open Job Radar",
       ctaHref: "/jobs",
     };
@@ -262,13 +261,6 @@ export function CareerDashboardView({
       .slice(0, 8);
   }, [jobs]);
 
-  // Interviews and screens count
-  const interviewsCount = useMemo(() => {
-    return applications.filter(
-      (a) => a.status === "interview" || a.status === "screening",
-    ).length;
-  }, [applications]);
-
   // Time-of-day greeting (hydration-safe)
   const [greeting, setGreeting] = useState("Welcome back");
 
@@ -281,69 +273,37 @@ export function CareerDashboardView({
 
   return (
     <div className="space-y-6">
-      {/* ── Top Greeting Section ───────────────────────────────────── */}
-      <section className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            {greeting}, {userName}
-          </h1>
-          <p className="mt-1 text-xs text-slate-500 sm:text-sm max-w-2xl leading-relaxed">
-            Here&apos;s what&apos;s happening with your career.
-          </p>
-        </div>
-
-        <div className="shrink-0">
-          <Link
-            href="/career"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#1d68ed] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs transition-all hover:bg-[#1555c8] active:scale-[0.98]"
-          >
-            <User className="h-4 w-4" />
-            <span>Update profile</span>
-            <ChevronRight className="h-4 w-4" />
-          </Link>
-        </div>
-      </section>
-
-      {/* ── 4-Tile Telemetry Strip ─────────────────────────────────── */}
-      <CareerSnapshot
-        loading={loading}
-        profileReadiness={profileReadiness}
-        newJobsCount={jobs.length}
-        activeAppsCount={applications.length}
-        interviewsCount={interviewsCount}
+      <PageHeader
+        title={`${greeting}, ${userName.split(" ")[0] ?? userName}`}
+        description="Here's where your search stands and what to do next."
       />
 
-      {/* ── Responsive Bento Grid ──────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {/* Left Column (8 cols on xl+): Hero Readiness Card & Job Radar Preview */}
-        <div className="flex flex-col gap-6 xl:col-span-8">
-          <NextBestAction
-            loading={loading}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          <CareerRoute applications={applications} />
+        </div>
+        <div className="grid lg:col-span-4">
+          <NextStep
             title={nextBestAction.title}
             description={nextBestAction.description}
-            completenessPercentage={profileReadiness}
             ctaText={nextBestAction.ctaText}
             ctaHref={nextBestAction.ctaHref}
+            completeness={profileReadiness}
             items={checklistItems}
           />
-
-          <JobRadarPreview loading={loading} jobs={jobs} />
         </div>
 
-        {/* Right Column (4 cols on xl+): Application Activity & Market Intelligence */}
-        <div className="flex flex-col gap-6 xl:col-span-4">
-          <FollowUpReminders applications={applications} />
-
-          <ApplicationActivity
-            loading={loading}
-            applications={applications}
-          />
-
+        <div className="flex min-w-0 flex-col gap-6 lg:col-span-8">
+          <JobRadarPreview loading={loading} jobs={jobs} />
           <CareerInsightsCard
             loading={loading}
             marketSkills={marketSkills}
             handbookHighlights={handbookHighlights}
           />
+        </div>
+        <div className="flex min-w-0 flex-col gap-6 lg:col-span-4">
+          <FollowUpReminders applications={applications} />
+          <ApplicationActivity loading={loading} applications={applications} />
         </div>
       </div>
     </div>

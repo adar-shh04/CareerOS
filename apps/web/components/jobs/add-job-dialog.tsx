@@ -29,7 +29,7 @@ function describeHistory(job: JobOpportunity): string {
 }
 
 const inputClass =
-  "w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#1d68ed]/30 focus:border-[#1d68ed]";
+  "w-full px-3 py-2 rounded-lg border border-line bg-white text-sm text-ink placeholder:text-muted focus:outline-hidden focus:ring-2 focus:ring-brand/30 focus:border-brand";
 
 export function AddJobDialog({
   open,
@@ -205,7 +205,7 @@ export function AddJobDialog({
       className="fixed inset-0 z-50 flex items-start justify-center px-4 py-8 overflow-y-auto"
     >
       <div
-        className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
+        className="fixed inset-0 bg-ink/40"
         onClick={() => {
           if (!submitting) onClose();
         }}
@@ -215,14 +215,14 @@ export function AddJobDialog({
         onSubmit={(e) => {
           void handleSubmit(e);
         }}
-        className="relative w-full max-w-2xl rounded-xl bg-white shadow-xl border border-slate-200 flex flex-col gap-4 p-5 sm:p-6"
+        className="relative w-full max-w-2xl rounded-xl bg-white shadow-float border border-line flex flex-col gap-4 p-5 sm:p-6"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id="add-job-title" className="text-lg font-bold text-slate-900">
+            <h2 id="add-job-title" className="text-lg font-bold text-ink">
               Add a job
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-muted mt-0.5">
               Paste a job from any site. It is private to your workspace and
               scored against your Master Career Profile.
             </p>
@@ -232,16 +232,16 @@ export function AddJobDialog({
             onClick={onClose}
             disabled={submitting}
             aria-label="Close"
-            className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer disabled:opacity-50"
+            className="p-1.5 rounded-md text-muted hover:text-ink-soft hover:bg-sunken cursor-pointer disabled:opacity-50"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex flex-col gap-1.5 p-3 rounded-lg bg-slate-50 border border-slate-200">
+        <div className="flex flex-col gap-1.5 p-3 rounded-lg bg-canvas border border-line">
           <label
             htmlFor="import-job-url"
-            className="text-xs font-medium text-slate-700"
+            className="text-xs font-medium text-ink-soft"
           >
             Import from URL (optional)
           </label>
@@ -271,30 +271,30 @@ export function AddJobDialog({
                 void handleImport();
               }}
               disabled={!importUrl.trim() || importing || submitting}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+              className="btn btn-secondary"
             >
               {importing && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {importing ? "Importing…" : "Import"}
             </button>
           </div>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-2xs text-muted">
             Works with Greenhouse, Lever and pages that publish job data.
             Nothing is saved until you add the job.
           </p>
           {importNotice && (
-            <p role="status" className="text-[11px] text-emerald-700">
+            <p role="status" className="text-2xs text-good">
               {importNotice}
             </p>
           )}
           {importError && (
-            <p role="alert" className="text-[11px] text-rose-700">
+            <p role="alert" className="text-2xs text-danger">
               {importError}
             </p>
           )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1 text-xs font-medium text-slate-700">
+          <label className="flex flex-col gap-1 text-xs font-medium text-ink-soft">
             Job title *
             <input
               ref={titleRef}
@@ -308,7 +308,7 @@ export function AddJobDialog({
               placeholder="Senior Backend Engineer"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-slate-700">
+          <label className="flex flex-col gap-1 text-xs font-medium text-ink-soft">
             Company *
             <input
               value={company}
@@ -321,7 +321,7 @@ export function AddJobDialog({
               placeholder="Acme"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-slate-700">
+          <label className="flex flex-col gap-1 text-xs font-medium text-ink-soft">
             Location
             <input
               value={location}
@@ -333,7 +333,7 @@ export function AddJobDialog({
               placeholder="Berlin, Germany"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-slate-700">
+          <label className="flex flex-col gap-1 text-xs font-medium text-ink-soft">
             Salary range
             <input
               value={salaryRange}
@@ -347,7 +347,7 @@ export function AddJobDialog({
           </label>
         </div>
 
-        <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+        <label className="flex items-center gap-2 text-xs font-medium text-ink-soft">
           <input
             type="checkbox"
             checked={isRemote}
@@ -358,7 +358,7 @@ export function AddJobDialog({
           Remote role
         </label>
 
-        <label className="flex flex-col gap-1 text-xs font-medium text-slate-700">
+        <label className="flex flex-col gap-1 text-xs font-medium text-ink-soft">
           Job posting URL
           <input
             type="url"
@@ -372,7 +372,7 @@ export function AddJobDialog({
           />
         </label>
 
-        <label className="flex flex-col gap-1 text-xs font-medium text-slate-700">
+        <label className="flex flex-col gap-1 text-xs font-medium text-ink-soft">
           Job description *
           <textarea
             value={description}
@@ -386,7 +386,7 @@ export function AddJobDialog({
             placeholder="Paste the full job description here…"
           />
           <span
-            className={`text-[11px] ${descriptionLength >= MIN_DESCRIPTION || descriptionLength === 0 ? "text-slate-400" : "text-amber-600"}`}
+            className={`text-2xs ${descriptionLength >= MIN_DESCRIPTION || descriptionLength === 0 ? "text-muted" : "text-coral-deep"}`}
           >
             {descriptionLength < MIN_DESCRIPTION
               ? `At least ${String(MIN_DESCRIPTION)} characters so skills can be matched.`
@@ -397,7 +397,7 @@ export function AddJobDialog({
         {existingJob && (
           <div
             role="status"
-            className="flex flex-col gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs"
+            className="flex flex-col gap-2 p-3 rounded-lg bg-coral-wash border border-coral-line text-coral-deep text-xs"
           >
             <p className="font-semibold">
               This job is already in your workspace, so nothing new was added.
@@ -414,7 +414,7 @@ export function AddJobDialog({
                   reset();
                   (onViewExisting ?? onCreated)(job);
                 }}
-                className="px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer"
+                className="px-3 py-1.5 rounded-md bg-coral hover:bg-coral text-white text-xs font-semibold cursor-pointer"
               >
                 View existing job
               </button>
@@ -425,7 +425,7 @@ export function AddJobDialog({
         {error && (
           <div
             role="alert"
-            className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs"
+            className="p-3 rounded-lg bg-danger-wash border border-danger-line text-danger text-xs"
           >
             {error}
           </div>
@@ -436,14 +436,14 @@ export function AddJobDialog({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-medium cursor-pointer disabled:opacity-50"
+            className="btn btn-secondary"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={!canSubmit}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#1d68ed] hover:bg-[#1555c8] text-white text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn btn-primary"
           >
             {submitting ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />

@@ -1,58 +1,108 @@
 @import "tailwindcss";
 
-:root {
-  --bg-main: #f7fbf8;
-  --bg-card: #ffffff;
-  --bg-card-hover: #f0f7f5;
-  --border-card: rgba(18, 52, 59, 0.12);
-  --border-accent: #0ba9b5;
-  --text-primary: #12343b;
-  --text-secondary: #5d777b;
-  --text-muted: #779092;
-  --accent-indigo: #0ba9b5;
-  --accent-purple: #0ba9b5;
-  --accent-cyan: #0ba9b5;
-  --accent-emerald: #0d9488;
-  --accent-amber: #ef8068;
-  --paper: #f7fbf8;
-  --ink: #12343b;
-  --muted: #5d777b;
-  --sky: #0ba9b5;
-  --border: rgba(18, 52, 59, 0.12);
-  /* CareerOS Figma Design Tokens */
-  --careeros-sidebar: #0d131f;
-  --careeros-sidebar-hover: #161f30;
-  --careeros-sidebar-active: #182234;
-  --careeros-sidebar-border: #1e293b;
-  --careeros-canvas: #f8fafd;
-  --careeros-card: #ffffff;
-  --careeros-border: #e2e8f0;
-  --careeros-border-subtle: #f1f5f9;
-  --careeros-primary-blue: #1d68ed;
-  --careeros-primary-blue-hover: #1555c8;
-  --careeros-blue-tint: #f4f8ff;
-  --careeros-blue-border: #dbeafe;
-  --careeros-text-primary: #0f172a;
-  --careeros-text-secondary: #475569;
-  --careeros-text-muted: #64748b;
-  --font-sans: var(--font-geist-sans), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+/* Design tokens. Source of truth: the landing page. See docs/design/DESIGN_SYSTEM.md */
+@theme {
+  --color-canvas: #f7fbfa;
+  --color-surface: #ffffff;
+  --color-sunken: #f0f6f1;
+  --color-mint: #d9f3ed;
+  --color-mint-soft: #ecf8f5;
+  --color-mint-line: #b9e2da;
+  --color-sky: #c5f0ed;
+  --color-brand: #0fa9b4;
+  --color-brand-hover: #0c929c;
+  --color-brand-deep: #0b737b;
+  --color-ink: #12343b;
+  --color-ink-soft: #3c5a60;
+  --color-muted: #5e777b;
+  --color-faint: #86a0a2;
+  --color-line: #dbe7e5;
+  --color-line-strong: #c0d3d0;
+  --color-coral: #ef8068;
+  --color-coral-deep: #ad4630;
+  --color-coral-wash: #fdeee9;
+  --color-coral-line: #f8cfc4;
+  --color-good: #1d7a57;
+  --color-good-wash: #e2f4ea;
+  --color-good-line: #b8e0ca;
+  --color-danger: #b3263e;
+  --color-danger-wash: #fcebee;
+  --color-danger-line: #f3c5cd;
+
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1.125rem;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+
+  --shadow-float: 0 24px 60px rgb(18 52 59 / 0.16);
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html { background: var(--careeros-canvas); color: var(--careeros-text-primary); scroll-behavior: smooth; }
-body { background: var(--careeros-canvas); color: var(--careeros-text-primary); font-family: var(--font-sans); min-height: 100vh; overflow-x: hidden; }
-.glass-panel { background: var(--careeros-card); border: 1px solid var(--careeros-border); border-radius: 0.75rem; color: var(--careeros-text-primary); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); }
-.glass-panel-interactive { transition: background .2s, border-color .2s, transform .2s; }
-.glass-panel-interactive:hover { background: var(--careeros-canvas); border-color: #cbd5e1; transform: translateY(-1px); }
-.gradient-text { color: var(--careeros-primary-blue); }
-.gradient-border { border: 1px solid var(--careeros-primary-blue); border-radius: 0.75rem; }
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #f1f5f9; }
-::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-@keyframes pulseGlow { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
-.animate-pulse-glow { animation: pulseGlow 4s infinite ease-in-out; }
+/* The Geist variables are set on <html>, so these must resolve where they are used. */
+@theme inline {
+  --font-sans: var(--font-geist-sans), Arial, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
 
+/* Element defaults stay in the base layer: unlayered rules override every utility. */
+@layer base {
+  html { background: var(--color-canvas); color: var(--color-ink); scroll-behavior: smooth; }
+  body { min-height: 100vh; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  button:not(:disabled), select:not(:disabled) { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-brand-deep); outline-offset: 2px; }
+  ::selection { background: var(--color-sky); }
+}
+
+@layer components {
+  .btn {
+    align-items: center; border: 1px solid transparent; border-radius: 999px; display: inline-flex;
+    flex-shrink: 0; font-size: 0.875rem; font-weight: 700; gap: 0.5rem; justify-content: center;
+    line-height: 1.25rem; padding: 0.5625rem 1.125rem; text-decoration: none; white-space: nowrap;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn:disabled { cursor: not-allowed; opacity: 0.5; }
+  .btn-sm { font-size: 0.8125rem; padding: 0.375rem 0.875rem; }
+  .btn-primary { background: var(--color-brand); color: white; }
+  .btn-primary:hover:not(:disabled) { background: var(--color-brand-hover); }
+  .btn-secondary { background: var(--color-surface); border-color: var(--color-line-strong); color: var(--color-ink); }
+  .btn-secondary:hover:not(:disabled) { background: var(--color-mint-soft); border-color: var(--color-mint-line); }
+  .btn-quiet { color: var(--color-ink-soft); }
+  .btn-quiet:hover:not(:disabled) { background: var(--color-mint-soft); color: var(--color-ink); }
+  .btn-danger { background: var(--color-surface); border-color: var(--color-danger-line); color: var(--color-danger); }
+  .btn-danger:hover:not(:disabled) { background: var(--color-danger-wash); }
+
+  .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 1rem; }
+
+  .field {
+    background: var(--color-surface); border: 1px solid var(--color-line-strong); border-radius: 0.5rem;
+    color: var(--color-ink); font-size: 0.875rem; line-height: 1.25rem; padding: 0.5625rem 0.75rem; width: 100%;
+    transition: border-color 0.15s;
+  }
+  .field::placeholder { color: var(--color-faint); }
+  .field:focus { border-color: var(--color-brand); outline: 2px solid var(--color-sky); outline-offset: 0; }
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-line-strong); border-radius: 3px; }
+
+/* Page changes: only the content moves; the shell is pinned and stays still. */
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes drawer-in { from { transform: translateX(100%); } }
+@keyframes fade-in { from { opacity: 0; } }
+::view-transition-old(.page-exit) { animation: page-out 110ms ease-in both; }
+::view-transition-new(.page-enter) { animation: page-in 260ms cubic-bezier(0.2, 0.7, 0.2, 1) 70ms both; }
+::view-transition-group(root) { animation-duration: 0s; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+@utility animate-drawer-in { animation: drawer-in 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@utility animate-fade-in { animation: fade-in 180ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* Landing page base styles; refined in components/landing/landing-page.module.css. */
 .landing-page{--sky:#0fa9b4;--ink:#12343b;--muted:#5e777b;--paper:#f7fbfa;background:var(--paper);color:var(--ink);min-height:100vh;overflow:hidden}
 .landing-nav{align-items:center;background:#f7fbfafa;border-bottom:1px solid #12343b1a;display:flex;justify-content:space-between;padding:1rem clamp(1.25rem,5vw,5rem);position:sticky;top:0;z-index:10}
 .brand{align-items:center;color:var(--ink);display:inline-flex;font-size:1.25rem;font-weight:800;gap:.6rem;text-decoration:none}.brand-mark{background:var(--sky);border-radius:.75rem;color:white;display:inline-flex;padding:.45rem}.brand-mark svg{height:1.2rem;width:1.2rem}.desktop-nav,.nav-actions,.hero-actions,.landing-footer div{align-items:center;display:flex;gap:1.25rem}.desktop-nav a,.text-link,.landing-footer a{color:var(--muted);font-size:.8rem;font-weight:700;text-decoration:none}.button{align-items:center;background:var(--sky);border:0;border-radius:999px;color:white;display:inline-flex;font-size:.85rem;font-weight:800;gap:.55rem;justify-content:center;padding:.85rem 1.25rem;text-decoration:none}.button-dark{background:var(--ink)}.button-quiet{background:transparent;color:var(--ink)}.hero{background:linear-gradient(125deg,#c5f0ed,#f7fbfa);display:grid;gap:2rem;grid-template-columns:1fr 1fr;padding:clamp(4rem,9vw,8rem) clamp(1.25rem,8vw,8rem)}.hero-copy{align-self:center;max-width:650px}.eyebrow{color:var(--sky);font-size:.72rem;font-weight:900;letter-spacing:.16em;text-transform:uppercase}.hero h1{font-size:clamp(2.6rem,6vw,5.7rem);letter-spacing:-.075em;line-height:.98;margin:1rem 0}.hero h1 em{color:var(--sky);font-style:normal}.hero-lede,.section-heading>p:last-child,.journey-copy>p,.growth-section p,.support-card>p,.contact-section p{color:var(--muted);font-size:1rem;line-height:1.7}.hero-lede{font-size:1.1rem;margin:1.5rem 0 2rem}.trust-line{align-items:center;color:var(--muted);display:flex;font-size:.78rem;font-weight:700;gap:.45rem;margin-top:1.25rem}.trust-line svg{color:var(--sky);height:1rem;width:1rem}.hero-art{background:url('https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-PBPbIKhAwFxxH6GsoUsLtbpkgBKbP0.png') center/cover;border-radius:45% 45% 12% 12%;min-height:440px;overflow:hidden;position:relative}.hero-art:after{background:linear-gradient(180deg,transparent 55%,#0fa9b459);content:'';inset:0;position:absolute}.sun-ring{border:1px solid #ffffffb3;border-radius:50%;height:240px;left:20%;position:absolute;top:12%;width:240px}.cloud{background:#ffffffc7;border-radius:50%;height:30px;position:absolute;width:105px}.cloud-one{right:8%;top:24%}.cloud-two{left:8%;top:62%}.route-line{border-bottom:2px dashed #12343b80;border-radius:50%;height:290px;left:18%;position:absolute;top:25%;transform:rotate(-22deg);width:78%;z-index:1}.plane{color:white;filter:drop-shadow(0 10px 5px #12343b40);height:3.2rem;position:absolute;transform:rotate(-25deg);width:3.2rem;z-index:2}.plane-one{left:22%;top:36%}.plane-two{right:15%;top:60%;transform:rotate(18deg) scale(.7)}.destination{align-items:center;bottom:12%;color:var(--ink);display:flex;flex-direction:column;font-size:.7rem;font-weight:800;gap:.4rem;position:absolute;right:13%;z-index:3}.destination svg{background:#ef8068;border-radius:50%;color:white;padding:.5rem;height:2.3rem;width:2.3rem}
