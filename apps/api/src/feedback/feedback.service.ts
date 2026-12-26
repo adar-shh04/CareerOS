@@ -6,10 +6,7 @@ import { ContactDto, FeedbackDto } from './feedback.dto';
 
 @Injectable()
 export class FeedbackService {
-  private readonly resend: Resend;
-  constructor(private readonly config: ConfigService) {
-    this.resend = new Resend(config.get<string>('RESEND_API_KEY'));
-  }
+  constructor(private readonly config: ConfigService) {}
 
   async contact(input: ContactDto) {
     if (input.website) return { accepted: true };
@@ -38,11 +35,14 @@ export class FeedbackService {
     message: string,
     to?: string,
   ) {
-    if (!process.env.RESEND_API_KEY || !to)
+    // Created per message: the client refuses to exist without a key, and a
+    // server without email must still start.
+    const key = this.config.get<string>('RESEND_API_KEY');
+    if (!key || !to)
       throw new ServiceUnavailableException(
         'Email delivery is not configured.',
       );
-    const { error } = await this.resend.emails.send({
+    const { error } = await new Resend(key).emails.send({
       from: 'CareerOS <onboarding@resend.dev>',
       to,
       replyTo,

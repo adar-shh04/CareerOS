@@ -202,11 +202,58 @@ Update an application (status, notes, appliedAt, resumeProfileId, resumeVersionI
 
 **Note:** Status transitions are automatically recorded in `ApplicationStatusHistory`.
 
+### `POST /workspaces/:workspaceId/applications/:applicationId/move`
+Drop a card into a board column and save that column's order.
+Body: `{ status, beforeId }`. `beforeId` is the card it lands in front of; `null`, or a card
+no longer in that column, puts it at the end. Changing `status` works like a normal stage
+change (history, applied date, Job Radar state). Reordering does not change `updatedAt`.
+
 ### `DELETE /workspaces/:workspaceId/applications/:applicationId`
 Delete an application.
 
 ### `GET /workspaces/:workspaceId/applications/:applicationId/history`
 Return the full status transition history for an application.
+
+---
+
+## Gmail tracking
+
+### `GET /workspaces/:workspaceId/gmail`
+Connection state: address, last check, whether a check is running, and how many emails wait for review.
+
+### `POST /workspaces/:workspaceId/gmail/connect`
+Returns `{ url }`, Google's consent page. The link is signed for the current user and lasts 10 minutes.
+
+### `POST /workspaces/:workspaceId/gmail/callback`
+Finishes connecting with `{ code, state }` from Google and starts the first import.
+
+### `POST /workspaces/:workspaceId/gmail/sync`
+Starts a check (202). Does nothing if one is running.
+
+### `PATCH /workspaces/:workspaceId/gmail`
+`{ useAi }`: let AI name a company or role the rules could not find.
+
+### `DELETE /workspaces/:workspaceId/gmail`
+Removes the stored access. Applications stay.
+
+### `GET /workspaces/:workspaceId/emails?state=&applicationId=`
+Job emails and what each one changed, newest first. `state`: `applied`, `review`, `dismissed`, `undone`.
+
+### `POST /workspaces/:workspaceId/emails/:emailId/confirm`
+Answers a waiting email: `{ applicationId }` links it, `{ company, role }` starts a new application. Other waiting emails from that company follow.
+
+### `POST /workspaces/:workspaceId/emails/:emailId/dismiss`
+Ignores a waiting email.
+
+### `POST /workspaces/:workspaceId/emails/:emailId/undo`
+Takes back the change an email made. 409 when the application has moved on since.
+
+---
+
+## Public demo
+
+### `POST /public/demo`
+Only with `DEMO_MODE=true` (404 otherwise). Creates a private copy with made-up data and signs the visitor in.
 
 ---
 
@@ -246,6 +293,13 @@ Apply an accepted AI Coach recommendation to a Resume Profile.
 **Body:** `{ resumeProfileId: uuid, section: string, content?: string, selectedRecordIds?: uuid[] }`
 
 **Behavior:** Updates only the target Resume Profile (section priority fields + LaTeX source if present). Master Career Profile is never modified.
+
+---
+
+## Overview
+
+### `GET /workspaces/:workspaceId/overview`
+What each console area holds and what last happened there, for the Home cards. Never calls AI.
 
 ---
 

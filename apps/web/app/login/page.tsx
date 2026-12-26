@@ -62,7 +62,7 @@ function LoginForm() {
   return (
     <AuthShell
       title="Welcome back"
-      subtitle="Sign in to your career intelligence command center."
+      subtitle="Sign in to pick up where you left off."
       footer={
         <>
           New to CareerOS? <AuthLink href="/register">Create account</AuthLink>
@@ -93,16 +93,10 @@ function LoginForm() {
           onChange={setPassword}
         />
 
-        {error ? <p style={errorStyle}>{error}</p> : null}
+        {error ? <p role="alert" className="mb-3 text-sm text-danger">{error}</p> : null}
 
         <AuthButton loading={loading}>Sign in</AuthButton>
       </form>
     </AuthShell>
   );
 }
-
-const errorStyle = {
-  color: "#f87171",
-  fontSize: "0.875rem",
-  marginBottom: "0.75rem",
-};

@@ -1,69 +1,89 @@
 # CareerOS
 
-CareerOS is an open-source, self-hostable, multi-tenant **Career Operating System** built to reduce repetitive job-search work while increasing interview probability, decision quality, organization, and user control.
+CareerOS is an open-source, self-hostable platform for managing your career. You describe your experience once. CareerOS uses it to show how well each job fits, build a resume for it, and keep track of every application.
 
-CareerOS is **not** a job board, a bulk-apply bot, or a one-size-fits-all AI resume generator. It is a structured platform that gives users full control over their career data, applications, and AI usage.
+![The CareerOS home page: a card for each area showing its current state and last activity](docs/screenshots/home.png)
 
-> **Guiding rule:** Does this reduce repetitive work while increasing interview probability? If not, it does not belong in CareerOS.
+Home shows every part of your career at a glance: where each one stands and what you last did there.
 
----
+It is not a job board or a bulk-apply bot. It never applies or sends messages for you, and it works without any AI.
 
-## Core Principles
+## What it does
 
-- **User control** — CareerOS never auto-applies, never bulk-sends outreach, and never makes decisions on the user's behalf.
-- **Verified evidence** — The Master Career Profile is the source of verified career truth. AI recommendations are grounded in it and cannot corrupt it.
-- **Persistent Resume Profiles** — Users maintain a small number of named Resume Profiles (e.g. "SDE Resume", "Data Analyst Resume") rather than hundreds of disposable snapshots.
-- **LaTeX-first resume architecture** — Each Resume Profile carries a canonical LaTeX source. The generator and section-update utilities use a custom LaTeX template system (not a full external LaTeX engine).
-- **Deterministic core without AI** — Job matching, deduplication, profile management, application tracking, and the Career Handbook work without any AI configuration.
-- **Optional AI capabilities** — AI features (AI Coach, AI Market Intelligence, resume parsing) activate only when an AI provider is configured. Core functionality is never blocked on AI.
-- **BYOK is strictly optional** — Users may connect their own API keys (OpenAI, Anthropic, Google, Mistral) or rely on platform-level AI configuration. Neither is required to use CareerOS.
-- **Capability-aware UX** — Every AI-dependent feature returns an honest, actionable message when capability is unavailable rather than failing silently or returning fabricated output.
-- **Multi-field support** — CareerOS supports users across Software Engineering, Data Analysis, Product Management, Design, Research, Healthcare, Finance, and other fields. It does not assume Software Engineering.
+### See how well a job fits, and why
 
----
+Paste a job description or a public link. CareerOS scores it on skills, role, experience, location and seniority, then shows which keywords your profile covers and which are missing. The same inputs always give the same score.
 
-## Current Features
+![Job Radar with a ranked list of jobs and the fit breakdown for one of them](docs/screenshots/job-radar.png)
 
-### Operational (no AI required)
+### Create a resume for each job
 
-| Feature | Description |
-|---|---|
-| Authentication | Email/password via Better Auth; multi-tenant organization model |
-| Workspace & Onboarding | Workspace creation, multi-field onboarding (field, role, skills, location), Master Profile + Resume Profile seeded automatically |
-| Master Career Profile | Full CRUD for identity, experience, education, skills, technologies, projects, achievements, certifications, publications, hackathons, links |
-| Resume Profiles | Named persistent profiles per career direction; LaTeX source auto-generated at creation; section priority (skills, projects, experience) |
-| Resume Versions | Snapshot records attached to a Resume Profile (used for audit/history); applications can reference `resumeProfileId` directly |
-| Resume Import | `POST /workspaces/:id/resume-profiles/import-latex` — import existing `.tex` source into a named Resume Profile |
-| Resume Parsing | File upload (PDF/DOCX/TXT) with heuristic extraction; AI-enhanced extraction when capability is available |
-| Job Radar | Job listing, filtering (remote, location, skills), search, save, dismiss, restore, job detail drawer |
-| Job Matching | Deterministic multi-dimensional scoring (skill, role, experience, location, seniority) against Master Career Profile |
-| Job Ingestion | Apify LinkedIn scraper adapter; SHA-256 fingerprint deduplication; job normalization pipeline |
-| Job Application | `POST /workspaces/:id/jobs/:jobId/apply` — marks application, records `resumeProfileId`, tracks `appliedAt` |
-| Applications CRM | Full application lifecycle: saved → applied → screening → interview → offer → rejected/withdrawn; status history; notes |
-| BYOK Credential Storage | Encrypted storage (AES-256-GCM) for workspace-level AI provider keys |
-| Career Handbook | Static offline educational reference for 7 career fields (SWE, Data Analysis, PM, Design, Research, Healthcare, Finance) |
+Keep one resume per direction, then save a version for a specific job. You choose which experience, projects and skills it includes. Saved versions never change, so you can always see what you sent.
 
-### Capability-Dependent (requires AI provider configuration)
+![A saved resume version with its explanation and a page preview](docs/screenshots/resume-version.png)
 
-| Feature | Requires |
-|---|---|
-| AI Coach — Role Analysis | AI provider (BYOK or platform) + Master Career Profile |
-| AI Coach — Section Coaching | AI provider + Master Career Profile |
-| AI Coach — Apply Recommendations | AI provider + target Resume Profile |
-| AI Market Intelligence | AI provider + ingested jobs in the database |
-| AI-enhanced Resume Parsing | AI provider (falls back to heuristics if unavailable) |
+### Let your inbox track your applications
 
-### Partial / Prototype
+Connect Gmail once. CareerOS reads your job emails, adds what you applied to and moves each application along as confirmations, interviews and rejections arrive. It has read-only access, asks when an email is unclear, and lets you undo any change.
 
-| Feature | Status |
-|---|---|
-| LaTeX PDF export | LaTeX source stored and section-updated; external compilation not yet integrated |
-| Resume Studio UI | Shell exists in frontend; full editor not yet built |
-| Cover letter | Not yet implemented |
-| Outreach & Relationship Intelligence | Not yet implemented |
-| Company Intelligence | Not yet implemented |
-| Career Analytics | Not yet implemented |
-| Interview Intelligence | Not yet implemented |
+![The applications board, filled in from emails, with an interview time and a deadline on the cards](docs/screenshots/applications.png)
+
+Open a card to see what the employer said: when to be available, how long it takes, the meeting link and what to prepare.
+
+![An application with the interview time, length, link and request taken from an email](docs/screenshots/application-emails.png)
+
+You can still drag cards yourself, and your changes win over older emails. Every application keeps its notes, history, deadlines and reminders.
+
+### Get suggestions you control
+
+AI Coach suggests changes to each part of your resume, based only on your profile. Nothing changes until you accept it. Without an AI key it still reorders your skills and projects to suit the job.
+
+![AI Coach comparing the current skills order with a suggested one](docs/screenshots/ai-coach.png)
+
+<details>
+<summary>More screenshots</summary>
+
+**Landing page**
+
+![The CareerOS landing page](docs/screenshots/landing.png)
+
+**On a phone**
+
+<img src="docs/screenshots/home-mobile.png" alt="The home page on a phone" width="320">
+
+</details>
+
+Screenshots use a demo account with fictional people and companies.
+
+## Status
+
+CareerOS is in active development and has not been deployed publicly yet. [Host the public demo](docs/guides/demo-hosting.md) explains how. The core path works end to end: sign up, build a profile, add a job, see the fit, create a resume, and track the application.
+
+| Area | Works today | Not built yet |
+|---|---|---|
+| Account | Email sign-up and sign-in, onboarding, separate workspaces | Password reset, email verification, team invitations |
+| Career Profile | Full editing, import from PDF, DOCX, TXT or LaTeX | Public shareable profile |
+| Job Radar | Paste a job, import a link, search, filter, save, dismiss, explainable scores, keyword coverage | More job sources, saved searches |
+| Resume Studio | LaTeX resumes with a live page preview, versions per job, choosing what is included | Server-side PDF (use the browser's Print / PDF), side-by-side version comparison, cover letters |
+| Applications | Tracking from Gmail, drag-and-drop board and list, notes, history, deadlines, follow-up reminders in the app | Outlook and other mailboxes, contacts, email or calendar reminders |
+| AI Coach | Section suggestions with accept or reject | Conversation |
+| Insights | Skills your jobs ask for, a career handbook for 7 fields | Results over time, external market data |
+
+Some features need extra setup:
+
+- **Gmail tracking** needs your own free Google credentials. See [Set up Gmail tracking](docs/guides/gmail-setup.md).
+- **Written AI suggestions and summaries** need an AI key, set by you in Settings or for the whole server.
+- **Find live jobs** needs an Apify token. Pasting jobs and importing links do not.
+
+The detailed list is in [Feature Delivery Status](docs/roadmap/Feature_Delivery_Status.md), and what comes next is in the [MVP Execution Plan](docs/roadmap/MVP_EXECUTION_PLAN.md).
+
+## Principles
+
+- **You stay in control.** CareerOS never applies, sends messages or makes decisions for you.
+- **Your profile is the source of truth.** AI can read it but never edits it.
+- **No invented numbers.** When something is unavailable, CareerOS says so.
+- **AI is optional.** Matching, resumes and tracking work without it.
+- **Any field.** Not only software engineering.
 
 ---
 
@@ -98,7 +118,8 @@ User
  │       └── Workspace Job State (save, dismiss, restore, apply)
  │
  ├── Applications CRM
- │       └── Status lifecycle + history; references resumeProfileId directly
+ │       ├── Status lifecycle + history; references resumeProfileId directly
+ │       └── Gmail tracking: read-only sync → rules → stage changes, review, undo
  │
  ├── AI Capability Layer
  │       ├── Workspace BYOK (openai, anthropic, google, mistral)
@@ -123,13 +144,16 @@ User
 |---|---|
 | Monorepo | Turborepo + pnpm |
 | Frontend | Next.js 16, React 19, Tailwind CSS v4, TypeScript |
-| Backend | NestJS, TypeScript |
-| Database | PostgreSQL (via Docker), Prisma v7 ORM |
-| Authentication | Better Auth v1.4 (email/password, organization plugin) |
-| Job Ingestion | Apify LinkedIn scraper (via REST API) |
-| AI Providers | OpenRouter, OpenAI, Anthropic (direct HTTP; no SDK dependency) |
-| BYOK Encryption | AES-256-GCM via Node.js `crypto` |
-| Resume Parsing | `pdf-parse@2.4.5` for PDF extraction; heuristic text parsing |
+| Backend | NestJS 11, TypeScript |
+| Database | PostgreSQL 17, Prisma 7 |
+| Authentication | Better Auth (email and password, organizations) |
+| Email tracking | Gmail API over HTTP, rule-based reading |
+| Job sources | Manual entry, public job links, Apify LinkedIn scraper |
+| AI providers | OpenRouter, OpenAI, Anthropic, called over HTTP |
+| Key storage | AES-256-GCM encryption on the server |
+| Resume parsing | `pdf-parse`, `mammoth` and text rules |
+
+The interface follows one [design system](docs/design/DESIGN_SYSTEM.md). Page transitions use Next.js view transitions, which are experimental; browsers without support simply switch pages.
 
 ---
 
@@ -137,34 +161,43 @@ User
 
 ### Prerequisites
 
-- Node.js ≥ 18
-- pnpm 9.x
-- Docker (for PostgreSQL)
+- Node.js 24 (the version used in CI)
+- pnpm 9
+- Docker, for PostgreSQL
 
 ### Setup
 
 ```bash
-# Clone and install dependencies
 git clone https://github.com/adar-shh04/CareerOS.git
 cd CareerOS
 pnpm install
 
-# Copy environment variables
+# Create your settings file, then fill in the two required secrets
+# (BETTER_AUTH_SECRET and BYOK_ENCRYPTION_KEY; the file shows how)
 cp .env.example .env
-# Edit .env with required values (see Environment Variables below)
 
-# Start the database
-docker-compose -f docker-compose.dev.yml up -d
+# Start PostgreSQL and Redis
+docker compose -f docker-compose.dev.yml up -d
 
-# Run database migrations
-pnpm --filter careeros-api db:migrate:dev
+# Create the database tables
+pnpm --filter careeros-api db:migrate
 
-# Start development servers
+# Start the web app and the API
 pnpm dev
 ```
 
-Frontend runs at `http://localhost:3000`.
-API runs at `http://localhost:3001`.
+Open `http://localhost:3000`. The API runs at `http://localhost:3001`.
+
+### Checks
+
+```bash
+pnpm lint
+pnpm check-types
+pnpm --filter careeros-api test
+pnpm build
+```
+
+Tests that need a database are skipped unless you name a disposable one. See [Integration tests](apps/api/test/INTEGRATION_TESTS.md).
 
 ---
 
@@ -178,7 +211,7 @@ API runs at `http://localhost:3001`.
 | `DIRECT_URL` | Direct PostgreSQL URL (for Prisma migrations) |
 | `BETTER_AUTH_SECRET` | Random secret for Better Auth session signing |
 | `BETTER_AUTH_URL` | API base URL (default: `http://localhost:3001`) |
-| `BYOK_ENCRYPTION_KEY` | 32-byte hex key for encrypting BYOK credentials |
+| `BYOK_ENCRYPTION_KEY` | 32-byte hex key that encrypts saved AI keys and Gmail access |
 | `NEXT_PUBLIC_APP_URL` | Frontend URL (default: `http://localhost:3000`) |
 | `CAREEROS_API_URL` | API URL used by the frontend (default: `http://localhost:3001`) |
 | `CORS_ORIGIN` | Allowed CORS origin (default: `http://localhost:3000`) |
@@ -194,6 +227,20 @@ If none of these are set, AI features return an honest capability-unavailable re
 | `OPENROUTER_DEFAULT_MODEL` | Model identifier (default: `openai/gpt-4o-mini`) |
 | `OPENAI_API_KEY` | Platform OpenAI key (fallback) |
 | `ANTHROPIC_API_KEY` | Platform Anthropic key (fallback) |
+
+### Optional — Gmail tracking
+
+| Variable | Description |
+|---|---|
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Your own Google credentials ([setup](docs/guides/gmail-setup.md)) |
+| `GMAIL_SYNC_MINUTES` | How often to check for new emails (default: 15; 0 = only on request) |
+| `APP_URL` | Website address, when it is not `NEXT_PUBLIC_APP_URL` |
+
+### Optional — Public demo
+
+| Variable | Description |
+|---|---|
+| `DEMO_MODE` | `true` serves throwaway accounts with made-up data ([hosting](docs/guides/demo-hosting.md)) |
 
 ### Optional — Job Ingestion
 
@@ -214,32 +261,15 @@ If none of these are set, AI features return an honest capability-unavailable re
 
 ---
 
-## Current Implementation Status
+## Documentation
 
-See [`docs/roadmap/Feature_Delivery_Status.md`](docs/roadmap/Feature_Delivery_Status.md) for a detailed breakdown.
+- [Set up Gmail tracking](docs/guides/gmail-setup.md) and [Host the public demo](docs/guides/demo-hosting.md)
+- [Project Manifest](PROJECT_MANIFEST.md): product principles and scope
+- [System Architecture](docs/architecture/System_Architecture.md) and [API Reference](docs/architecture/API_Reference.md)
+- [Design System](docs/design/DESIGN_SYSTEM.md)
+- [Product Memory](docs/decisions/Product_Memory.md): confirmed decisions
+- [Contributing](CONTRIBUTING.md), and [AGENTS.md](AGENTS.md) for AI coding agents
 
-**Summary as of 2026-09-08:**
+## License
 
-- Authentication, multi-tenancy, workspace/onboarding: **Operational**
-- Master Career Profile (full CRUD): **Operational**
-- Resume Profiles (LaTeX-first, section priority): **Operational**
-- Job Radar (ingestion, matching, deduplication): **Operational**
-- Applications CRM (lifecycle + history): **Operational**
-- BYOK credential storage: **Operational**
-- AI Capability Resolution Layer: **Operational**
-- AI Coach (role analysis, section coaching, apply): **Operational (capability-dependent)**
-- AI Market Intelligence: **Operational (capability-dependent + requires ingested jobs)**
-- Career Handbook (7 fields): **Operational (offline)**
-- LaTeX PDF compilation: **Not yet integrated (source stored; compiler not wired)**
-- Resume Studio UI editor: **Partial (shell only)**
-- Cover letter, Outreach, Company Intelligence, Analytics: **Not yet implemented**
-
----
-
-## Start Here
-
-1. Read [`PROJECT_MANIFEST.md`](PROJECT_MANIFEST.md) for product principles and scope.
-2. Read [`AI_CONTEXT.md`](AI_CONTEXT.md) before using an AI coding agent.
-3. Review [`docs/decisions/Product_Memory.md`](docs/decisions/Product_Memory.md) for confirmed product decisions.
-4. Review [`docs/architecture/System_Architecture.md`](docs/architecture/System_Architecture.md) for architectural context.
-5. See [`AGENTS.md`](AGENTS.md) for the required engineering workflow.
+[MIT](LICENSE)

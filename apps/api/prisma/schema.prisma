@@ -18,17 +18,18 @@ enum ResumeOutputFormat {
 /// Prisma adapter + organization plugin expect — see auth/better-auth.instance.ts
 /// for the `modelName`/`fields` remap that points Better Auth at this table.
 model User {
-  id            String       @id @default(uuid()) @db.Uuid
-  email         String       @unique
-  emailVerified Boolean      @default(false) @map("email_verified")
+  id            String         @id @default(uuid()) @db.Uuid
+  email         String         @unique
+  emailVerified Boolean        @default(false) @map("email_verified")
   name          String?
   avatar        String?
-  createdAt     DateTime     @default(now()) @map("created_at")
-  updatedAt     DateTime     @updatedAt @map("updated_at")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
   memberships   Member[]
-  invitations   Invitation[] @relation("InviterUser")
+  invitations   Invitation[]   @relation("InviterUser")
   sessions      Session[]
   accounts      Account[]
+  gmailAccounts GmailAccount[]
 
   @@map("users")
 }
@@ -100,8 +101,11 @@ model Organization {
   resumeProfiles ResumeProfile[]
   resumeVersions ResumeVersion[]
   jobStates      WorkspaceJobState[]
+  ownedJobs      Job[]                @relation("OrganizationOwnedJobs")
   jobMatches     JobMatch[]
   applications   Application[]
+  gmailAccount   GmailAccount?
+  emailEvents    EmailEvent[]
 
   @@map("organizations")
 }
@@ -386,38 +390,43 @@ model ResumeVersion {
 }
 
 model Job {
-  id                 String              @id @default(uuid()) @db.Uuid
-  externalId         String?             @map("external_id")
-  fingerprint        String?
-  source             String              @default("manual")
-  sourceUrl          String?             @map("source_url")
-  company            String
-  title              String
-  location           String
-  isRemote           Boolean             @default(false) @map("is_remote")
-  remotePolicy       String?             @map("remote_policy")
-  employmentType     String?             @map("employment_type")
-  salaryMin          Float?              @map("salary_min")
-  salaryMax          Float?              @map("salary_max")
-  salaryCurrency     String?             @map("salary_currency")
-  salaryRange        String?             @map("salary_range")
-  description        String?
-  requiredSkills     String[]            @default([]) @map("required_skills")
-  preferredSkills    String[]            @default([]) @map("preferred_skills")
-  postedAt           DateTime?           @map("posted_at")
-  expiresAt          DateTime?           @map("expires_at")
-  rawMetadata        Json?               @map("raw_metadata")
-  normalizedMetadata Json?               @map("normalized_metadata")
-  createdAt          DateTime            @default(now()) @map("created_at")
-  updatedAt          DateTime            @updatedAt @map("updated_at")
-  workspaceStates    WorkspaceJobState[]
-  matches            JobMatch[]
-  applications       Application[]
+  id                  String              @id @default(uuid()) @db.Uuid
+  externalId          String?             @map("external_id")
+  fingerprint         String?
+  source              String              @default("manual")
+  sourceUrl           String?             @map("source_url")
+  company             String
+  title               String
+  location            String
+  isRemote            Boolean             @default(false) @map("is_remote")
+  remotePolicy        String?             @map("remote_policy")
+  employmentType      String?             @map("employment_type")
+  salaryMin           Float?              @map("salary_min")
+  salaryMax           Float?              @map("salary_max")
+  salaryCurrency      String?             @map("salary_currency")
+  salaryRange         String?             @map("salary_range")
+  description         String?
+  requiredSkills      String[]            @default([]) @map("required_skills")
+  preferredSkills     String[]            @default([]) @map("preferred_skills")
+  postedAt            DateTime?           @map("posted_at")
+  expiresAt           DateTime?           @map("expires_at")
+  rawMetadata         Json?               @map("raw_metadata")
+  normalizedMetadata  Json?               @map("normalized_metadata")
+  /// NULL = shared catalog job (seeded / ingested), visible to every workspace.
+  /// Set = private job a workspace added by hand; visible to that workspace only.
+  ownerOrganizationId String?             @map("owner_organization_id") @db.Uuid
+  createdAt           DateTime            @default(now()) @map("created_at")
+  updatedAt           DateTime            @updatedAt @map("updated_at")
+  ownerOrganization   Organization?       @relation("OrganizationOwnedJobs", fields: [ownerOrganizationId], references: [id], onDelete: Cascade)
+  workspaceStates     WorkspaceJobState[]
+  matches             JobMatch[]
+  applications        Application[]
 
   @@unique([source, externalId])
   @@unique([fingerprint])
   @@index([company])
   @@index([title])
+  @@index([ownerOrganizationId])
   @@map("jobs")
 }
 
@@ -487,6 +496,11 @@ model Application {
   status          String                     @default("saved") // saved, applied, screening, interview, offer, rejected, withdrawn
   notes           String?
   appliedAt       DateTime?                  @map("applied_at")
+  /// Date-only semantics: stored as UTC midnight of the chosen calendar day.
+  followUpAt      DateTime?                  @map("follow_up_at")
+  deadlineAt      DateTime?                  @map("deadline_at")
+  /// Order within its board column. NULL = not placed by hand (shown first).
+  boardPosition   Int?                       @map("board_position")
   resumeProfileId String?                    @map("resume_profile_id") @db.Uuid
   resumeVersionId String?                    @map("resume_version_id") @db.Uuid
   createdAt       DateTime                   @default(now()) @map("created_at")
@@ -500,12 +514,15 @@ model Application {
   resumeProfile   ResumeProfile?             @relation(fields: [resumeProfileId], references: [id], onDelete: SetNull)
   resumeVersion   ResumeVersion?             @relation(fields: [resumeVersionId], references: [id], onDelete: SetNull)
   history         ApplicationStatusHistory[]
+  emailEvents     EmailEvent[]
 
   @@unique([organizationId, jobId])
   @@index([organizationId])
   @@index([jobId])
   @@index([resumeProfileId])
   @@index([resumeVersionId])
+  @@index([organizationId, followUpAt])
+  @@index([organizationId, deadlineAt])
   @@map("applications")
 }
 
@@ -514,9 +531,75 @@ model ApplicationStatusHistory {
   applicationId String      @map("application_id") @db.Uuid
   status        String
   notes         String?
+  /// "user" = changed by hand, "email" = changed by Gmail tracking.
+  source        String      @default("user")
   createdAt     DateTime    @default(now()) @map("created_at")
   application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
 
   @@index([applicationId])
   @@map("application_status_history")
+}
+
+/// The Gmail account a workspace reads job emails from (read-only access).
+model GmailAccount {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @unique @map("organization_id") @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  emailAddress   String       @map("email_address")
+  /// Refresh token, AES-256-GCM encrypted with BYOK_ENCRYPTION_KEY.
+  encryptedToken String       @map("encrypted_token")
+  tokenIv        String       @map("token_iv")
+  tokenAuthTag   String       @map("token_auth_tag")
+  /// "active" | "reconnect" (Google no longer accepts the token)
+  status         String       @default("active")
+  /// Unclear emails may be sent to the workspace's AI provider. Off by default.
+  useAi          Boolean      @default(false) @map("use_ai")
+  /// Everything up to here has been read. NULL = first import not finished.
+  syncedThrough  DateTime?    @map("synced_through")
+  lastSyncedAt   DateTime?    @map("last_synced_at")
+  lastError      String?      @map("last_error")
+  /// Held while a sync runs, so two never overlap; ignored once stale.
+  syncStartedAt  DateTime?    @map("sync_started_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("gmail_accounts")
+}
+
+/// One job-related email and what CareerOS did with it. Keeps the subject and
+/// the few extracted lines shown on the card, never the email body.
+model EmailEvent {
+  id                 String       @id @default(uuid()) @db.Uuid
+  organizationId     String       @map("organization_id") @db.Uuid
+  applicationId      String?      @map("application_id") @db.Uuid
+  gmailMessageId     String       @map("gmail_message_id")
+  gmailThreadId      String       @map("gmail_thread_id")
+  receivedAt         DateTime     @map("received_at")
+  fromName           String       @map("from_name")
+  fromAddress        String       @map("from_address")
+  subject            String
+  /// applied | action | assessment | interview | offer | rejected
+  kind               String
+  company            String?
+  role               String?
+  /// EmailDetail[] (see @repo/types)
+  details            Json         @default("[]")
+  /// applied | review | dismissed | undone
+  state              String
+  /// Why it is waiting for review, in words shown to the user.
+  reviewReason       String?      @map("review_reason")
+  previousStatus     String?      @map("previous_status")
+  newStatus          String?      @map("new_status")
+  createdApplication Boolean      @default(false) @map("created_application")
+  createdAt          DateTime     @default(now()) @map("created_at")
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  application        Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, gmailMessageId])
+  @@index([organizationId, state])
+  @@index([applicationId])
+  @@map("email_events")
 }

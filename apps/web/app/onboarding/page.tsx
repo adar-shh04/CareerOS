@@ -244,48 +244,48 @@ export default function OnboardingPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f8fafd] flex items-center justify-center text-slate-500 text-xs">
-        <Loader2 className="w-4 h-4 animate-spin mr-2 text-[#1d68ed]" />
-        Checking session status...
+      <div className="min-h-screen bg-canvas flex items-center justify-center text-muted text-xs">
+        <Loader2 className="w-4 h-4 animate-spin mr-2 text-brand-deep" />
+        Checking your session…
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#f8fafd] text-slate-900 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 relative">
+    <div className="min-h-screen bg-linear-to-br from-sky to-canvas text-ink flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 relative">
       {/* Container */}
-      <div className="w-full max-w-3xl rounded-xl border border-slate-200/80 bg-white p-6 sm:p-10 shadow-xs flex flex-col gap-6 relative z-10">
+      <div className="w-full max-w-3xl rounded-xl border border-line/80 bg-white p-6 sm:p-10 flex flex-col gap-6 relative z-10">
         {/* Header Branding & Step Counter */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 pb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line/80 pb-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0d131f] text-[#38bdf8] shadow-xs">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-white">
               <Compass className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-lg font-bold tracking-tight text-slate-900">
-                Career<span className="text-[#1d68ed]">OS</span> Setup
+              <h1 className="text-lg font-bold tracking-tight text-ink">
+                Set up CareerOS
               </h1>
-              <p className="text-xs text-slate-500">
-                Establish your unified career operating environment
+              <p className="text-xs text-muted">
+                A few quick steps
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5 text-xs">
-            <span className="font-semibold text-[#1d68ed]">
+            <span className="font-semibold text-brand-deep">
               Step {currentStepIndex + 1}
             </span>
-            <span className="text-slate-400">of {STEPS.length}:</span>
-            <span className="text-slate-700 font-semibold">
+            <span className="text-muted">of {STEPS.length}:</span>
+            <span className="text-ink-soft font-semibold">
               {STEPS[currentStepIndex]?.label}
             </span>
           </div>
         </div>
 
         {/* Progress Bar */}
-        <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+        <div className="w-full bg-sunken h-1.5 rounded-full overflow-hidden">
           <div
-            className="bg-[#1d68ed] h-full transition-all duration-300 rounded-full"
+            className="bg-brand h-full transition-all duration-300 rounded-full"
             style={{
               width: `${String(((currentStepIndex + 1) / STEPS.length) * 100)}%`,
             }}
@@ -293,7 +293,7 @@ export default function OnboardingPage() {
         </div>
 
         {error && (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+          <div className="rounded-lg border border-danger-line bg-danger-wash p-3 text-xs text-danger">
             {error}
           </div>
         )}
@@ -302,60 +302,60 @@ export default function OnboardingPage() {
         {currentStep === "welcome" && (
           <div className="space-y-6">
             <div>
-              <h2 className="text-xl font-bold text-slate-900 tracking-tight mb-1.5">
-                Welcome to your Career Operating System
+              <h2 className="text-xl font-bold text-ink tracking-tight mb-1.5">
+                Welcome to CareerOS
               </h2>
-              <p className="text-xs text-slate-500 leading-relaxed">
-                CareerOS reduces repetitive search toil and boosts interview conversion by managing your career evidence centrally. Everything connects: your Master Career Profile drives targeted resumes, job matching, application tracking, and AI insights.
+              <p className="text-xs text-muted leading-relaxed">
+                Tell us about your experience once. CareerOS uses it to match jobs, build resumes and keep track of your applications.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="rounded-xl border border-slate-200/80 bg-[#f4f8ff] p-4 space-y-1">
-                <div className="flex items-center gap-2 font-semibold text-[#1d68ed]">
-                  <UserCheck className="w-4 h-4" /> Master Career Profile
+              <div className="rounded-xl border border-line/80 bg-mint-soft p-4 space-y-1">
+                <div className="flex items-center gap-2 font-semibold text-brand-deep">
+                  <UserCheck className="w-4 h-4" /> Career profile
                 </div>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
-                  Single source of verified career truth. Never invent claims or overwrite your core records.
+                <p className="text-ink-soft text-2xs leading-relaxed">
+                  Your experience, skills and projects in one place. AI never edits it.
                 </p>
               </div>
 
-              <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4 space-y-1">
-                <div className="flex items-center gap-2 font-semibold text-indigo-700">
-                  <Briefcase className="w-4 h-4" /> Job Radar &amp; Evidence Matching
+              <div className="rounded-xl border border-line/80 bg-canvas p-4 space-y-1">
+                <div className="flex items-center gap-2 font-semibold text-brand-deep">
+                  <Briefcase className="w-4 h-4" /> Job Radar
                 </div>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
-                  Deterministic scoring that explains matched and missing skills transparently without opaque AI hallucinations.
+                <p className="text-ink-soft text-2xs leading-relaxed">
+                  See how well each job fits, and which skills match or are missing.
                 </p>
               </div>
 
-              <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4 space-y-1">
-                <div className="flex items-center gap-2 font-semibold text-purple-700">
+              <div className="rounded-xl border border-line/80 bg-canvas p-4 space-y-1">
+                <div className="flex items-center gap-2 font-semibold text-brand-deep">
                   <FileCode className="w-4 h-4" /> Resume Studio
                 </div>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
-                  Persistent, versioned resumes tailored per role. Preserves LaTeX templates and typesetting precision.
+                <p className="text-ink-soft text-2xs leading-relaxed">
+                  A resume for each direction, and a saved version for each job.
                 </p>
               </div>
 
-              <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4 space-y-1">
-                <div className="flex items-center gap-2 font-semibold text-emerald-700">
-                  <Sparkles className="w-4 h-4" /> AI Coach &amp; BYOK Control
+              <div className="rounded-xl border border-line/80 bg-canvas p-4 space-y-1">
+                <div className="flex items-center gap-2 font-semibold text-good">
+                  <Sparkles className="w-4 h-4" /> AI Coach
                 </div>
-                <p className="text-slate-600 text-[11px] leading-relaxed">
-                  Contextual section-level coaching with your own API keys. Completely private and self-hosted.
+                <p className="text-ink-soft text-2xs leading-relaxed">
+                  Suggestions for each part of your resume. Optional, using your own AI key.
                 </p>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-200/80 flex justify-end">
+            <div className="pt-4 border-t border-line/80 flex justify-end">
               <button
                 type="button"
                 onClick={() => {
                   setError(null);
                   setCurrentStep("about");
                 }}
-                className="flex items-center gap-2 rounded-lg bg-[#1d68ed] hover:bg-[#1555c8] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
+                className="btn btn-primary"
               >
                 Get Started <ArrowRight className="w-4 h-4" />
               </button>
@@ -367,30 +367,30 @@ export default function OnboardingPage() {
         {currentStep === "about" && (
           <div className="space-y-4 text-xs">
             <div>
-              <h2 className="text-lg font-bold text-slate-900 tracking-tight mb-1">
+              <h2 className="text-lg font-bold text-ink tracking-tight mb-1">
                 Tell us about yourself
               </h2>
-              <p className="text-xs text-slate-500">
-                This basic identity anchors your Master Career Profile.
+              <p className="text-xs text-muted">
+                This goes at the top of your resumes.
               </p>
             </div>
 
             <div className="space-y-3 pt-2">
               <div className="space-y-1">
-                <label className="text-slate-800 font-semibold">
-                  Full Name <span className="text-red-500">*</span>
+                <label className="text-ink font-semibold">
+                  Full Name <span className="text-danger">*</span>
                 </label>
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Alex Morgan"
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 text-xs focus:border-[#1d68ed] focus:bg-white focus:ring-2 focus:ring-[#1d68ed]/20 focus:outline-none placeholder:text-slate-400"
+                  className="field"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-slate-800 font-semibold">
+                <label className="text-ink font-semibold">
                   Professional Headline / Current Role
                 </label>
                 <input
@@ -398,12 +398,12 @@ export default function OnboardingPage() {
                   value={headline}
                   onChange={(e) => setHeadline(e.target.value)}
                   placeholder="e.g. Senior Full-Stack Engineer / Distributed Systems Specialist"
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 text-xs focus:border-[#1d68ed] focus:bg-white focus:ring-2 focus:ring-[#1d68ed]/20 focus:outline-none placeholder:text-slate-400"
+                  className="field"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-slate-800 font-semibold">
+                <label className="text-ink font-semibold">
                   Current Location
                 </label>
                 <input
@@ -411,16 +411,16 @@ export default function OnboardingPage() {
                   value={locationPreference}
                   onChange={(e) => setLocationPreference(e.target.value)}
                   placeholder="e.g. San Francisco, CA / London, UK / Remote"
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 text-xs focus:border-[#1d68ed] focus:bg-white focus:ring-2 focus:ring-[#1d68ed]/20 focus:outline-none placeholder:text-slate-400"
+                  className="field"
                 />
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-200/80 flex justify-between items-center">
+            <div className="pt-4 border-t border-line/80 flex justify-between items-center">
               <button
                 type="button"
                 onClick={() => setCurrentStep("welcome")}
-                className="text-xs text-slate-500 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
+                className="text-xs text-muted hover:text-ink flex items-center gap-1 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> Back
               </button>
@@ -434,7 +434,7 @@ export default function OnboardingPage() {
                   setError(null);
                   setCurrentStep("import");
                 }}
-                className="flex items-center gap-2 rounded-lg bg-[#1d68ed] hover:bg-[#1555c8] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
+                className="btn btn-primary"
               >
                 Continue to Resume Import <ArrowRight className="w-4 h-4" />
               </button>
@@ -446,26 +446,26 @@ export default function OnboardingPage() {
         {currentStep === "import" && (
           <div className="space-y-4 text-xs">
             <div>
-              <h2 className="text-lg font-bold text-slate-900 tracking-tight mb-1">
+              <h2 className="text-lg font-bold text-ink tracking-tight mb-1">
                 Import your existing resume (Optional)
               </h2>
-              <p className="text-xs text-slate-500">
-                Upload your resume (PDF, DOCX, LaTeX, or TXT) to automatically extract your experiences, projects, education, and skills into your Master Career Profile.
+              <p className="text-xs text-muted">
+                Upload your resume (PDF, DOCX, LaTeX, or TXT) to fill in your experience, projects, education and skills. You can check everything next.
               </p>
             </div>
 
             <div className="space-y-4 pt-2">
               {/* File upload area */}
-              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 flex flex-col items-center justify-center text-center gap-3">
-                <Upload className="w-8 h-8 text-[#1d68ed]" />
+              <div className="rounded-xl border border-dashed border-line-strong bg-canvas p-6 flex flex-col items-center justify-center text-center gap-3">
+                <Upload className="w-8 h-8 text-brand-deep" />
                 <div>
                   <label
                     htmlFor="resume-file"
-                    className="cursor-pointer text-[#1d68ed] hover:text-[#1555c8] font-semibold underline underline-offset-2"
+                    className="cursor-pointer text-brand-deep hover:text-ink font-semibold underline underline-offset-2"
                   >
                     Click to select a resume file
                   </label>
-                  <p className="text-[11px] text-slate-500 mt-1">
+                  <p className="text-2xs text-muted mt-1">
                     Supports PDF, DOCX, LaTeX (.tex), or plain text (max 10MB)
                   </p>
                   <input
@@ -483,7 +483,7 @@ export default function OnboardingPage() {
                   />
                 </div>
                 {selectedFile && (
-                  <div className="flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs text-[#1d68ed] font-medium">
+                  <div className="flex items-center gap-2 rounded-full border border-mint-line bg-mint-soft px-3 py-1 text-xs text-brand-deep font-medium">
                     <FileText className="w-3.5 h-3.5" />
                     <span className="truncate max-w-[200px]">
                       {selectedFile.name}
@@ -494,30 +494,30 @@ export default function OnboardingPage() {
 
               {/* Or paste text */}
               <div className="space-y-1">
-                <label className="text-slate-800 font-semibold">
+                <label className="text-ink font-semibold">
                   Or paste resume text / LaTeX code:
                 </label>
                 <textarea
                   value={resumeText}
                   onChange={(e) => setResumeText(e.target.value)}
                   placeholder="Paste raw text or LaTeX code here..."
-                  className="w-full h-24 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 text-xs focus:border-[#1d68ed] focus:bg-white focus:ring-2 focus:ring-[#1d68ed]/20 focus:outline-none resize-none font-mono"
+                  className="field h-24 resize-none font-mono"
                 />
               </div>
 
               {parseStatus && (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800 flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                <div className="rounded-lg border border-good-line bg-good-wash p-3 text-xs text-good flex items-center gap-2">
+                  <Check className="w-4 h-4 text-good shrink-0" />
                   <span>{parseStatus}</span>
                 </div>
               )}
             </div>
 
-            <div className="pt-4 border-t border-slate-200/80 flex justify-between items-center">
+            <div className="pt-4 border-t border-line/80 flex justify-between items-center">
               <button
                 type="button"
                 onClick={() => setCurrentStep("about")}
-                className="text-xs text-slate-500 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
+                className="text-xs text-muted hover:text-ink flex items-center gap-1 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> Back
               </button>
@@ -528,7 +528,7 @@ export default function OnboardingPage() {
                     setError(null);
                     setCurrentStep("target");
                   }}
-                  className="text-xs text-slate-500 hover:text-slate-900 cursor-pointer"
+                  className="text-xs text-muted hover:text-ink cursor-pointer"
                 >
                   Skip import (Enter manually)
                 </button>
@@ -536,7 +536,7 @@ export default function OnboardingPage() {
                   type="button"
                   disabled={isParsing || (!selectedFile && !resumeText.trim())}
                   onClick={() => void handleParseResume()}
-                  className="flex items-center gap-2 rounded-lg bg-[#1d68ed] hover:bg-[#1555c8] disabled:opacity-40 px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
+                  className="btn btn-primary"
                 >
                   {isParsing ? (
                     <>
@@ -557,44 +557,44 @@ export default function OnboardingPage() {
         {currentStep === "review" && (
           <div className="space-y-4 text-xs">
             <div>
-              <h2 className="text-lg font-bold text-slate-900 tracking-tight mb-1">
+              <h2 className="text-lg font-bold text-ink tracking-tight mb-1">
                 Review Extracted Information
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted">
                 Verify what was extracted from your resume. You can refine everything anytime in the Career Profile editor.
               </p>
             </div>
 
             <div className="space-y-3 pt-2">
-              <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4 space-y-2">
-                <div className="text-slate-500 font-semibold uppercase text-[11px]">Identity &amp; Headline</div>
-                <div className="text-sm font-bold text-slate-900">
+              <div className="rounded-xl border border-line/80 bg-canvas p-4 space-y-2">
+                <div className="text-muted font-semibold text-2xs">Identity &amp; Headline</div>
+                <div className="text-sm font-bold text-ink">
                   {name || "No name detected"}
                 </div>
-                <div className="text-slate-600">
+                <div className="text-ink-soft">
                   {headline || targetRole || "No headline detected"}
                 </div>
                 {locationPreference && (
-                  <div className="text-slate-600 flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-[#1d68ed]" /> {locationPreference}
+                  <div className="text-ink-soft flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-brand-deep" /> {locationPreference}
                   </div>
                 )}
               </div>
 
               {extractedProfile?.experiences && extractedProfile.experiences.length > 0 && (
-                <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4 space-y-2">
-                  <div className="text-slate-500 font-semibold uppercase text-[11px]">
+                <div className="rounded-xl border border-line/80 bg-canvas p-4 space-y-2">
+                  <div className="text-muted font-semibold text-2xs">
                     Extracted Roles ({extractedProfile.experiences.length})
                   </div>
                   <div className="space-y-1.5">
                     {extractedProfile.experiences.slice(0, 3).map((exp, idx) => (
-                      <div key={idx} className="flex justify-between text-slate-900">
+                      <div key={idx} className="flex justify-between text-ink">
                         <span className="font-semibold">{exp.title}</span>
-                        <span className="text-slate-500">{exp.company}</span>
+                        <span className="text-muted">{exp.company}</span>
                       </div>
                     ))}
                     {extractedProfile.experiences.length > 3 && (
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-2xs text-muted">
                         + {extractedProfile.experiences.length - 3} more roles captured
                       </div>
                     )}
@@ -603,15 +603,15 @@ export default function OnboardingPage() {
               )}
 
               {extractedProfile?.skills && extractedProfile.skills.length > 0 && (
-                <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4 space-y-2">
-                  <div className="text-slate-500 font-semibold uppercase text-[11px]">
+                <div className="rounded-xl border border-line/80 bg-canvas p-4 space-y-2">
+                  <div className="text-muted font-semibold text-2xs">
                     Identified Skills ({extractedProfile.skills.length})
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {extractedProfile.skills.slice(0, 12).map((skill, idx) => (
                       <span
                         key={idx}
-                        className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-800 font-medium"
+                        className="rounded-md border border-line bg-white px-2 py-0.5 text-2xs text-ink font-medium"
                       >
                         {skill.name}
                       </span>
@@ -621,11 +621,11 @@ export default function OnboardingPage() {
               )}
             </div>
 
-            <div className="pt-4 border-t border-slate-200/80 flex justify-between items-center">
+            <div className="pt-4 border-t border-line/80 flex justify-between items-center">
               <button
                 type="button"
                 onClick={() => setCurrentStep("import")}
-                className="text-xs text-slate-500 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
+                className="text-xs text-muted hover:text-ink flex items-center gap-1 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> Back
               </button>
@@ -635,7 +635,7 @@ export default function OnboardingPage() {
                   setError(null);
                   setCurrentStep("target");
                 }}
-                className="flex items-center gap-2 rounded-lg bg-[#1d68ed] hover:bg-[#1555c8] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
+                className="btn btn-primary"
               >
                 Confirm &amp; Set Target Roles <ArrowRight className="w-4 h-4" />
               </button>
@@ -647,21 +647,21 @@ export default function OnboardingPage() {
         {currentStep === "target" && (
           <div className="space-y-4 text-xs">
             <div>
-              <h2 className="text-lg font-bold text-slate-900 tracking-tight mb-1">
+              <h2 className="text-lg font-bold text-ink tracking-tight mb-1">
                 Field &amp; Target Role
               </h2>
-              <p className="text-xs text-slate-500">
-                These calibrate Job Radar opportunity ingestion and match scoring.
+              <p className="text-xs text-muted">
+                These help rank the jobs on your radar.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
               <div className="space-y-1">
-                <label className="text-slate-800 font-semibold">Industry / Domain</label>
+                <label className="text-ink font-semibold">Industry / Domain</label>
                 <select
                   value={field}
                   onChange={(e) => setField(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 text-xs focus:border-[#1d68ed] focus:bg-white focus:ring-2 focus:ring-[#1d68ed]/20 focus:outline-none"
+                  className="field"
                 >
                   {INDUSTRIES.map((ind) => (
                     <option key={ind} value={ind}>
@@ -672,8 +672,8 @@ export default function OnboardingPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-slate-800 font-semibold">
-                  Target Role Title <span className="text-red-500">*</span>
+                <label className="text-ink font-semibold">
+                  Target Role Title <span className="text-danger">*</span>
                 </label>
                 <input
                   type="text"
@@ -681,12 +681,12 @@ export default function OnboardingPage() {
                   value={targetRole}
                   onChange={(e) => setTargetRole(e.target.value)}
                   placeholder="e.g. Senior Backend Engineer"
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 text-xs focus:border-[#1d68ed] focus:bg-white focus:ring-2 focus:ring-[#1d68ed]/20 focus:outline-none placeholder:text-slate-400"
+                  className="field"
                 />
               </div>
 
               <div className="space-y-1 sm:col-span-2">
-                <label className="text-slate-800 font-semibold">
+                <label className="text-ink font-semibold">
                   Career Trajectory / Specialization (Optional)
                 </label>
                 <input
@@ -694,12 +694,12 @@ export default function OnboardingPage() {
                   value={careerDirection}
                   onChange={(e) => setCareerDirection(e.target.value)}
                   placeholder="e.g. Transitioning toward distributed systems infrastructure and platform engineering"
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 text-xs focus:border-[#1d68ed] focus:bg-white focus:ring-2 focus:ring-[#1d68ed]/20 focus:outline-none placeholder:text-slate-400"
+                  className="field"
                 />
               </div>
 
               <div className="space-y-1 sm:col-span-2">
-                <label className="text-slate-800 font-semibold">
+                <label className="text-ink font-semibold">
                   Target Seniority Level
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
@@ -710,23 +710,23 @@ export default function OnboardingPage() {
                       onClick={() => setExperienceLevel(lvl.id)}
                       className={`rounded-lg border p-2.5 text-left transition-all cursor-pointer ${
                         experienceLevel === lvl.id
-                          ? "border-[#1d68ed] bg-[#f4f8ff] text-[#1d68ed] font-semibold shadow-xs"
-                          : "border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                          ? "border-brand bg-mint-soft text-brand-deep font-semibold "
+                          : "border-line bg-white text-ink-soft hover:text-ink hover:bg-canvas"
                       }`}
                     >
                       <div className="font-medium text-xs">{lvl.label}</div>
-                      <div className="text-[10px] text-slate-400">{lvl.range}</div>
+                      <div className="text-2xs text-muted">{lvl.range}</div>
                     </button>
                   ))}
                 </div>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-200/80 flex justify-between items-center">
+            <div className="pt-4 border-t border-line/80 flex justify-between items-center">
               <button
                 type="button"
                 onClick={() => setCurrentStep("about")}
-                className="text-xs text-slate-500 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
+                className="text-xs text-muted hover:text-ink flex items-center gap-1 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> Back
               </button>
@@ -740,7 +740,7 @@ export default function OnboardingPage() {
                   setError(null);
                   setCurrentStep("preferences");
                 }}
-                className="flex items-center gap-2 rounded-lg bg-[#1d68ed] hover:bg-[#1555c8] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
+                className="btn btn-primary"
               >
                 Preferences &amp; Skills <ArrowRight className="w-4 h-4" />
               </button>
@@ -752,17 +752,17 @@ export default function OnboardingPage() {
         {currentStep === "preferences" && (
           <div className="space-y-4 text-xs">
             <div>
-              <h2 className="text-lg font-bold text-slate-900 tracking-tight mb-1">
+              <h2 className="text-lg font-bold text-ink tracking-tight mb-1">
                 Job Preferences &amp; Skills
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted">
                 Configure your search filters and verified skills baseline.
               </p>
             </div>
 
             <div className="space-y-3 pt-2">
               <div className="space-y-1">
-                <label className="text-slate-800 font-semibold">
+                <label className="text-ink font-semibold">
                   Work Arrangement Preference
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -773,35 +773,35 @@ export default function OnboardingPage() {
                       onClick={() => setWorkArrangement(arr.id)}
                       className={`rounded-lg border p-2 text-left transition-all cursor-pointer ${
                         workArrangement === arr.id
-                          ? "border-[#1d68ed] bg-[#f4f8ff] text-[#1d68ed] font-semibold shadow-xs"
-                          : "border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                          ? "border-brand bg-mint-soft text-brand-deep font-semibold "
+                          : "border-line bg-white text-ink-soft hover:text-ink hover:bg-canvas"
                       }`}
                     >
                       <div className="font-medium text-xs">{arr.label}</div>
-                      <div className="text-[10px] text-slate-400">{arr.desc}</div>
+                      <div className="text-2xs text-muted">{arr.desc}</div>
                     </button>
                   ))}
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="text-slate-800 font-semibold">
+                <label className="text-ink font-semibold">
                   Core Skills &amp; Technologies (Comma-separated)
                 </label>
                 <textarea
                   value={skillsInput}
                   onChange={(e) => setSkillsInput(e.target.value)}
                   placeholder="e.g. TypeScript, React, Next.js, Node.js, PostgreSQL, Docker, AWS"
-                  className="w-full h-20 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 text-xs focus:border-[#1d68ed] focus:bg-white focus:ring-2 focus:ring-[#1d68ed]/20 focus:outline-none resize-none leading-relaxed placeholder:text-slate-400"
+                  className="field h-20 resize-none leading-relaxed"
                 />
               </div>
 
-              <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-3.5 flex items-center justify-between">
+              <div className="rounded-xl border border-line/80 bg-canvas p-3.5 flex items-center justify-between">
                 <div>
-                  <div className="font-semibold text-slate-900">
+                  <div className="font-semibold text-ink">
                     Actively Job Searching
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-2xs text-muted">
                     Prioritize fresh postings and auto-computed match ranking in Job Radar.
                   </div>
                 </div>
@@ -809,16 +809,16 @@ export default function OnboardingPage() {
                   type="checkbox"
                   checked={activelyLooking}
                   onChange={(e) => setActivelyLooking(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-[#1d68ed] focus:ring-[#1d68ed]"
+                  className="h-4 w-4 rounded border-line-strong text-brand-deep focus:ring-brand"
                 />
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-200/80 flex justify-between items-center">
+            <div className="pt-4 border-t border-line/80 flex justify-between items-center">
               <button
                 type="button"
                 onClick={() => setCurrentStep("target")}
-                className="text-xs text-slate-500 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
+                className="text-xs text-muted hover:text-ink flex items-center gap-1 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> Back
               </button>
@@ -828,7 +828,7 @@ export default function OnboardingPage() {
                   setError(null);
                   setCurrentStep("workspace");
                 }}
-                className="flex items-center gap-2 rounded-lg bg-[#1d68ed] hover:bg-[#1555c8] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
+                className="btn btn-primary"
               >
                 Workspace Setup <ArrowRight className="w-4 h-4" />
               </button>
@@ -840,52 +840,52 @@ export default function OnboardingPage() {
         {currentStep === "workspace" && (
           <div className="space-y-4 text-xs">
             <div>
-              <h2 className="text-lg font-bold text-slate-900 tracking-tight mb-1">
+              <h2 className="text-lg font-bold text-ink tracking-tight mb-1">
                 Workspace Setup &amp; Launch
               </h2>
-              <p className="text-xs text-slate-500">
-                Confirm your isolated tenant workspace name. CareerOS separates all evidence by workspace.
+              <p className="text-xs text-muted">
+                Name your workspace. Only its members can see what is in it.
               </p>
             </div>
 
             <div className="space-y-3 pt-2">
               <div className="space-y-1">
-                <label className="text-slate-800 font-semibold">Workspace Name</label>
+                <label className="text-ink font-semibold">Workspace name</label>
                 <input
                   type="text"
                   value={workspaceName}
                   onChange={(e) => setWorkspaceName(e.target.value)}
                   placeholder="e.g. Alex Morgan Career Hub"
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 text-xs focus:border-[#1d68ed] focus:bg-white focus:ring-2 focus:ring-[#1d68ed]/20 focus:outline-none placeholder:text-slate-400"
+                  className="field"
                 />
               </div>
 
               {/* Summary card */}
-              <div className="rounded-xl border border-slate-200/80 bg-[#f4f8ff] p-4 space-y-2">
-                <div className="font-semibold text-slate-900">Summary of Configuration</div>
-                <div className="grid grid-cols-2 gap-2 text-slate-600">
+              <div className="rounded-xl border border-line/80 bg-mint-soft p-4 space-y-2">
+                <div className="font-semibold text-ink">Summary of Configuration</div>
+                <div className="grid grid-cols-2 gap-2 text-ink-soft">
                   <div>
-                    <span className="text-slate-900 font-medium">Candidate:</span> {name}
+                    <span className="text-ink font-medium">Candidate:</span> {name}
                   </div>
                   <div>
-                    <span className="text-slate-900 font-medium">Target Role:</span> {targetRole}
+                    <span className="text-ink font-medium">Target Role:</span> {targetRole}
                   </div>
                   <div>
-                    <span className="text-slate-900 font-medium">Industry:</span> {field}
+                    <span className="text-ink font-medium">Industry:</span> {field}
                   </div>
                   <div>
-                    <span className="text-slate-900 font-medium">Work Arrangement:</span>{" "}
+                    <span className="text-ink font-medium">Work Arrangement:</span>{" "}
                     {workArrangement}
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-200/80 flex justify-between items-center">
+            <div className="pt-4 border-t border-line/80 flex justify-between items-center">
               <button
                 type="button"
                 onClick={() => setCurrentStep("preferences")}
-                className="text-xs text-slate-500 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
+                className="text-xs text-muted hover:text-ink flex items-center gap-1 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> Back
               </button>
@@ -893,7 +893,7 @@ export default function OnboardingPage() {
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleComplete()}
-                className="flex items-center gap-2 rounded-lg bg-[#1d68ed] hover:bg-[#1555c8] disabled:opacity-50 px-6 py-2.5 text-xs font-bold text-white shadow-xs transition-all cursor-pointer"
+                className="btn btn-primary"
               >
                 {submitting ? (
                   <>

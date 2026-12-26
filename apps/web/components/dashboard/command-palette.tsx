@@ -50,8 +50,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       {
         id: "nav-dashboard",
         category: "Navigation",
-        title: "Command Center Dashboard",
-        subtitle: "Overview of your career progress and opportunities",
+        title: "Home",
+        subtitle: "Every part of your career at a glance",
         icon: LayoutDashboard,
         href: "/dashboard",
       },
@@ -59,7 +59,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         id: "nav-career",
         category: "Navigation",
         title: "Career Profile",
-        subtitle: "Manage verified career evidence, skills, and experience",
+        subtitle: "Experience, skills and projects",
         icon: User,
         href: "/career",
       },
@@ -67,7 +67,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         id: "nav-jobs",
         category: "Navigation",
         title: "Job Radar",
-        subtitle: "Explore deterministic matching job opportunities",
+        subtitle: "Jobs ranked by how well they fit",
         icon: Radar,
         href: "/jobs",
       },
@@ -75,39 +75,39 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         id: "nav-resumes",
         category: "Navigation",
         title: "Resume Studio",
-        subtitle: "View, tailor, and branch targeted resumes",
+        subtitle: "Resumes and their versions",
         icon: FileText,
         href: "/resumes",
       },
       {
         id: "nav-applications",
         category: "Navigation",
-        title: "Applications Pipeline",
-        subtitle: "Track your job submissions and interview stages",
+        title: "Applications",
+        subtitle: "Stages, notes and follow-up dates",
         icon: CheckSquare,
         href: "/applications",
       },
       {
         id: "nav-coach",
         category: "Navigation",
-        title: "AI Career Coach",
-        subtitle: "Receive grounded resume critiques and advice",
+        title: "AI Coach",
+        subtitle: "Suggestions for each part of your resume",
         icon: Bot,
         href: "/coach",
       },
       {
         id: "nav-insights",
         category: "Navigation",
-        title: "Market Insights",
-        subtitle: "Skill demand and career handbook guidance",
+        title: "Insights",
+        subtitle: "Skills in demand and the career handbook",
         icon: TrendingUp,
         href: "/insights",
       },
       {
         id: "nav-settings",
         category: "Navigation",
-        title: "Account & Settings",
-        subtitle: "Manage BYOK AI keys and account preferences",
+        title: "Settings",
+        subtitle: "Account and AI keys",
         icon: Settings,
         href: "/settings",
       },
@@ -116,48 +116,48 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       {
         id: "act-profile",
         category: "Actions",
-        title: "Update Career Profile",
-        subtitle: "Add skills, experience, or certifications",
+        title: "Update career profile",
+        subtitle: "Add skills, experience or certifications",
         icon: Sparkles,
         href: "/career",
       },
       {
         id: "act-jobs",
         category: "Actions",
-        title: "Discover Market Jobs",
-        subtitle: "Search and filter matching roles",
+        title: "Find jobs",
+        subtitle: "Search and filter your radar",
         icon: Briefcase,
         href: "/jobs",
       },
       {
         id: "act-resume",
         category: "Actions",
-        title: "Create Targeted Resume",
-        subtitle: "Build a new targeted resume version",
+        title: "New resume",
+        subtitle: "Set up a resume for one direction",
         icon: FilePlus2,
         href: "/resumes/new",
       },
       {
         id: "act-track",
         category: "Actions",
-        title: "Track New Application",
-        subtitle: "Add a submission to your pipeline CRM",
+        title: "Track an application",
+        subtitle: "See and update your applications",
         icon: CheckSquare,
         href: "/applications",
       },
       {
         id: "act-byok",
         category: "Actions",
-        title: "Configure BYOK Keys",
-        subtitle: "Connect OpenAI, Anthropic, or Gemini API keys",
+        title: "Add an AI key",
+        subtitle: "OpenAI, Anthropic, Google or Mistral",
         icon: KeyRound,
         href: "/settings",
       },
       {
         id: "act-logout",
         category: "Actions",
-        title: "Sign Out of CareerOS",
-        subtitle: "Terminate active session",
+        title: "Sign out",
+        subtitle: "End this session",
         icon: LogOut,
         onSelect: () => {
           void logout();
@@ -224,33 +224,33 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Command Palette"
+      aria-label="Go to a page or action"
       className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 sm:pt-28"
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-ink/40 transition-opacity"
         onClick={() => onOpenChange(false)}
         aria-hidden="true"
       />
 
       {/* Dialog Body */}
-      <div className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl transition-all">
+      <div className="relative w-full max-w-xl overflow-hidden card animate-fade-in rounded-3xl shadow-float">
         {/* Search Input */}
-        <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3.5">
-          <Search className="h-5 w-5 shrink-0 text-slate-400" />
+        <div className="flex items-center gap-3 border-b border-line px-4 py-3.5">
+          <Search className="h-5 w-5 shrink-0 text-muted" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Type a command, page name, or action..."
-            className="flex-1 bg-transparent text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-hidden"
+            placeholder="Go to a page or action"
+            className="flex-1 bg-transparent text-sm font-medium text-ink placeholder:text-muted focus:outline-hidden"
             autoFocus
           />
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
+            className="rounded-md p-1 text-muted hover:bg-sunken hover:text-ink-soft cursor-pointer"
             aria-label="Close"
           >
             <X className="h-4 w-4" />
@@ -260,8 +260,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         {/* Results List */}
         <div className="max-h-80 overflow-y-auto p-2">
           {filtered.length === 0 ? (
-            <div className="py-8 text-center text-xs text-slate-500">
-              No matching commands or pages found.
+            <div className="py-8 text-center text-xs text-muted">
+              Nothing matches that. Try a page name, like &quot;jobs&quot;.
             </div>
           ) : (
             filtered.map((item, index) => {
@@ -283,28 +283,25 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                   }}
                   className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
                     isSelected
-                      ? "bg-blue-50/80 text-blue-900"
-                      : "text-slate-700 hover:bg-slate-50"
+                      ? "bg-mint-soft/80 text-brand-deep"
+                      : "text-ink-soft hover:bg-canvas"
                   }`}
                 >
                   <div
                     className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
                       isSelected
-                        ? "bg-[#1d68ed] text-white shadow-2xs"
-                        : "bg-slate-100 text-slate-500"
+                        ? "bg-brand text-white "
+                        : "bg-sunken text-muted"
                     }`}
                   >
                     <Icon className="h-4 w-4" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold">{item.title}</span>
-                      <span className="rounded-md px-1.5 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-500">
-                        {item.category}
-                      </span>
+                      <span className="text-sm font-semibold">{item.title}</span>
                     </div>
                     {item.subtitle && (
-                      <p className="truncate text-[11px] text-slate-500 mt-0.5">
+                      <p className="mt-0.5 truncate text-xs text-muted">
                         {item.subtitle}
                       </p>
                     )}
@@ -316,19 +313,19 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         </div>
 
         {/* Footer Hints */}
-        <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-4 py-2 text-[11px] text-slate-500">
+        <div className="flex items-center justify-between border-t border-line bg-canvas/70 px-4 py-2 text-2xs text-muted">
           <div className="flex items-center gap-2">
             <span>Use</span>
-            <kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-600 shadow-2xs">
+            <kbd className="rounded border border-line bg-white px-1.5 py-0.5 font-mono text-2xs text-ink-soft">
               ↑
             </kbd>
-            <kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-600 shadow-2xs">
+            <kbd className="rounded border border-line bg-white px-1.5 py-0.5 font-mono text-2xs text-ink-soft">
               ↓
             </kbd>
             <span>to navigate</span>
           </div>
           <div className="flex items-center gap-2">
-            <kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-600 shadow-2xs">
+            <kbd className="rounded border border-line bg-white px-1.5 py-0.5 font-mono text-2xs text-ink-soft">
               ↵
             </kbd>
             <span>to select</span>

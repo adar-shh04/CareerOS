@@ -33,6 +33,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
 import { auth } from './auth/better-auth.instance';
 import { CareerOsThrottlerStorage } from './common/throttler/careeros-throttler.storage';
+import { blockDemoAccounts, isDemo } from './demo/demo-mode';
 
 export async function createApp(): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -52,6 +53,8 @@ export async function createApp(): Promise<NestExpressApplication> {
     ],
     credentials: true,
   });
+
+  if (isDemo()) app.use('/api/auth', blockDemoAccounts);
 
   // Rate limit sensitive Better Auth operations (sign-in, sign-up, password reset)
   const isTest =

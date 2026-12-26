@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 
 import { AiCapabilityService } from '../byok/ai-capability.service';
 import { PrismaService } from '../database/prisma.service';
+import { EMAIL_JOB_SOURCE } from '../jobs/job-source';
 import { canonicalSkillKey } from '../jobs/skill-identity';
 import type {
   CareerHandbookResponse,
@@ -30,7 +31,15 @@ export class InsightsService {
     workspaceId: string,
   ): Promise<MarketIntelligenceResponse> {
     // 1. Check job data count
-    const jobDataCount = await this.prisma.client.job.count();
+    const jobDataCount = await this.prisma.client.job.count({
+      where: {
+        OR: [
+          { ownerOrganizationId: null },
+          { ownerOrganizationId: workspaceId },
+        ],
+        source: { not: EMAIL_JOB_SOURCE },
+      },
+    });
     if (jobDataCount === 0) {
       return {
         available: false,
@@ -44,6 +53,13 @@ export class InsightsService {
     // 2. Deterministic aggregates computed only from real ingested listings.
     //    These are returned whether or not AI synthesis is available.
     const sampleJobs = await this.prisma.client.job.findMany({
+      where: {
+        OR: [
+          { ownerOrganizationId: null },
+          { ownerOrganizationId: workspaceId },
+        ],
+        source: { not: EMAIL_JOB_SOURCE },
+      },
       take: 20,
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       select: {

@@ -17,10 +17,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useState } from "react";
 
+import { ApplicationEmails } from "@/components/gmail/application-emails";
 import type {
   ApplicationStatusHistory,
   TrackedApplication,
 } from "@/lib/api";
+import { storedDayKey } from "@/lib/application-reminders";
+
+import { EmailBadges } from "./email-badges";
+import { ReminderBadges } from "./reminder-badges";
 
 type ApplicationStatus =
   | "saved"
@@ -42,58 +47,58 @@ const STAGES: {
   {
     key: "saved",
     label: "Saved",
-    color: "#7e22ce",
-    bg: "#faf5ff",
-    border: "#e9d5ff",
-    activeClass: "border-purple-300 bg-purple-50 text-purple-700",
+    color: "var(--color-ink-soft)",
+    bg: "var(--color-sunken)",
+    border: "var(--color-line)",
+    activeClass: "border-mint-line bg-mint-soft text-brand-deep",
   },
   {
     key: "applied",
     label: "Applied",
-    color: "#1d68ed",
-    bg: "#f0f7ff",
-    border: "#bfdbfe",
-    activeClass: "border-blue-300 bg-blue-50 text-[#1d68ed]",
+    color: "var(--color-brand-deep)",
+    bg: "var(--color-mint-soft)",
+    border: "var(--color-mint-line)",
+    activeClass: "border-mint-line bg-mint-soft text-brand-deep",
   },
   {
     key: "screening",
     label: "Screening",
-    color: "#b45309",
-    bg: "#fffbeb",
-    border: "#fde68a",
-    activeClass: "border-amber-300 bg-amber-50 text-amber-700",
+    color: "var(--color-coral-deep)",
+    bg: "var(--color-coral-wash)",
+    border: "var(--color-coral-line)",
+    activeClass: "border-coral-line bg-coral-wash text-coral-deep",
   },
   {
     key: "interview",
     label: "Interview",
-    color: "#4338ca",
-    bg: "#eef2ff",
-    border: "#c7d2fe",
-    activeClass: "border-indigo-300 bg-indigo-50 text-indigo-700",
+    color: "var(--color-brand-deep)",
+    bg: "var(--color-mint)",
+    border: "var(--color-mint-line)",
+    activeClass: "border-mint-line bg-mint-soft text-brand-deep",
   },
   {
     key: "offer",
     label: "Offer",
-    color: "#047857",
-    bg: "#ecfdf5",
-    border: "#a7f3d0",
-    activeClass: "border-emerald-300 bg-emerald-50 text-emerald-700",
+    color: "var(--color-good)",
+    bg: "var(--color-good-wash)",
+    border: "var(--color-good-line)",
+    activeClass: "border-good-line bg-good-wash text-good",
   },
   {
     key: "rejected",
     label: "Rejected",
-    color: "#b91c1c",
-    bg: "#fef2f2",
-    border: "#fecaca",
-    activeClass: "border-rose-300 bg-rose-50 text-rose-700",
+    color: "var(--color-danger)",
+    bg: "var(--color-danger-wash)",
+    border: "var(--color-danger-line)",
+    activeClass: "border-danger-line bg-danger-wash text-danger",
   },
   {
     key: "withdrawn",
     label: "Withdrawn",
-    color: "#475569",
-    bg: "#f8fafc",
-    border: "#e2e8f0",
-    activeClass: "border-slate-300 bg-slate-100 text-slate-700",
+    color: "var(--color-ink-soft)",
+    bg: "var(--color-canvas)",
+    border: "var(--color-line)",
+    activeClass: "border-line-strong bg-sunken text-ink-soft",
   },
 ];
 
@@ -111,6 +116,8 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
 
   const [notes, setNotes] = useState("");
   const [appliedAt, setAppliedAt] = useState("");
+  const [followUpAt, setFollowUpAt] = useState("");
+  const [deadlineAt, setDeadlineAt] = useState("");
   const [savingNotes, setSavingNotes] = useState(false);
   const [notesSaved, setNotesSaved] = useState(false);
 
@@ -132,6 +139,8 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
           ? new Date(data.appliedAt).toISOString().split("T")[0] ?? ""
           : "",
       );
+      setFollowUpAt(storedDayKey(data.followUpAt));
+      setDeadlineAt(storedDayKey(data.deadlineAt));
 
       // Load status history
       setHistoryLoading(true);
@@ -193,9 +202,21 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
         body: JSON.stringify({
           notes: notes.trim(),
           appliedAt: appliedAt ? new Date(appliedAt).toISOString() : null,
+          followUpAt: followUpAt || null,
+          deadlineAt: deadlineAt || null,
         }),
       });
       if (res.ok) {
+        const saved = (await res.json()) as TrackedApplication;
+        setApp((prev) =>
+          prev
+            ? {
+                ...prev,
+                followUpAt: saved.followUpAt,
+                deadlineAt: saved.deadlineAt,
+              }
+            : prev,
+        );
         setNotesSaved(true);
         setTimeout(() => setNotesSaved(false), 3000);
       }
@@ -207,21 +228,21 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
   };
 
   const handleDelete = async () => {
-    if (!window.confirm("Are you sure you want to remove this application from your pipeline?")) {
+    if (!window.confirm("Remove this application? Its notes and history will be deleted.")) {
       return;
     }
     try {
       await fetch(`/api/applications/${applicationId}`, { method: "DELETE" });
       router.push("/applications");
     } catch {
-      alert("Failed to delete application.");
+      alert("The application could not be removed. Try again.");
     }
   };
 
   if (loading) {
     return (
-      <div className="py-24 text-center text-slate-400 flex items-center justify-center gap-2">
-        <Loader2 className="w-5 h-5 animate-spin text-[#1d68ed]" />
+      <div className="py-24 text-center text-muted flex items-center justify-center gap-2">
+        <Loader2 className="w-5 h-5 animate-spin text-brand-deep" />
         <span className="text-xs font-medium">Loading application workspace…</span>
       </div>
     );
@@ -230,13 +251,13 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
   if (error || !app) {
     return (
       <div className="max-w-xl mx-auto my-8 p-6">
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-center gap-3 mb-4 text-xs">
-          <XCircle className="w-5 h-5 shrink-0 text-rose-500" />
+        <div className="p-4 rounded-xl bg-danger-wash border border-danger-line text-danger flex items-center gap-3 mb-4 text-xs">
+          <XCircle className="w-5 h-5 shrink-0 text-danger" />
           <span className="font-medium">{error ?? "Application not found"}</span>
         </div>
         <Link
           href="/applications"
-          className="inline-flex items-center gap-1.5 text-xs text-[#1d68ed] hover:text-[#1555c8] font-medium transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs text-brand-deep hover:text-ink font-medium transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Applications
@@ -255,31 +276,31 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
         <div className="flex items-center gap-3">
           <Link
             href="/applications"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 text-xs font-medium shadow-2xs transition-colors"
+            className="btn btn-secondary btn-sm"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Pipeline
           </Link>
-          <span className="text-slate-300 text-sm">/</span>
-          <span className="text-slate-900 text-sm font-semibold">
+          <span className="text-line-strong text-sm">/</span>
+          <span className="text-ink text-sm font-semibold">
             {app.job?.title ?? "Application Workspace"}
           </span>
         </div>
 
         <div className="flex items-center gap-2">
-          {app.jobId && (
+          {app.jobId && app.job?.source !== "gmail" && (
             <Link
               href={`/jobs/${app.jobId}`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 text-[#1d68ed] hover:bg-blue-100/70 border border-blue-200/80 text-xs font-semibold transition-colors"
+              className="btn btn-secondary btn-sm"
             >
               <Briefcase className="w-3.5 h-3.5" />
-              View Job Match
+              View job
             </Link>
           )}
           <button
             type="button"
             onClick={() => void handleDelete()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 text-xs font-semibold cursor-pointer transition-colors"
+            className="btn btn-danger btn-sm"
           >
             <Trash2 className="w-3.5 h-3.5" />
             Delete
@@ -288,10 +309,10 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
       </div>
 
       {/* Main header banner */}
-      <div className="p-6 rounded-xl bg-white border border-slate-200/80 shadow-xs flex justify-between items-start flex-wrap gap-5">
+      <div className="p-6 card flex justify-between items-start flex-wrap gap-5">
         <div className="flex-1 min-w-[260px]">
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-3xl font-medium tracking-tight text-ink">
               {app.job?.title ?? "Tracked Opportunity"}
             </h1>
             {app.job?.sourceUrl && (
@@ -300,29 +321,33 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
                 target="_blank"
                 rel="noopener noreferrer"
                 title="View original posting"
-                className="text-[#1d68ed] hover:text-[#1555c8] transition-colors"
+                className="text-brand-deep hover:text-ink transition-colors"
               >
                 <ExternalLink className="w-4 h-4" />
               </a>
             )}
           </div>
-          <p className="text-slate-500 text-xs mt-1">
+          <p className="mt-1 text-sm text-ink-soft">
             {app.job?.company ?? "Unknown Company"}
-            {app.job?.location ? ` • ${app.job.location}` : ""}
+            {app.job?.location ? `, ${app.job.location}` : ""}
             {app.job?.isRemote ? " (Remote)" : ""}
           </p>
           {app.job?.salaryRange && (
-            <p className="text-emerald-700 text-xs font-semibold mt-1">
+            <p className="mt-1 text-sm font-semibold text-ink">
               {app.job.salaryRange}
             </p>
           )}
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            <ReminderBadges app={app} />
+            <EmailBadges app={app} />
+          </div>
 
           {app.job?.requiredSkills && app.job.requiredSkills.length > 0 && (
             <div className="flex flex-wrap gap-1.5 mt-3">
               {app.job.requiredSkills.slice(0, 8).map((skill) => (
                 <span
                   key={skill}
-                  className="text-xs px-2.5 py-0.5 rounded-md bg-slate-50 border border-slate-200/70 text-slate-700 font-medium"
+                  className="text-xs px-2.5 py-0.5 rounded-md bg-canvas border border-line/70 text-ink-soft font-medium"
                 >
                   {skill}
                 </span>
@@ -333,18 +358,18 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
 
         {/* Current status indicator */}
         <div
-          className="p-3.5 px-5 rounded-xl text-right border shadow-2xs"
+          className="p-3.5 px-5 rounded-xl text-right border"
           style={{
-            backgroundColor: currentStageConfig?.bg ?? "#f8fafc",
-            borderColor: currentStageConfig?.border ?? "#e2e8f0",
+            backgroundColor: currentStageConfig?.bg ?? "var(--color-canvas)",
+            borderColor: currentStageConfig?.border ?? "var(--color-line)",
           }}
         >
-          <div className="text-[10px] text-slate-500 uppercase font-semibold tracking-wider">
-            Current Status
+          <div className="text-2xs text-muted font-semibold">
+            Current stage
           </div>
           <div
-            className="text-lg font-extrabold mt-0.5"
-            style={{ color: currentStageConfig?.color ?? "#0f172a" }}
+            className="text-lg font-bold mt-0.5"
+            style={{ color: currentStageConfig?.color ?? "var(--color-ink)" }}
           >
             {currentStageConfig?.label ?? app.status}
           </div>
@@ -352,9 +377,9 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
       </div>
 
       {/* Stage Transition Stepper */}
-      <div className="p-5 rounded-xl bg-white border border-slate-200/80 shadow-xs">
-        <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-3">
-          Pipeline Stage
+      <div className="p-5 card">
+        <div className="text-2xs font-bold text-muted mb-3">
+          Stage
         </div>
         <div className="flex gap-2 flex-wrap">
           {STAGES.map((s) => {
@@ -366,8 +391,8 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
                 onClick={() => void handleStatusChange(s.key)}
                 className={`flex-1 min-w-[90px] py-2 px-3 rounded-lg border text-center text-xs transition-all cursor-pointer ${
                   isCurrent
-                    ? `${s.activeClass} font-bold shadow-xs`
-                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium"
+                    ? `${s.activeClass} font-bold `
+                    : "border-line bg-white text-ink-soft hover:bg-canvas hover:text-ink font-medium"
                 }`}
               >
                 {s.label}
@@ -377,18 +402,26 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
         </div>
       </div>
 
+      <ApplicationEmails
+        applicationId={app.id}
+        onUndone={(removed) => {
+          if (removed) router.push("/applications");
+          else void loadData();
+        }}
+      />
+
       {/* Details Grid: Left: Notes & Linked Artifacts, Right: Status History */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Left Column: Notes & Metadata */}
         <div className="flex flex-col gap-5">
           {/* Notes & Date Card */}
-          <div className="p-5 rounded-xl bg-white border border-slate-200/80 shadow-xs flex flex-col gap-4">
+          <div className="p-5 card flex flex-col gap-4">
             <div className="flex justify-between items-center">
-              <h3 className="text-sm font-semibold text-slate-900">
-                Application Notes & Schedule
+              <h3 className="text-sm font-semibold text-ink">
+                Notes and dates
               </h3>
               {notesSaved && (
-                <span className="inline-flex items-center gap-1 text-emerald-600 text-xs font-medium">
+                <span className="inline-flex items-center gap-1 text-good text-xs font-medium">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   Saved
                 </span>
@@ -398,25 +431,58 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
             <div>
               <label
                 htmlFor="applied-date-input"
-                className="block text-xs text-slate-700 mb-1.5 font-medium"
+                className="block text-xs text-ink-soft mb-1.5 font-medium"
               >
-                Applied Date
+                Applied on
               </label>
               <input
                 id="applied-date-input"
                 type="date"
                 value={appliedAt}
                 onChange={(e) => setAppliedAt(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-900 text-xs focus:border-[#1d68ed] focus:bg-white focus:ring-2 focus:ring-[#1d68ed]/20 focus:outline-none"
+                className="field"
               />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  htmlFor="follow-up-date-input"
+                  className="block text-xs text-ink-soft mb-1.5 font-medium"
+                >
+                  Follow up on
+                </label>
+                <input
+                  id="follow-up-date-input"
+                  type="date"
+                  value={followUpAt}
+                  onChange={(e) => setFollowUpAt(e.target.value)}
+                  className="field"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="deadline-date-input"
+                  className="block text-xs text-ink-soft mb-1.5 font-medium"
+                >
+                  Deadline
+                </label>
+                <input
+                  id="deadline-date-input"
+                  type="date"
+                  value={deadlineAt}
+                  onChange={(e) => setDeadlineAt(e.target.value)}
+                  className="field"
+                />
+              </div>
             </div>
 
             <div>
               <label
                 htmlFor="application-notes-input"
-                className="block text-xs text-slate-700 mb-1.5 font-medium"
+                className="block text-xs text-ink-soft mb-1.5 font-medium"
               >
-                Notes, Contacts & Interview Prep
+                Notes
               </label>
               <textarea
                 id="application-notes-input"
@@ -424,7 +490,7 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Log recruiter notes, follow-up dates, salary expectations, interview feedback, or questions to ask..."
-                className="w-full p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-900 text-xs resize-y leading-relaxed focus:border-[#1d68ed] focus:bg-white focus:ring-2 focus:ring-[#1d68ed]/20 focus:outline-none placeholder:text-slate-400"
+                className="field resize-y leading-relaxed"
               />
             </div>
 
@@ -432,32 +498,32 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
               type="button"
               onClick={() => void handleSaveNotes()}
               disabled={savingNotes}
-              className="self-end inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1d68ed] hover:bg-[#1555c8] text-white text-xs font-semibold shadow-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="btn btn-primary self-end"
             >
               {savingNotes ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 <Save className="w-3.5 h-3.5" />
               )}
-              {savingNotes ? "Saving…" : "Save Details"}
+              {savingNotes ? "Saving…" : "Save"}
             </button>
           </div>
 
           {/* Linked Resume Profile Card */}
-          <div className="p-5 rounded-xl bg-white border border-slate-200/80 shadow-xs">
-            <h3 className="text-sm font-semibold text-slate-900 mb-2.5">
-              Linked Resume Asset
+          <div className="p-5 card">
+            <h3 className="text-sm font-semibold text-ink mb-2.5">
+              Resume used
             </h3>
             {app.resumeProfileId ? (
-              <div className="p-3.5 px-4 rounded-lg bg-[#f4f8ff] border border-blue-100 flex items-center justify-between">
+              <div className="p-3.5 px-4 rounded-lg bg-mint-soft border border-mint-line flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <FileText className="w-4 h-4 text-[#1d68ed]" />
+                  <FileText className="w-4 h-4 text-brand-deep" />
                   <div>
-                    <div className="text-xs font-semibold text-slate-900">
+                    <div className="text-xs font-semibold text-ink">
                       Resume Profile Linked
                     </div>
                     {app.resumeVersionId && (
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-2xs text-muted">
                         Version: {app.resumeVersionId.slice(0, 8)}…
                       </div>
                     )}
@@ -469,15 +535,15 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
                       ? `/resumes/${app.resumeProfileId}/versions/${app.resumeVersionId}`
                       : `/resumes/${app.resumeProfileId}`
                   }
-                  className="text-xs font-semibold text-[#1d68ed] hover:text-[#1555c8] transition-colors"
+                  className="text-xs font-semibold text-brand-deep hover:text-ink transition-colors"
                 >
                   Open Studio →
                 </Link>
               </div>
             ) : (
-              <div className="text-xs text-slate-500">
-                No custom resume version was linked to this application. You can tailor one in{" "}
-                <Link href="/resumes" className="text-[#1d68ed] hover:underline font-medium">
+              <div className="text-xs text-muted">
+                No resume is linked yet. Create one in{" "}
+                <Link href="/resumes" className="text-brand-deep hover:underline font-medium">
                   Resume Studio
                 </Link>
                 .
@@ -486,22 +552,22 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
           </div>
         </div>
 
-        {/* Right Column: Status History Timeline */}
-        <div className="p-5 rounded-xl bg-white border border-slate-200/80 shadow-xs flex flex-col gap-4">
+        {/* Right Column: History */}
+        <div className="p-5 card flex flex-col gap-4">
           <div className="flex items-center gap-2">
-            <History className="w-4 h-4 text-[#1d68ed]" />
-            <h3 className="text-sm font-semibold text-slate-900">
-              Status History Timeline
+            <History className="w-4 h-4 text-brand-deep" />
+            <h3 className="text-sm font-semibold text-ink">
+              History
             </h3>
           </div>
 
           {historyLoading ? (
-            <div className="p-8 text-center text-slate-400 text-xs">
-              <Loader2 className="w-3.5 h-3.5 inline-block animate-spin mr-2 text-[#1d68ed]" />
+            <div className="p-8 text-center text-muted text-xs">
+              <Loader2 className="w-3.5 h-3.5 inline-block animate-spin mr-2 text-brand-deep" />
               Loading audit timeline…
             </div>
           ) : history.length === 0 ? (
-            <div className="p-6 text-center text-slate-400 text-xs">
+            <div className="p-6 text-center text-muted text-xs">
               No status changes recorded yet.
             </div>
           ) : (
@@ -519,27 +585,30 @@ export function ApplicationDetailView({ applicationId }: ApplicationDetailViewPr
                 return (
                   <div
                     key={entry.id || idx}
-                    className="flex items-start gap-3 p-3 rounded-lg bg-slate-50/80 border border-slate-200/70"
+                    className="flex items-start gap-3 p-3 rounded-lg bg-canvas/80 border border-line/70"
                   >
                     <div
                       className="mt-1 w-2 h-2 rounded-full shrink-0"
-                      style={{ backgroundColor: stageCfg?.color ?? "#1d68ed" }}
+                      style={{ backgroundColor: stageCfg?.color ?? "var(--color-brand-deep)" }}
                     />
                     <div className="flex-1">
                       <div className="flex justify-between items-center mb-1">
                         <span
-                          className="text-xs font-bold uppercase tracking-wider"
-                          style={{ color: stageCfg?.color ?? "#0f172a" }}
+                          className="text-xs font-bold"
+                          style={{ color: stageCfg?.color ?? "var(--color-ink)" }}
                         >
                           {stageCfg?.label ?? entry.status}
+                          {entry.source === "email" && (
+                            <span className="font-normal text-muted"> from an email</span>
+                          )}
                         </span>
-                        <span className="text-[11px] text-slate-400 flex items-center gap-1">
+                        <span className="text-2xs text-muted flex items-center gap-1">
                           <Clock className="w-3 h-3" />
                           {dateStr}
                         </span>
                       </div>
                       {entry.notes && (
-                        <p className="text-xs text-slate-600 m-0">
+                        <p className="text-xs text-ink-soft m-0">
                           {entry.notes}
                         </p>
                       )}

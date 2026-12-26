@@ -12,6 +12,7 @@ import type {
   CareerHandbookResponse,
   CreateApplicationInput,
   CreateResumeVersionInput,
+  CreateResumeVersionRevisionInput,
   JobAnalysisResult,
   JobMatchingWeights,
   JobOpportunity,
@@ -22,11 +23,13 @@ import type {
   OnboardingProfileInput,
   ResumeProfile,
   ResumeProfileInput,
+  ResumeSelectionReview,
   ResumeVersion,
   SectionCoachingRequest,
   SectionCoachingResponse,
   UpdateApplicationInput,
   WorkspaceJobStatus,
+  WorkspaceOverview,
 } from "@repo/types";
 
 import { getApiBaseUrl } from "./config";
@@ -337,6 +340,47 @@ export async function fetchResumeVersion(
   return parseResponse<ResumeVersion>(response);
 }
 
+export async function fetchResumeVersionSelectionReview(
+  sessionCookie: string,
+  workspaceId: string,
+  profileId: string,
+  versionId: string,
+): Promise<ResumeSelectionReview> {
+  const response = await fetch(
+    `${getWorkspacePath(workspaceId)}/resume-profiles/${profileId}/versions/${versionId}/selection-review`,
+    {
+      headers: {
+        Cookie: sessionCookie,
+      },
+      cache: "no-store",
+    },
+  );
+
+  return parseResponse<ResumeSelectionReview>(response);
+}
+
+export async function createResumeVersionRevision(
+  sessionCookie: string,
+  workspaceId: string,
+  profileId: string,
+  versionId: string,
+  input: CreateResumeVersionRevisionInput,
+): Promise<ResumeVersion> {
+  const response = await fetch(
+    `${getWorkspacePath(workspaceId)}/resume-profiles/${profileId}/versions/${versionId}/revisions`,
+    {
+      method: "POST",
+      headers: {
+        Cookie: sessionCookie,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+  );
+
+  return parseResponse<ResumeVersion>(response);
+}
+
 export async function importLatexResume(
   sessionCookie: string,
   workspaceId: string,
@@ -412,6 +456,70 @@ export async function getJob(
   );
 
   return parseResponse<JobOpportunity>(response);
+}
+
+export interface CreateManualJobInput {
+  title: string;
+  company: string;
+  description: string;
+  location?: string;
+  isRemote?: boolean;
+  salaryRange?: string;
+  sourceUrl?: string;
+}
+
+/** Add a job the user pasted in (private to the workspace). */
+export async function createManualJob(
+  sessionCookie: string,
+  workspaceId: string,
+  input: CreateManualJobInput,
+): Promise<CreateManualJobResult> {
+  const response = await fetch(`${getWorkspacePath(workspaceId)}/jobs`, {
+    method: "POST",
+    headers: {
+      Cookie: sessionCookie,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(input),
+  });
+  return parseResponse<CreateManualJobResult>(response);
+}
+
+/** duplicate = the workspace already had this posting; nothing was created. */
+export interface CreateManualJobResult {
+  job: JobOpportunity;
+  duplicate: boolean;
+}
+
+/** Draft fields read from a public posting; nothing is saved. */
+export interface ImportedJobDraft {
+  title: string;
+  company: string;
+  location?: string;
+  isRemote: boolean;
+  salaryRange?: string;
+  description: string;
+  sourceUrl: string;
+}
+
+/** Read a public job URL into draft form fields (the user reviews and submits). */
+export async function importJobFromUrl(
+  sessionCookie: string,
+  workspaceId: string,
+  url: string,
+): Promise<ImportedJobDraft> {
+  const response = await fetch(
+    `${getWorkspacePath(workspaceId)}/jobs/import-url`,
+    {
+      method: "POST",
+      headers: {
+        Cookie: sessionCookie,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ url }),
+    },
+  );
+  return parseResponse<ImportedJobDraft>(response);
 }
 
 export async function ingestJobs(
@@ -733,7 +841,9 @@ export async function updateApplicationState(
   input: {
     status?: string;
     notes?: string;
-    appliedAt?: string;
+    appliedAt?: string | null;
+    followUpAt?: string | null;
+    deadlineAt?: string | null;
     resumeProfileId?: string | null;
   },
 ): Promise<TrackedApplication> {
@@ -750,6 +860,61 @@ export async function updateApplicationState(
   );
 
   return parseResponse<TrackedApplication>(response);
+}
+
+/** Drop an application into a board column, before another card or at the end. */
+export async function moveApplication(
+  sessionCookie: string,
+  workspaceId: string,
+  applicationId: string,
+  input: { status?: string; beforeId?: string | null },
+): Promise<TrackedApplication> {
+  const response = await fetch(
+    `${getWorkspacePath(workspaceId)}/applications/${applicationId}/move`,
+    {
+      method: "POST",
+      headers: {
+        Cookie: sessionCookie,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+  );
+
+  return parseResponse<TrackedApplication>(response);
+}
+
+/** What each console area holds and what last happened there. */
+export async function fetchWorkspaceOverview(
+  sessionCookie: string,
+  workspaceId: string,
+): Promise<WorkspaceOverview> {
+  const response = await fetch(`${getWorkspacePath(workspaceId)}/overview`, {
+    headers: { Cookie: sessionCookie },
+    cache: "no-store",
+  });
+
+  return parseResponse<WorkspaceOverview>(response);
+}
+
+/** Gmail tracking and job emails. `path` is below the workspace. */
+export async function workspaceRequest<T>(
+  sessionCookie: string,
+  workspaceId: string,
+  path: string,
+  init: { method?: string; body?: unknown } = {},
+): Promise<T> {
+  const response = await fetch(`${getWorkspacePath(workspaceId)}${path}`, {
+    method: init.method ?? "GET",
+    headers: {
+      Cookie: sessionCookie,
+      ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    cache: "no-store",
+  });
+
+  return parseResponse<T>(response);
 }
 
 export async function deleteApplication(

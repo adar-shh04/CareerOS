@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { ApiError } from "./api";
+import { ApiError, workspaceRequest } from "./api";
 import { getServerSession, type ServerSession } from "./server-session";
 
 export interface BffErrorPayload {
@@ -69,6 +69,27 @@ export function handleBffError(
     },
     { status: 500 },
   );
+}
+
+/** A route handler that passes one request on to the workspace's API. */
+export async function forward(
+  path: string,
+  init: { method?: string; body?: unknown } = {},
+  failure = "Something went wrong. Please try again.",
+): Promise<NextResponse> {
+  const { session, unauthorizedResponse } = await getBffSession();
+  if (unauthorizedResponse) return unauthorizedResponse;
+  try {
+    const result = await workspaceRequest<unknown>(
+      session.token,
+      session.workspace.id,
+      path,
+      init,
+    );
+    return NextResponse.json(result ?? {});
+  } catch (error) {
+    return handleBffError(error, failure);
+  }
 }
 
 /**

@@ -1,7 +1,7 @@
 # CareerOS Product Memory
 
 **Version:** 1.2  
-**Last updated:** 2026-09-08  
+**Last updated:** 2026-12-25  
 **Status:** Living document
 
 ## Identity and mission
@@ -47,14 +47,21 @@
 - **Workspace Job State:** Users can save, dismiss, restore, and annotate jobs per workspace without mutating canonical job data.
 - **Client ID normalization:** Temporary client IDs (e.g. `exp-1`, `skill-123`) submitted by frontend are sanitized to `randomUUID()` before database persistence — no validation errors thrown on client-generated IDs.
 - **Application CRM:** Every application is a durable object with job, status, status history, notes, appliedAt, resumeProfileId, and optional resumeVersionId.
+- **Applications track themselves (decided 2026-12-25):** updating 100 applications by hand is not realistic, so job emails are the main source of stage changes. Manual editing stays, and a manual change always wins over an older email.
+- **Email as proof:** a confirmation email counts as proof that the user applied (amends ADR-004). CareerOS still never applies for anyone.
+- **Email rules:** plain rules read the emails; AI is off by default and may only name a company or role that the email contains. Unclear emails are asked about, never guessed. Only the sender, subject, date and the lines shown on the card are stored.
+- **Self-hosted, plus a demo:** the product is a web app people run themselves with their own Google credentials. The public site is only a demo with made-up data that deletes itself; it takes no sign-ups. A desktop app was considered and set aside.
 - **Cover letters:** Planned. Not yet implemented.
 - **Outreach Intelligence:** Planned. Recommend ethical individual actions; never bulk campaigns.
 - **Relationship Intelligence:** Planned. User-owned relationship graph.
 
 ## Design commitments
 
-- The product should be professional, minimal, and fast, with the utility and restraint of Linear, Notion, or GitHub.
-- Avoid decorative motion and dashboard clutter.
+- **One visual identity (decided 2026-12-25):** the landing page is the source of truth. The console, sign-in and onboarding use its colours, type, shapes and buttons. See `docs/design/DESIGN_SYSTEM.md`; earlier design documents are superseded.
+- The product should be professional and fast. Content leads; brand illustration stays on the landing page.
+- **Home is a hub (decided 2026-12-25):** CareerOS is a career platform, not an application tracker. After sign-in, Home shows one card per area with its current state and last activity. Each card opens its area.
+- **Board order belongs to the user:** application cards can be dragged between and within columns, and that order is stored.
+- Motion answers a user action and respects reduced-motion settings. Avoid decorative motion and dashboard clutter.
 - Explanations are a first-class UI element, not a hidden model artifact.
 - AI features must surface their evidence sources and confidence level.
 

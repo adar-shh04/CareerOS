@@ -13,6 +13,7 @@ import {
   Prisma,
   type WorkspaceJobState as PrismaWorkspaceJobState,
 } from '../generated/prisma/client';
+import { EMAIL_JOB_SOURCE } from './job-source';
 import type {
   CreateJobInput,
   GenericMatchSourceRow,
@@ -27,6 +28,13 @@ import {
   parseNormalizedMetadata,
 } from './normalized-metadata';
 
+/** Shared catalog jobs plus the workspace's own private jobs. */
+function visibleToWorkspace(workspaceId: string): Prisma.JobWhereInput {
+  return {
+    OR: [{ ownerOrganizationId: null }, { ownerOrganizationId: workspaceId }],
+  };
+}
+
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -37,14 +45,11 @@ export class PrismaJobsRepository {
 
   // ── Canonical Jobs ─────────────────────────────────────────────────────
 
-  /**
-   * Upsert a canonical job by (source, externalId) or by fingerprint.
-   * If externalId is absent but fingerprint is present, deduplicates by fingerprint.
-   * Race-safe against concurrent ingestion runs.
-   */
-  async upsertCanonicalJob(input: CreateJobInput): Promise<CanonicalJob> {
-    const data = {
+  /** Column values for a job row built from a CreateJobInput. */
+  private toJobData(input: CreateJobInput) {
+    return {
       source: input.source ?? 'manual',
+      ownerOrganizationId: input.ownerOrganizationId ?? null,
       sourceUrl: input.sourceUrl ?? null,
       company: input.company,
       title: input.title,
@@ -72,6 +77,51 @@ export class PrismaJobsRepository {
           }
         : {}),
     };
+  }
+
+  /**
+   * Insert a workspace-private job unless one with the same fingerprint
+   * already exists. Never updates: when a concurrent request wins the unique
+   * fingerprint race, the winner's row is returned with created = false, so a
+   * duplicate submission is reported as a duplicate and leaves the original
+   * untouched.
+   */
+  async createPrivateJobIfAbsent(
+    input: CreateJobInput & {
+      ownerOrganizationId: string;
+      fingerprint: string;
+    },
+  ): Promise<{ job: CanonicalJob; created: boolean }> {
+    try {
+      const row = await this.prisma.client.job.create({
+        data: this.toJobData(input),
+      });
+      return { job: this.mapJob(row), created: true };
+    } catch (error: unknown) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        const existing = await this.prisma.client.job.findUnique({
+          where: { fingerprint: input.fingerprint },
+        });
+        if (existing) return { job: this.mapJob(existing), created: false };
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Upsert a canonical job by (source, externalId) or by fingerprint.
+   * If externalId is absent but fingerprint is present, deduplicates by fingerprint.
+   * Race-safe against concurrent ingestion runs.
+   */
+  async upsertCanonicalJob(input: CreateJobInput): Promise<CanonicalJob> {
+    const data = this.toJobData(input);
+    // Ownership is immutable (trigger trg_jobs_owner_immutable): a row that
+    // already exists is never re-owned, so updates must not write the column.
+    const updateData: Partial<typeof data> = { ...data };
+    delete updateData.ownerOrganizationId;
 
     // If neither externalId nor fingerprint is provided, create directly
     if (!input.externalId && !input.fingerprint) {
@@ -105,7 +155,7 @@ export class PrismaJobsRepository {
       const row = await this.prisma.client.job.update({
         where: { id: existing.id },
         data: {
-          ...data,
+          ...updateData,
           ...(input.externalId ? { externalId: input.externalId } : {}),
         },
       });
@@ -130,7 +180,7 @@ export class PrismaJobsRepository {
           const row = await this.prisma.client.job.update({
             where: { id: retryExisting.id },
             data: {
-              ...data,
+              ...updateData,
               ...(input.externalId ? { externalId: input.externalId } : {}),
             },
           });
@@ -151,7 +201,10 @@ export class PrismaJobsRepository {
     query: ListJobsQuery = {},
   ): Promise<JobRankingKey[]> {
     const { query: q, remoteOnly, skill, savedOnly, hideDismissed } = query;
-    const and: Prisma.JobWhereInput[] = [];
+    const and: Prisma.JobWhereInput[] = [
+      visibleToWorkspace(workspaceId),
+      { source: { not: EMAIL_JOB_SOURCE } },
+    ];
 
     if (remoteOnly) and.push({ isRemote: true });
     if (skill) {
@@ -203,11 +256,47 @@ export class PrismaJobsRepository {
     return rows.map((r) => this.mapJob(r));
   }
 
-  async findJobById(id: string): Promise<CanonicalJob | null> {
+  /**
+   * A job is visible to a workspace when it is a shared catalog job or the
+   * workspace's own private job. Another workspace's private job is "not found".
+   */
+  async findJobById(
+    id: string,
+    workspaceId: string,
+  ): Promise<CanonicalJob | null> {
     // Job ids are UUID columns; anything else cannot exist (and would make
     // PostgreSQL raise instead of returning "not found").
     if (!uuidPattern.test(id)) return null;
-    const row = await this.prisma.client.job.findUnique({ where: { id } });
+    const row = await this.prisma.client.job.findFirst({
+      where: { id, ...visibleToWorkspace(workspaceId) },
+    });
+    return row ? this.mapJob(row) : null;
+  }
+
+  /**
+   * Oldest job visible to the workspace that matches the canonical source URL
+   * or any of the fingerprints, or null.
+   */
+  async findVisibleDuplicate(
+    workspaceId: string,
+    match: { sourceUrl?: string; fingerprints: string[] },
+  ): Promise<CanonicalJob | null> {
+    const or: Prisma.JobWhereInput[] = [];
+    if (match.sourceUrl) or.push({ sourceUrl: match.sourceUrl });
+    if (match.fingerprints.length > 0) {
+      or.push({ fingerprint: { in: match.fingerprints } });
+    }
+    if (or.length === 0) return null;
+    const row = await this.prisma.client.job.findFirst({
+      where: {
+        AND: [
+          visibleToWorkspace(workspaceId),
+          { source: { not: EMAIL_JOB_SOURCE } },
+          { OR: or },
+        ],
+      },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
     return row ? this.mapJob(row) : null;
   }
 

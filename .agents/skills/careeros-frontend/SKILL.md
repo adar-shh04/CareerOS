@@ -148,14 +148,18 @@ Never build uncontrolled ad-hoc form state without React Hook Form.
 
 ## Design Conventions
 
-CareerOS UI is a professional productivity tool. See `frontend-production-shadcn` for the full ruleset. Key invariants:
+`docs/design/DESIGN_SYSTEM.md` is canonical, and the landing page is its source of truth.
+Where a generic skill disagrees with it, the design system wins. Key invariants:
 
-- Use shadcn/ui component patterns (even if not yet fully installed).
-- Tailwind v4: use CSS variables for custom tokens, not arbitrary values.
+- Use the colour tokens in `app/globals.css` (`ink`, `brand`, `mint`, `line`, ...). No hex
+  values and no stock Tailwind palettes in components.
+- Use the shared `btn`, `card` and `field` classes and the `PageHeader` component.
+- Console pages live in `app/(console)/` and render content only. The shell is mounted
+  once in that folder's layout.
+- Global element styles go in `@layer base`, or they override Tailwind utilities.
 - All interactive states must be handled: loading, empty, error, disabled.
 - No lorem ipsum. Use realistic placeholder data.
-- No decorative gradients, blobs, or glassmorphism in app interior pages.
-- Typography: body `text-sm`, headings `text-xl font-semibold tracking-tight`.
+- No text below 12px.
 
 ---
 

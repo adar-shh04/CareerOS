@@ -2,15 +2,15 @@
 
 import type { ResumeSection } from "@repo/types";
 import {
-  ArrowLeft,
   ArrowRight,
   FileCode,
   FileText,
   Loader2,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
+
+import { PageHeader } from "@/components/ui/page-header";
 
 const ALL_SECTIONS: { id: ResumeSection; label: string }[] = [
   { id: "identity", label: "Identity & Contacts" },
@@ -110,27 +110,15 @@ export function CreateResumeProfileForm() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <div className="flex items-center gap-2">
-        <Link
-          href="/resumes"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" /> Back to Resume Studio
-        </Link>
-      </div>
+      <PageHeader
+        back={{ href: "/resumes", label: "Resume Studio" }}
+        title="New resume"
+        description="Set up a resume for one direction, such as backend or full-stack. It draws on your career profile."
+      />
 
-      <div className="rounded-xl border border-slate-200/80 bg-white p-6 sm:p-8 space-y-6 shadow-xs">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            Create Resume Profile
-          </h1>
-          <p className="mt-1 text-xs text-slate-500 leading-relaxed">
-            Resume profiles establish dedicated role tracks (e.g. Backend vs Full Stack) with custom section visibility and formatting preferences, while drawing from your unified Master Career Profile.
-          </p>
-        </div>
-
+      <div className="card p-6 sm:p-8 space-y-6">
         {error && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 shadow-2xs">
+          <div className="rounded-xl border border-danger-line bg-danger-wash p-3 text-xs text-danger">
             {error}
           </div>
         )}
@@ -142,15 +130,15 @@ export function CreateResumeProfileForm() {
             onClick={() => setMode("standard")}
             className={`rounded-xl border p-4 text-left transition-all cursor-pointer ${
               mode === "standard"
-                ? "border-blue-300 bg-blue-50/70 text-slate-900 shadow-xs"
-                : "border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900 hover:bg-white"
+                ? "border-mint-line bg-mint-soft/70 text-ink "
+                : "border-line bg-canvas text-ink-soft hover:text-ink hover:bg-white"
             }`}
           >
-            <div className="flex items-center gap-2 font-bold text-xs text-[#1d68ed] mb-1">
+            <div className="flex items-center gap-2 font-bold text-xs text-brand-deep mb-1">
               <FileText className="w-4 h-4" /> Standard Profile
             </div>
-            <p className="text-[11px] text-slate-500 leading-relaxed">
-              Uses CareerOS canonical LaTeX typeset layout configured by section choices and master evidence.
+            <p className="text-2xs text-muted leading-relaxed">
+              Uses the CareerOS layout, filled in from your career profile.
             </p>
           </button>
 
@@ -159,14 +147,14 @@ export function CreateResumeProfileForm() {
             onClick={() => setMode("latex")}
             className={`rounded-xl border p-4 text-left transition-all cursor-pointer ${
               mode === "latex"
-                ? "border-purple-300 bg-purple-50/70 text-slate-900 shadow-xs"
-                : "border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900 hover:bg-white"
+                ? "border-mint-line bg-mint-soft/70 text-ink "
+                : "border-line bg-canvas text-ink-soft hover:text-ink hover:bg-white"
             }`}
           >
-            <div className="flex items-center gap-2 font-bold text-xs text-purple-700 mb-1">
+            <div className="flex items-center gap-2 font-bold text-xs text-brand-deep mb-1">
               <FileCode className="w-4 h-4" /> Custom LaTeX Code
             </div>
-            <p className="text-[11px] text-slate-500 leading-relaxed">
+            <p className="text-2xs text-muted leading-relaxed">
               Import an existing LaTeX document (Overleaf, custom preamble) and maintain 100% fidelity.
             </p>
           </button>
@@ -175,8 +163,8 @@ export function CreateResumeProfileForm() {
         {/* Form */}
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 text-xs">
           <div className="space-y-1">
-            <label className="text-slate-900 font-semibold">
-              Profile Name <span className="text-rose-500">*</span>
+            <label className="text-ink font-semibold">
+              Profile Name <span className="text-danger">*</span>
             </label>
             <input
               type="text"
@@ -184,36 +172,36 @@ export function CreateResumeProfileForm() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Senior Distributed Systems Engineer"
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 text-xs focus:border-[#1d68ed] focus:bg-white focus:ring-2 focus:ring-[#1d68ed]/20 focus:outline-none placeholder:text-slate-400"
+              className="field"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="text-slate-900 font-semibold">Role Focus / Headline</label>
+            <label className="text-ink font-semibold">Role Focus / Headline</label>
             <input
               type="text"
               value={roleFocus}
               onChange={(e) => setRoleFocus(e.target.value)}
               placeholder="e.g. Infrastructure, Go, Kubernetes, High-Throughput APIs"
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 text-xs focus:border-[#1d68ed] focus:bg-white focus:ring-2 focus:ring-[#1d68ed]/20 focus:outline-none placeholder:text-slate-400"
+              className="field"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="text-slate-900 font-semibold">
+            <label className="text-ink font-semibold">
               Summary Guidance (Optional)
             </label>
             <textarea
               value={summaryGuidance}
               onChange={(e) => setSummaryGuidance(e.target.value)}
               placeholder="Guiding themes or narrative priorities for this resume track..."
-              className="w-full h-20 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 text-xs focus:border-[#1d68ed] focus:bg-white focus:ring-2 focus:ring-[#1d68ed]/20 focus:outline-none resize-none leading-relaxed placeholder:text-slate-400"
+              className="field h-20 resize-none leading-relaxed"
             />
           </div>
 
           {mode === "standard" ? (
             <div className="space-y-2 pt-2">
-              <label className="text-slate-900 font-semibold block">
+              <label className="text-ink font-semibold block">
                 Included Sections
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -226,17 +214,17 @@ export function CreateResumeProfileForm() {
                       onClick={() => toggleSection(sec.id)}
                       className={`flex items-center gap-2 rounded-lg border p-2.5 text-left transition-all cursor-pointer ${
                         isChecked
-                          ? "border-blue-300 bg-blue-50/80 text-[#1d68ed] font-semibold shadow-2xs"
-                          : "border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900 hover:bg-white"
+                          ? "border-mint-line bg-mint-soft/80 text-brand-deep font-semibold "
+                          : "border-line bg-canvas text-ink-soft hover:text-ink hover:bg-white"
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={isChecked}
                         readOnly
-                        className="h-3.5 w-3.5 rounded border-slate-300 text-[#1d68ed] focus:ring-0 pointer-events-none"
+                        className="h-3.5 w-3.5 rounded border-line-strong text-brand-deep focus:ring-0 pointer-events-none"
                       />
-                      <span className="text-[11px]">{sec.label}</span>
+                      <span className="text-2xs">{sec.label}</span>
                     </button>
                   );
                 })}
@@ -244,7 +232,7 @@ export function CreateResumeProfileForm() {
             </div>
           ) : (
             <div className="space-y-1 pt-2">
-              <label className="text-slate-900 font-semibold">
+              <label className="text-ink font-semibold">
                 Raw LaTeX Source Code
               </label>
               <textarea
@@ -252,16 +240,16 @@ export function CreateResumeProfileForm() {
                 value={latexCode}
                 onChange={(e) => setLatexCode(e.target.value)}
                 placeholder="\documentclass{article}&#10;\begin{document}&#10;...&#10;\end{document}"
-                className="w-full h-48 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 text-xs focus:border-[#1d68ed] focus:bg-white focus:ring-2 focus:ring-[#1d68ed]/20 focus:outline-none resize-none font-mono leading-relaxed"
+                className="field h-48 resize-none font-mono leading-relaxed"
               />
             </div>
           )}
 
-          <div className="pt-4 border-t border-slate-100 flex justify-end">
+          <div className="pt-4 border-t border-line flex justify-end">
             <button
               type="submit"
               disabled={submitting}
-              className="flex items-center gap-2 rounded-lg bg-[#1d68ed] hover:bg-[#1555c8] disabled:opacity-50 px-6 py-2.5 text-xs font-semibold text-white shadow-xs transition-all cursor-pointer"
+              className="btn btn-primary"
             >
               {submitting ? (
                 <>

@@ -19,3 +19,7 @@ CareerOS prepares the job, recommended resume, tailored cover letter, applicatio
 ## Consequences
 
 The product must make handoff frictionless and track application status without claiming a submission happened unless the user confirms it.
+
+## Amendment (2026-12-25)
+
+A confirmation email from the employer or job board also counts as confirmation that the user applied. Gmail tracking may therefore create an application and move its stage without asking, provided the change shows the email it came from and can be undone. CareerOS still never submits an application.

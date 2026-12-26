@@ -1,0 +1,25 @@
+# Render blueprint for the CareerOS API (the website runs on Vercel, the
+# database on Neon). Steps: docs/guides/demo-hosting.md
+services:
+  - type: web
+    name: careeros-api
+    runtime: docker
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    plan: free # sleeps after 15 idle minutes; "starter" stays awake
+    # Brings the database up to date, then starts.
+    dockerCommand: sh -c "corepack pnpm --filter careeros-api db:migrate && corepack pnpm --filter careeros-api start:prod"
+    healthCheckPath: /health
+    envVars:
+      - key: DEMO_MODE
+        value: "true"
+      - key: DATABASE_URL
+        sync: false # Neon connection string
+      - key: CORS_ORIGIN
+        sync: false # the website's address, e.g. https://careeros-demo.vercel.app
+      - key: BETTER_AUTH_URL
+        sync: false # the same website address
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: BYOK_ENCRYPTION_KEY
+        sync: false # 64 hex characters; see the guide

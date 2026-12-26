@@ -246,7 +246,128 @@ export interface ResumeVersion {
   confidence?: number;
   explanation?: string;
   artifactMetadata?: Record<string, unknown>;
+  /**
+   * The resume document exactly as it existed when this version was created.
+   * Absent on versions created before documents were captured: those must be
+   * rendered from the version's own frozen data, never from the current
+   * Resume Profile.
+   */
+  document?: ResumeVersionDocument;
   createdAt: string;
+}
+
+/* ── Resume version documents & selection review (T-04) ───────────────────
+ * Three things are kept apart on purpose:
+ *   1. in the Master Career Profile: a record exists (version snapshot);
+ *   2. selected for the resume: `selectedRecordIds`, read through
+ *      `document.selectionMode`;
+ *   3. represented in the document: what the generator actually emitted
+ *      (`document.representedRecordIds`), unknown for custom LaTeX.
+ * Selecting a record does not prove its content reached the document. */
+
+/**
+ * - prioritized: every record is in the document; the selected ids only move
+ *   records first. This is what versions without a stored mode mean.
+ * - included: only the selected records are in the document.
+ */
+export type ResumeSelectionMode = "prioritized" | "included";
+
+/**
+ * - generated: CareerOS's standard template filled from the profile data.
+ * - custom_preserved: the profile's own LaTeX copied verbatim; a record
+ *   selection cannot reliably change it.
+ */
+export type ResumeDocumentKind = "generated" | "custom_preserved";
+
+export interface ResumeVersionDocument {
+  latexSource: string;
+  kind: ResumeDocumentKind;
+  selectionMode: ResumeSelectionMode;
+  /**
+   * Records the generator emitted (observed, not assumed). Absent when the
+   * source is custom: whether a record reached the document is then unknown.
+   */
+  representedRecordIds?: SelectedRecordIds;
+  /** Summary guidance used for a generated document, so a revision keeps it. */
+  summaryGuidance?: string;
+  createdFrom: "targeted_resume" | "manual" | "revision";
+  /** For a revision: the version it was derived from (never modified). */
+  basedOnVersionId?: string;
+}
+
+export type SelectionReviewSectionKind =
+  | "experiences"
+  | "projects"
+  | "skills"
+  | "certifications"
+  | "achievements";
+
+export interface SelectionReviewRecord {
+  id: string;
+  label: string;
+  /** Short context line, e.g. dates or issuer. */
+  detail?: string;
+  /** In the version's current selection (see mode on the review). */
+  included: boolean;
+  /** Moved first in a "prioritized" version. */
+  prioritized: boolean;
+  /**
+   * The deterministic recommendation for this posting: true = include,
+   * false = a reason to leave it out, null = no signal either way (kept).
+   * Null whenever there is no job context.
+   */
+  recommended: boolean | null;
+  /** Why, in plain words; always present when recommended is not null. */
+  reasons: string[];
+  /** Job terms this record lists (canonical identity), for explanation. */
+  matchedTerms: { term: string; importance: "required" | "preferred" }[];
+  /** Whether the document actually contains it; null when unknown (custom). */
+  representedInDocument: boolean | null;
+}
+
+export interface SelectionReviewSection {
+  kind: SelectionReviewSectionKind;
+  label: string;
+  /** False when the standard template does not render this kind at all. */
+  renderedByTemplate: boolean;
+  records: SelectionReviewRecord[];
+}
+
+export type SelectionReviewDocumentStatus =
+  | "generated"
+  | "custom_preserved"
+  | "not_captured";
+
+export interface ResumeSelectionReview {
+  versionId: string;
+  resumeProfileId: string;
+  targetCompany?: string;
+  targetRole?: string;
+  selectionMode: ResumeSelectionMode;
+  document: {
+    status: SelectionReviewDocumentStatus;
+    /**
+     * Whether saving a changed selection changes the document by default.
+     * False for custom LaTeX: the revised version then keeps the source as it
+     * is unless the user explicitly asks for the standard template.
+     */
+    selectionChangesDocument: boolean;
+    /** Plain-language limitation to show the user, when there is one. */
+    limitation?: string;
+  };
+  /** True when the version carries a job analysis to recommend against. */
+  recommendationsAvailable: boolean;
+  sections: SelectionReviewSection[];
+}
+
+/** Body of POST .../versions/:versionId/revisions. */
+export interface CreateResumeVersionRevisionInput {
+  selectedRecordIds: SelectedRecordIds;
+  /**
+   * auto: regenerate when the base document is generated or not captured, keep
+   * custom LaTeX verbatim. generate: explicitly use the standard template.
+   */
+  documentMode?: "auto" | "generate";
 }
 
 /* ── Canonical Job Domain Types ───────────────────────────────────────── */
@@ -351,6 +472,83 @@ export interface JobMatchEvidence {
   /** Years of experience the job requires and where it came from. */
   requiredYears?: number;
   requiredYearsSource?: "normalized" | "unknown";
+  /**
+   * Term-by-term keyword coverage with evidence locations (matcher v3+).
+   * Absent on matches computed before it existed.
+   */
+  coverage?: JobKeywordCoverage;
+}
+
+/* ── Keyword coverage & evidence (deterministic, no AI) ───────────────────
+ * "Job keyword coverage" is NOT an ATS score. It states, term by term, which
+ * skills a posting lists and what in the Master Career Profile supports them.
+ * Terms are compared by canonical skill identity (never by substring), and
+ * evidence is only ever a reference to an existing profile record. A missing
+ * term is a gap to report, never something to invent. */
+
+/** Where a term is supported in the Master Career Profile. */
+export type EvidenceReferenceKind =
+  | "skill"
+  | "technology"
+  | "experience"
+  | "project";
+
+export interface EvidenceReference {
+  kind: EvidenceReferenceKind;
+  /** Id of the career record (stable, so a resume selection can point at it). */
+  recordId: string;
+  /** Human label: skill name, "Title at Company", or project name. */
+  label: string;
+}
+
+/**
+ * - evidenced: at least one experience or project lists the term.
+ * - listed_only: the term is only in the skills/technologies lists, with no
+ *   experience or project backing it. The evidence is unclear, so say so.
+ * - missing: nothing in the profile lists it.
+ */
+export type KeywordCoverageStatus = "evidenced" | "listed_only" | "missing";
+
+/** How the report groups terms; derived from a fixed dictionary, not a model. */
+export type KeywordCoverageGroup =
+  | "technical_skills"
+  | "tools_frameworks"
+  | "domain_knowledge";
+
+export interface KeywordCoverageTerm {
+  /** Display name (canonical spelling when the term is known). */
+  term: string;
+  /** Canonical identity used for every comparison. */
+  key: string;
+  importance: "required" | "preferred";
+  group: KeywordCoverageGroup;
+  status: KeywordCoverageStatus;
+  /** Every profile record that supports the term (empty when missing). */
+  evidence: EvidenceReference[];
+  /**
+   * Whether supporting evidence is part of the resume profile's current
+   * selection. Absent when the match was not scored against a resume profile.
+   * A skill can exist in the Master Career Profile without being selected.
+   */
+  selectedForResume?: boolean;
+}
+
+export interface KeywordCoverageSummary {
+  /** Distinct terms the posting lists at this importance. */
+  total: number;
+  /** In the profile at all: evidenced + listed_only (matches the matcher). */
+  matched: number;
+  evidenced: number;
+  listedOnly: number;
+  missing: number;
+  /** matched / total as 0-100, or null when the posting lists none. */
+  percent: number | null;
+}
+
+export interface JobKeywordCoverage {
+  required: KeywordCoverageSummary;
+  preferred: KeywordCoverageSummary;
+  terms: KeywordCoverageTerm[];
 }
 
 /** Persisted match result for a job × workspace × resume-profile combination.
@@ -707,6 +905,8 @@ export interface ApplicationJobSummary<TDate = string | Date> {
   sourceUrl?: string | null;
   postedAt?: TDate | null;
   requiredSkills: string[];
+  /** Stored fit against the career profile, 0-100. Only on lists. */
+  matchScore?: number | null;
 }
 
 export interface ApplicationRecord<TDate = string | Date> {
@@ -716,8 +916,16 @@ export interface ApplicationRecord<TDate = string | Date> {
   status: ApplicationStatus;
   notes?: string | null;
   appliedAt?: TDate | null;
+  /** Date-only (UTC midnight of the chosen day): when to follow up. */
+  followUpAt?: TDate | null;
+  /** Date-only (UTC midnight of the chosen day): application deadline. */
+  deadlineAt?: TDate | null;
   resumeProfileId?: string | null;
   resumeVersionId?: string | null;
+  /** Order within its board column; null = not placed by hand (shown first). */
+  boardPosition?: number | null;
+  /** What tracked emails say about it; absent when no email is linked. */
+  email?: ApplicationEmailSummary | null;
   createdAt: TDate;
   updatedAt: TDate;
   job?: ApplicationJobSummary<TDate> | null;
@@ -728,6 +936,8 @@ export interface ApplicationStatusHistoryRecord<TDate = string | Date> {
   applicationId: string;
   status: ApplicationStatus;
   notes?: string | null;
+  /** Who made the change: the person, or Gmail tracking. */
+  source: "user" | "email";
   createdAt: TDate;
 }
 
@@ -736,6 +946,8 @@ export interface CreateApplicationInput<TDate = string | Date> {
   status?: ApplicationStatus;
   notes?: string;
   appliedAt?: TDate;
+  followUpAt?: TDate | null;
+  deadlineAt?: TDate | null;
   resumeProfileId?: string;
   resumeVersionId?: string;
 }
@@ -744,8 +956,17 @@ export interface UpdateApplicationInput<TDate = string | Date> {
   status?: ApplicationStatus;
   notes?: string;
   appliedAt?: TDate | null;
+  followUpAt?: TDate | null;
+  deadlineAt?: TDate | null;
   resumeProfileId?: string;
   resumeVersionId?: string;
+}
+
+/** Drop an application into a column, before another card or at the end. */
+export interface MoveApplicationInput {
+  status: ApplicationStatus;
+  /** The card it lands in front of; null = end of the column. */
+  beforeId: string | null;
 }
 
 export interface MarkAppliedInput<TDate = string | Date> {
@@ -760,6 +981,126 @@ export interface ApplicationStats {
   applied: number;
   interviewing: number;
   offers: number;
+}
+
+/* ── Gmail tracking ───────────────────────────────────────────────────── */
+
+export const EMAIL_KINDS = [
+  "applied",
+  "action",
+  "assessment",
+  "interview",
+  "offer",
+  "rejected",
+] as const;
+
+/** What a job email is about. "action" = the employer needs something. */
+export type EmailKind = (typeof EMAIL_KINDS)[number];
+
+/** One fact taken from an email, with the words it came from. */
+export interface EmailDetail {
+  type: "time" | "deadline" | "duration" | "link" | "request";
+  text: string;
+  /** Calendar day and clock time exactly as the email states them. */
+  date?: string;
+  time?: string;
+  /** Time zone as written in the email, e.g. "IST". Never converted. */
+  zone?: string;
+  /** Only for known meeting, scheduling and test sites. */
+  url?: string;
+  quote: string;
+}
+
+export interface EmailEventRecord {
+  id: string;
+  applicationId: string | null;
+  kind: EmailKind;
+  state: "applied" | "review" | "dismissed" | "undone";
+  receivedAt: string;
+  fromName: string;
+  subject: string;
+  company: string | null;
+  role: string | null;
+  details: EmailDetail[];
+  reviewReason: string | null;
+  previousStatus: ApplicationStatus | null;
+  newStatus: ApplicationStatus | null;
+  createdApplication: boolean;
+  /** Opens the original email in Gmail. */
+  gmailUrl: string;
+  /** Title and company of the linked application, when there is one. */
+  application: { id: string; title: string; company: string; status: ApplicationStatus } | null;
+}
+
+export interface ApplicationEmailSummary {
+  lastAt: string;
+  lastKind: EmailKind;
+  /** The facts most worth showing on the card, soonest first. */
+  highlights: EmailDetail[];
+}
+
+export interface GmailStatus {
+  /** False until the server has Google credentials, and always in the demo. */
+  available: boolean;
+  demo: boolean;
+  connected: boolean;
+  emailAddress: string | null;
+  needsReconnect: boolean;
+  syncing: boolean;
+  /** True until the first import has finished. */
+  importing: boolean;
+  lastSyncedAt: string | null;
+  lastError: string | null;
+  useAi: boolean;
+  aiAvailable: boolean;
+  tracked: number;
+  toReview: number;
+}
+
+/** What to do with an email that is waiting for review. */
+export interface ConfirmEmailInput {
+  /** Link to this application; omit to create a new one. */
+  applicationId?: string;
+  company?: string;
+  role?: string;
+}
+
+/* ── Home overview ────────────────────────────────────────────────────── */
+
+/** What each area of the console holds and what last happened there. */
+export interface WorkspaceOverview {
+  profile: {
+    updatedAt: string;
+    hasIdentity: boolean;
+    roles: number;
+    skills: number;
+    projects: number;
+    education: number;
+    certifications: number;
+  } | null;
+  jobs: {
+    total: number;
+    saved: number;
+    topMatch: { id: string; title: string; company: string; score: number } | null;
+    last: { action: "added" | "saved"; title: string; company: string; at: string } | null;
+  };
+  applications: {
+    byStatus: Record<ApplicationStatus, number>;
+    last: { title: string; company: string; status: ApplicationStatus; at: string } | null;
+    /** Emails waiting for a decision. */
+    toReview: number;
+  };
+  resumes: {
+    profiles: number;
+    versions: number;
+    last: { action: "created" | "edited"; name: string; at: string } | null;
+  };
+  coach: { aiAvailable: boolean; resumeName: string | null };
+  insights: {
+    jobsCompared: number;
+    /** The required skill most jobs ask for that the profile lacks. */
+    topGap: { skill: string; jobs: number } | null;
+  };
 }
 
 export * from "./latex.js";

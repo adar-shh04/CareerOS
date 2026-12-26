@@ -171,13 +171,13 @@ export function ResumeImportDialog({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-      <div className={`w-full ${stage === "input" ? "max-w-xl" : "max-w-3xl"} max-h-[90vh] flex flex-col rounded-xl overflow-hidden bg-white border border-slate-200 shadow-2xl`}>
+    <div className="fixed inset-0 animate-fade-in bg-ink/40 flex items-center justify-center z-50 p-4">
+      <div className={`w-full ${stage === "input" ? "max-w-xl" : "max-w-3xl"} max-h-[90vh] flex flex-col rounded-xl overflow-hidden bg-white border border-line shadow-float`}>
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-white">
+        <div className="px-6 py-4 border-b border-line flex justify-between items-center bg-white">
           <div className="flex items-center gap-2">
-            <Upload className="w-4 h-4 text-[#1d68ed]" />
-            <h3 className="text-base font-bold text-slate-900">
+            <Upload className="w-4 h-4 text-brand-deep" />
+            <h3 className="text-base font-bold text-ink">
               {stage === "input"
                 ? "Import Existing Resume"
                 : "Review Extracted Career Profile"}
@@ -185,7 +185,7 @@ export function ResumeImportDialog({
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 cursor-pointer"
+            className="text-muted hover:text-ink-soft cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -194,8 +194,8 @@ export function ResumeImportDialog({
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
           {error && (
-            <div className="flex items-center gap-2 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 shadow-2xs">
-              <ShieldAlert className="w-4 h-4 shrink-0 text-rose-600" />
+            <div className="flex items-center gap-2 p-3 rounded-lg bg-danger-wash border border-danger-line text-danger">
+              <ShieldAlert className="w-4 h-4 shrink-0 text-danger" />
               <span>{error}</span>
             </div>
           )}
@@ -203,14 +203,14 @@ export function ResumeImportDialog({
           {stage === "input" ? (
             <div className="flex flex-col gap-4">
               {/* Tab Selector */}
-              <div className="flex rounded-lg bg-slate-100 p-1 border border-slate-200">
+              <div className="flex rounded-lg bg-sunken p-1 border border-line">
                 <button
                   type="button"
                   onClick={() => setInputMode("file")}
                   className={`flex-1 py-1.5 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                     inputMode === "file"
-                      ? "bg-white text-[#1d68ed] shadow-xs font-bold"
-                      : "text-slate-600 hover:text-slate-900"
+                      ? "bg-white text-brand-deep font-bold"
+                      : "text-ink-soft hover:text-ink"
                   }`}
                 >
                   <UploadCloud className="w-3.5 h-3.5" />
@@ -221,8 +221,8 @@ export function ResumeImportDialog({
                   onClick={() => setInputMode("latex")}
                   className={`flex-1 py-1.5 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                     inputMode === "latex"
-                      ? "bg-white text-[#1d68ed] shadow-xs font-bold"
-                      : "text-slate-600 hover:text-slate-900"
+                      ? "bg-white text-brand-deep font-bold"
+                      : "text-ink-soft hover:text-ink"
                   }`}
                 >
                   <FileCode className="w-3.5 h-3.5" />
@@ -250,11 +250,11 @@ export function ResumeImportDialog({
                     onClick={() => fileInputRef.current?.click()}
                     className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all flex flex-col items-center gap-3 ${
                       isDragging
-                        ? "border-[#1d68ed] bg-blue-50/50"
-                        : "border-slate-300 bg-slate-50 hover:bg-white hover:border-slate-400"
+                        ? "border-brand bg-mint-soft/50"
+                        : "border-line-strong bg-canvas hover:bg-white hover:border-line-strong"
                     }`}
                   >
-                    <div className="w-12 h-12 rounded-xl bg-blue-50 text-[#1d68ed] border border-blue-200/80 flex items-center justify-center">
+                    <div className="w-12 h-12 rounded-xl bg-mint-soft text-brand-deep border border-mint-line/80 flex items-center justify-center">
                       {selectedFile ? (
                         <FileCode className="w-6 h-6" />
                       ) : (
@@ -264,20 +264,20 @@ export function ResumeImportDialog({
 
                     {selectedFile ? (
                       <div>
-                        <div className="text-sm font-bold text-slate-900">
+                        <div className="text-sm font-bold text-ink">
                           {selectedFile.name}
                         </div>
-                        <div className="text-xs text-slate-500 mt-1">
+                        <div className="text-xs text-muted mt-1">
                           {(selectedFile.size / 1024).toFixed(1)} KB • Click or
                           drop another file to replace
                         </div>
                       </div>
                     ) : (
                       <div>
-                        <div className="text-sm font-semibold text-slate-900">
+                        <div className="text-sm font-semibold text-ink">
                           Click to upload or drag &amp; drop
                         </div>
-                        <div className="text-xs text-slate-500 mt-1">
+                        <div className="text-xs text-muted mt-1">
                           Supported formats: PDF, DOCX, TXT, LaTeX (.tex), Markdown, JSON (up to 10MB)
                         </div>
                       </div>
@@ -286,7 +286,7 @@ export function ResumeImportDialog({
                 </div>
               ) : (
                 <div className="flex flex-col gap-2">
-                  <p className="text-xs text-slate-500 leading-relaxed">
+                  <p className="text-xs text-muted leading-relaxed">
                     Paste your raw LaTeX resume source code. CareerOS preserves your original LaTeX
                     template design and typography as the canonical source for your Resume Profile,
                     while extracting structured evidence for your Master Career Profile.
@@ -301,16 +301,16 @@ export function ResumeImportDialog({
 \section{Experience}
 Software Engineer at Example Corp
 \end{document}`}
-                    className="w-full h-60 rounded-lg border border-slate-200 bg-slate-50 p-4 text-slate-900 font-mono text-xs leading-relaxed focus:border-[#1d68ed] focus:bg-white focus:ring-2 focus:ring-[#1d68ed]/20 focus:outline-none resize-none"
+                    className="field h-60 font-mono leading-relaxed resize-none"
                   />
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <div className="flex justify-end gap-2 pt-2 border-t border-line">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+                  className="btn btn-secondary btn-sm"
                 >
                   Cancel
                 </button>
@@ -320,7 +320,7 @@ Software Engineer at Example Corp
                     void handleParse();
                   }}
                   disabled={parsing}
-                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#1d68ed] hover:bg-[#1555c8] text-white font-semibold shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+                  className="btn btn-primary btn-sm"
                 >
                   {parsing ? (
                     <>
@@ -343,48 +343,48 @@ Software Engineer at Example Corp
               }}
               className="flex flex-col gap-5"
             >
-              <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2 shadow-2xs">
-                <Check className="w-4 h-4 text-emerald-600" />
+              <div className="p-3 rounded-lg bg-good-wash border border-good-line text-good text-xs flex items-center gap-2">
+                <Check className="w-4 h-4 text-good" />
                 <span>Information extracted successfully. Review and edit the fields below before finalizing.</span>
               </div>
 
               {/* Form Fields */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Full Name</label>
+                  <label className="text-2xs font-bold text-muted block">Full Name</label>
                   <input
                     type="text"
                     value={parsedData?.identity.fullName ?? ""}
                     onChange={(e) => setParsedData(prev => prev ? { ...prev, identity: { ...prev.identity, fullName: e.target.value } } : null)}
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 focus:border-[#1d68ed] focus:bg-white focus:ring-2 focus:ring-[#1d68ed]/20 focus:outline-none"
+                    className="field"
                     required
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Headline</label>
+                  <label className="text-2xs font-bold text-muted block">Headline</label>
                   <input
                     type="text"
                     value={parsedData?.identity.headline ?? ""}
                     onChange={(e) => setParsedData(prev => prev ? { ...prev, identity: { ...prev.identity, headline: e.target.value } } : null)}
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 focus:border-[#1d68ed] focus:bg-white focus:ring-2 focus:ring-[#1d68ed]/20 focus:outline-none"
+                    className="field"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Email</label>
+                  <label className="text-2xs font-bold text-muted block">Email</label>
                   <input
                     type="email"
                     value={parsedData?.identity.email ?? ""}
                     onChange={(e) => setParsedData(prev => prev ? { ...prev, identity: { ...prev.identity, email: e.target.value } } : null)}
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 focus:border-[#1d68ed] focus:bg-white focus:ring-2 focus:ring-[#1d68ed]/20 focus:outline-none"
+                    className="field"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Location</label>
+                  <label className="text-2xs font-bold text-muted block">Location</label>
                   <input
                     type="text"
                     value={parsedData?.identity.location ?? ""}
                     onChange={(e) => setParsedData(prev => prev ? { ...prev, identity: { ...prev.identity, location: e.target.value } } : null)}
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 focus:border-[#1d68ed] focus:bg-white focus:ring-2 focus:ring-[#1d68ed]/20 focus:outline-none"
+                    className="field"
                   />
                 </div>
               </div>
@@ -392,12 +392,12 @@ Software Engineer at Example Corp
               {/* Skills Extract Summary */}
               {parsedData?.skills && parsedData.skills.length > 0 && (
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Skills ({parsedData.skills.length})</label>
+                  <label className="text-2xs font-bold text-muted block">Skills ({parsedData.skills.length})</label>
                   <div className="flex flex-wrap gap-1.5">
                     {parsedData.skills.map((skill, index) => (
                       <span
                         key={skill.id || String(index)}
-                        className="text-xs px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200 text-slate-800 font-medium"
+                        className="text-xs px-2.5 py-1 rounded-md bg-sunken border border-line text-ink font-medium"
                       >
                         {skill.name}
                       </span>
@@ -409,15 +409,15 @@ Software Engineer at Example Corp
               {/* Experiences Summary */}
               {parsedData?.experiences && parsedData.experiences.length > 0 && (
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Work Experience ({parsedData.experiences.length})</label>
+                  <label className="text-2xs font-bold text-muted block">Work Experience ({parsedData.experiences.length})</label>
                   <div className="flex flex-col gap-2">
                     {parsedData.experiences.map((exp, index) => (
                       <div
                         key={exp.id || String(index)}
-                        className="p-3 rounded-lg bg-slate-50 border border-slate-200/70"
+                        className="p-3 rounded-lg bg-canvas border border-line/70"
                       >
-                        <div className="font-semibold text-slate-900">{exp.title}</div>
-                        <div className="text-slate-500 text-[11px] mt-0.5">{exp.company} {exp.startDate && `(${exp.startDate} - ${exp.endDate ?? "Present"})`}</div>
+                        <div className="font-semibold text-ink">{exp.title}</div>
+                        <div className="text-muted text-2xs mt-0.5">{exp.company} {exp.startDate && `(${exp.startDate} - ${exp.endDate ?? "Present"})`}</div>
                       </div>
                     ))}
                   </div>
@@ -425,17 +425,17 @@ Software Engineer at Example Corp
               )}
 
               {/* Action Buttons */}
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <div className="flex justify-end gap-2 pt-3 border-t border-line">
                 <button
                   type="button"
                   onClick={() => setStage("input")}
-                  className="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+                  className="btn btn-secondary btn-sm"
                 >
                   Back to Text
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 rounded-lg bg-[#1d68ed] hover:bg-[#1555c8] text-white font-semibold shadow-xs transition-colors cursor-pointer"
+                  className="btn btn-primary btn-sm"
                 >
                   Confirm &amp; Save Profile
                 </button>

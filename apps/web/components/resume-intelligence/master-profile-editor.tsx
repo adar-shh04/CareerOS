@@ -135,20 +135,20 @@ export function MasterProfileEditor({ profile, onSave, saving }: Props) {
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          backgroundColor: "#ffffff",
+          flexWrap: "wrap",
+          gap: "1rem",
+          backgroundColor: "var(--color-surface)",
           padding: "1rem 1.5rem",
-          borderRadius: "0.75rem",
-          border: "1px solid #e2e8f0",
-          boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
+          borderRadius: "1rem",
+          border: "1px solid var(--color-line)",
         }}
       >
         <div>
-          <h3 style={{ fontSize: "1.1rem", fontWeight: "700", color: "#0f172a" }}>
-            Master Career Profile
+          <h3 style={{ fontSize: "1.1rem", fontWeight: "700", color: "var(--color-ink)" }}>
+            Profile details
           </h3>
-          <p style={{ fontSize: "0.8rem", color: "#64748b" }}>
-            Your canonical career source of truth. Version #
-            {profile?.version ?? 1}
+          <p style={{ fontSize: "0.8rem", color: "var(--color-muted)" }}>
+            Version {profile?.version ?? 1}. Saving refreshes your job matches.
           </p>
         </div>
 
@@ -160,7 +160,7 @@ export function MasterProfileEditor({ profile, onSave, saving }: Props) {
               style={{
                 fontSize: "0.8rem",
                 fontWeight: 600,
-                color: message.type === "success" ? "#16a34a" : "#e11d48",
+                color: message.type === "success" ? "var(--color-good)" : "var(--color-danger)",
               }}
             >
               {message.text}
@@ -169,14 +169,10 @@ export function MasterProfileEditor({ profile, onSave, saving }: Props) {
           <button
             type="submit"
             disabled={saving}
-            style={{
-              ...primaryBtnStyle,
-              opacity: saving ? 0.7 : 1,
-              cursor: saving ? "wait" : "pointer",
-            }}
+            className="btn btn-primary"
           >
             <Save style={{ width: "16px", height: "16px" }} />
-            {saving ? "Saving..." : "Save Profile"}
+            {saving ? "Saving…" : "Save profile"}
           </button>
         </div>
       </div>
@@ -186,7 +182,7 @@ export function MasterProfileEditor({ profile, onSave, saving }: Props) {
         style={{
           display: "flex",
           gap: "0.5rem",
-          borderBottom: "1px solid #e2e8f0",
+          borderBottom: "1px solid var(--color-line)",
           paddingBottom: "0.5rem",
           flexWrap: "wrap",
         }}
@@ -212,15 +208,15 @@ export function MasterProfileEditor({ profile, onSave, saving }: Props) {
                 alignItems: "center",
                 gap: "0.4rem",
                 padding: "0.5rem 1rem",
-                borderRadius: "0.5rem",
+                borderRadius: "999px",
                 fontSize: "0.85rem",
                 fontWeight: isActive ? "600" : "500",
-                color: isActive ? "#1d68ed" : "#64748b",
+                color: isActive ? "var(--color-brand-deep)" : "var(--color-muted)",
                 backgroundColor: isActive
-                  ? "#eff6ff"
+                  ? "var(--color-mint-soft)"
                   : "transparent",
                 border: isActive
-                  ? "1px solid #bfdbfe"
+                  ? "1px solid var(--color-mint-line)"
                   : "1px solid transparent",
                 cursor: "pointer",
               }}
@@ -234,13 +230,13 @@ export function MasterProfileEditor({ profile, onSave, saving }: Props) {
 
       {/* ── SECTION: IDENTITY & LINKS ───────────────────────────────── */}
       {activeSection === "identity" && (
-        <div className="glass-panel" style={panelStyle}>
+        <div style={panelStyle}>
           <SectionHeader
             icon={<User style={{ width: "16px", height: "16px" }} />}
             title="Identity & Headline"
           />
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))", gap: "1rem" }}>
             <Field label="Full Name">
               <input
                 type="text"
@@ -260,7 +256,7 @@ export function MasterProfileEditor({ profile, onSave, saving }: Props) {
               />
             </Field>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))", gap: "1rem" }}>
             <Field label="Headline">
               <input
                 type="text"
@@ -349,7 +345,7 @@ export function MasterProfileEditor({ profile, onSave, saving }: Props) {
 
       {/* ── SECTION: EXPERIENCE ─────────────────────────────────────── */}
       {activeSection === "experience" && (
-        <div className="glass-panel" style={panelStyle}>
+        <div style={panelStyle}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <SectionHeader
               icon={<Briefcase style={{ width: "16px", height: "16px" }} />}
@@ -370,7 +366,7 @@ export function MasterProfileEditor({ profile, onSave, saving }: Props) {
             <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
               {experiences.map((exp) => (
                 <div key={exp.id} style={entryCardStyle}>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.75rem" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))", gap: "0.75rem" }}>
                     <Field label="Job Title">
                       <input
                         type="text"
@@ -406,7 +402,7 @@ export function MasterProfileEditor({ profile, onSave, saving }: Props) {
                     </Field>
                   </div>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))", gap: "0.75rem" }}>
                     <Field label="Start Date">
                       <input
                         type="text"
@@ -432,7 +428,7 @@ export function MasterProfileEditor({ profile, onSave, saving }: Props) {
                   </div>
 
                   <label
-                    style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.85rem", color: "#475569" }}
+                    style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.85rem", color: "var(--color-ink-soft)" }}
                   >
                     <input
                       type="checkbox"
@@ -440,7 +436,7 @@ export function MasterProfileEditor({ profile, onSave, saving }: Props) {
                       onChange={(e) =>
                         setExperiences(updateItem(experiences, exp.id, { current: e.target.checked }))
                       }
-                      style={{ accentColor: "#1d68ed", width: "16px", height: "16px" }}
+                      style={{ accentColor: "var(--color-brand-deep)", width: "16px", height: "16px" }}
                     />
                     Currently working here
                   </label>
@@ -488,7 +484,7 @@ export function MasterProfileEditor({ profile, onSave, saving }: Props) {
 
       {/* ── SECTION: EDUCATION & CERTIFICATIONS ─────────────────────── */}
       {activeSection === "education" && (
-        <div className="glass-panel" style={panelStyle}>
+        <div style={panelStyle}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <SectionHeader
               icon={<GraduationCap style={{ width: "16px", height: "16px" }} />}
@@ -509,7 +505,7 @@ export function MasterProfileEditor({ profile, onSave, saving }: Props) {
             <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
               {education.map((edu) => (
                 <div key={edu.id} style={entryCardStyle}>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))", gap: "0.75rem" }}>
                     <Field label="Institution">
                       <input
                         type="text"
@@ -533,7 +529,7 @@ export function MasterProfileEditor({ profile, onSave, saving }: Props) {
                       />
                     </Field>
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))", gap: "0.75rem" }}>
                     <Field label="Start Date">
                       <input
                         type="text"
@@ -585,7 +581,7 @@ export function MasterProfileEditor({ profile, onSave, saving }: Props) {
             <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
               {certifications.map((cert) => (
                 <div key={cert.id} style={entryCardStyle}>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))", gap: "0.75rem" }}>
                     <Field label="Certification Name">
                       <input
                         type="text"
@@ -609,7 +605,7 @@ export function MasterProfileEditor({ profile, onSave, saving }: Props) {
                       />
                     </Field>
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))", gap: "0.75rem" }}>
                     <Field label="Issue Date">
                       <input
                         type="text"
@@ -654,7 +650,7 @@ export function MasterProfileEditor({ profile, onSave, saving }: Props) {
 
       {/* ── SECTION: SKILLS & TECHNOLOGIES ──────────────────────────── */}
       {activeSection === "skills" && (
-        <div className="glass-panel" style={panelStyle}>
+        <div style={panelStyle}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <SectionHeader
               icon={<Code2 style={{ width: "16px", height: "16px" }} />}
@@ -779,7 +775,7 @@ export function MasterProfileEditor({ profile, onSave, saving }: Props) {
 
       {/* ── SECTION: PROJECTS & ACHIEVEMENTS ────────────────────────── */}
       {activeSection === "projects" && (
-        <div className="glass-panel" style={panelStyle}>
+        <div style={panelStyle}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <SectionHeader
               icon={<FolderGit2 style={{ width: "16px", height: "16px" }} />}
@@ -823,7 +819,7 @@ export function MasterProfileEditor({ profile, onSave, saving }: Props) {
                       style={{ ...inputStyle, resize: "vertical" }}
                     />
                   </Field>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))", gap: "0.75rem" }}>
                     <Field label="Project URL">
                       <input
                         type="url"
@@ -1053,7 +1049,7 @@ function SectionHeader({
         alignItems: "center",
         gap: "0.5rem",
         marginBottom: "1rem",
-        color: "#0f172a",
+        color: "var(--color-ink)",
       }}
     >
       {icon}
@@ -1077,7 +1073,7 @@ function SectionSubHeader({
         display: "flex",
         alignItems: "center",
         gap: "0.4rem",
-        color: "#0f172a",
+        color: "var(--color-ink)",
       }}
     >
       {icon}
@@ -1088,7 +1084,7 @@ function SectionSubHeader({
 
 function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} style={actionBtnStyle}>
+    <button type="button" onClick={onClick} className="btn btn-secondary btn-sm">
       <Plus style={{ width: "14px", height: "14px" }} />
       {label}
     </button>
@@ -1100,10 +1096,11 @@ function DeleteButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
+      aria-label="Remove"
       style={{
         background: "none",
         border: "none",
-        color: "#e11d48",
+        color: "var(--color-danger)",
         cursor: "pointer",
         display: "flex",
         alignItems: "center",
@@ -1111,7 +1108,7 @@ function DeleteButton({ onClick }: { onClick: () => void }) {
         padding: "0.25rem",
       }}
     >
-      <Trash2 style={{ width: "16px", height: "16px" }} />
+      <Trash2 aria-hidden="true" style={{ width: "16px", height: "16px" }} />
     </button>
   );
 }
@@ -1134,9 +1131,9 @@ function EmptyState({
       style={{
         textAlign: "center",
         padding: "2rem 1.5rem",
-        border: "1px dashed #cbd5e1",
-        borderRadius: "0.75rem",
-        backgroundColor: "#f8fafc",
+        border: "1px dashed var(--color-line-strong)",
+        borderRadius: "1rem",
+        backgroundColor: "var(--color-canvas)",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -1148,20 +1145,20 @@ function EmptyState({
           width: "52px",
           height: "52px",
           borderRadius: "12px",
-          backgroundColor: "#eff6ff",
+          backgroundColor: "var(--color-mint-soft)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          color: "#1d68ed",
+          color: "var(--color-brand-deep)",
         }}
       >
         {icon}
       </div>
-      <h5 style={{ fontSize: "0.95rem", fontWeight: 700, color: "#0f172a" }}>{title}</h5>
-      <p style={{ fontSize: "0.8rem", color: "#64748b", maxWidth: "380px" }}>
+      <h5 style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--color-ink)" }}>{title}</h5>
+      <p style={{ fontSize: "0.8rem", color: "var(--color-muted)", maxWidth: "380px" }}>
         {description}
       </p>
-      <button type="button" onClick={onAction} style={actionBtnStyle}>
+      <button type="button" onClick={onAction} className="btn btn-secondary btn-sm">
         <Plus style={{ width: "14px", height: "14px" }} />
         {actionLabel}
       </button>
@@ -1176,10 +1173,9 @@ const panelStyle: CSSProperties = {
   display: "flex",
   flexDirection: "column",
   gap: "0.9rem",
-  backgroundColor: "#ffffff",
-  borderRadius: "0.75rem",
-  border: "1px solid #e2e8f0",
-  boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
+  backgroundColor: "var(--color-surface)",
+  borderRadius: "1rem",
+  border: "1px solid var(--color-line)",
 };
 
 const labelStyle: CSSProperties = {
@@ -1189,55 +1185,25 @@ const labelStyle: CSSProperties = {
 };
 
 const labelText: CSSProperties = {
-  fontSize: "0.75rem",
+  fontSize: "0.8125rem",
   fontWeight: 600,
-  color: "#334155",
+  color: "var(--color-ink-soft)",
 };
 
 const inputStyle: CSSProperties = {
   padding: "0.5rem 0.75rem",
   borderRadius: "0.5rem",
-  backgroundColor: "#ffffff",
-  border: "1px solid #cbd5e1",
-  color: "#0f172a",
+  backgroundColor: "var(--color-surface)",
+  border: "1px solid var(--color-line-strong)",
+  color: "var(--color-ink)",
   fontSize: "0.85rem",
-  outline: "none",
-};
-
-const actionBtnStyle: CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: "0.4rem",
-  padding: "0.4rem 0.85rem",
-  borderRadius: "0.375rem",
-  backgroundColor: "#eff6ff",
-  border: "1px solid #bfdbfe",
-  color: "#1d68ed",
-  fontSize: "0.8rem",
-  fontWeight: 600,
-  cursor: "pointer",
-};
-
-const primaryBtnStyle: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: "0.5rem",
-  padding: "0.6rem 1.25rem",
-  borderRadius: "0.5rem",
-  backgroundColor: "#1d68ed",
-  color: "#ffffff",
-  fontWeight: 600,
-  fontSize: "0.85rem",
-  border: "none",
-  boxShadow: "0 1px 2px 0 rgba(29, 104, 237, 0.2)",
-  cursor: "pointer",
 };
 
 const entryCardStyle: CSSProperties = {
   padding: "1rem",
   borderRadius: "0.5rem",
-  backgroundColor: "#f8fafc",
-  border: "1px solid #e2e8f0",
+  backgroundColor: "var(--color-canvas)",
+  border: "1px solid var(--color-line)",
   display: "flex",
   flexDirection: "column",
   gap: "0.75rem",
@@ -1249,6 +1215,6 @@ const entryRowStyle: CSSProperties = {
   gap: "0.5rem",
   padding: "0.6rem 0.85rem",
   borderRadius: "0.5rem",
-  backgroundColor: "#f8fafc",
-  border: "1px solid #e2e8f0",
+  backgroundColor: "var(--color-canvas)",
+  border: "1px solid var(--color-line)",
 };
