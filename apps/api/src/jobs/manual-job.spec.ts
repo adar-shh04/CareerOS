@@ -4,7 +4,6 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 
 import { CreateManualJobDto } from './create-manual-job.dto';
-import type { ApifyLinkedInAdapter } from './ingestion/apify-linkedin.adapter';
 import { JobDeduplicationService } from './ingestion/job-deduplication.service';
 import { JobIngestionService } from './ingestion/job-ingestion.service';
 import { JobNormalizationService } from './ingestion/job-normalization.service';
@@ -127,7 +126,6 @@ describe('JobIngestionService.ingestManual', () => {
     );
     const findDup = jest.fn(() => Promise.resolve(existing));
     const service = new JobIngestionService(
-      { sourceId: 'linkedin-apify' } as ApifyLinkedInAdapter,
       new JobNormalizationService(),
       new JobDeduplicationService(),
       {

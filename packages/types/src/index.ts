@@ -412,6 +412,10 @@ export interface CanonicalJob {
   preferredSkills: string[];
   postedAt?: string;
   expiresAt?: string;
+  /** ISO codes. On-site: where the job is. Remote: who may apply. Empty = not known. */
+  countries?: string[];
+  /** Remote and open to applicants from any country. */
+  worldwide?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -611,6 +615,8 @@ export interface JobOpportunity {
   postedAt?: string;
   source: string;
   sourceUrl?: string;
+  /** The job is in a country the person said they would need a visa for. */
+  needsVisa?: boolean;
   /** Legacy/convenience fields populated from match result for UI rendering */
   matchScore?: number;
   whyFits?: string;
@@ -748,11 +754,76 @@ export interface OnboardingProfileInput {
 
 /* ── Job Ingestion Types ──────────────────────────────────────────────── */
 
-export interface IngestJobsParams {
-  query?: string;
-  location?: string;
-  limit?: number;
-  source?: string;
+/** ISO 3166-1 alpha-2 codes of every country and territory people work in. */
+export const COUNTRY_CODES = (
+  "AF AL DZ AS AD AO AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO BA BW BR BN BG BF BI " +
+  "KH CM CA CV KY CF TD CL CN CO KM CG CD CK CR CI HR CU CW CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET " +
+  "FO FJ FI FR GF PF GA GM GE DE GH GI GR GL GD GP GU GT GG GN GW GY HT HN HK HU IS IN ID IR IQ IE IM IL " +
+  "IT JM JP JE JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MQ MR MU YT MX " +
+  "FM MD MC MN ME MS MA MZ MM NA NR NP NL NC NZ NI NE NG MK NO OM PK PW PS PA PG PY PE PH PL PT PR QA RE " +
+  "RO RU RW KN LC VC WS SM ST SA SN RS SC SL SG SX SK SI SB SO ZA SS ES LK SD SR SE CH SY TW TJ TZ TH TL " +
+  "TG TO TT TN TR TM TC TV UG UA AE GB US UY UZ VU VE VN VG VI YE ZM ZW XK"
+).split(" ");
+
+/** "yes" = remote as well as on-site, "only" = nothing on-site, "no" = never remote. */
+export type JobSearchRemote = "yes" | "only" | "no";
+export type JobSearchLevel = "entry" | "mid" | "senior" | "lead" | "executive";
+
+export interface JobSearchCountry {
+  /** ISO 3166-1 alpha-2, e.g. "IN". */
+  code: string;
+  needsVisa: boolean;
+}
+
+/** What someone is looking for and where they can work. */
+export interface JobSearchSetup {
+  homeCountry: string;
+  homeCity: string | null;
+  countries: JobSearchCountry[];
+  /** On-site jobs in the home country only in these cities; empty = anywhere. */
+  cities: string[];
+  remote: JobSearchRemote;
+  roles: string[];
+  level: JobSearchLevel;
+  automatic: boolean;
+  monthlyLimitUsd: number;
+}
+
+/** Why a job that was found isn't shown. */
+export type LeftOutReason =
+  | "other_country"
+  | "remote_other_country"
+  | "location_unclear"
+  | "no_visa"
+  | "other_city"
+  | "not_remote"
+  | "remote_not_wanted"
+  | "different_work"
+  | "level"
+  | "old"
+  | "repeat";
+
+export interface JobSearchReport {
+  finishedAt: string;
+  found: number;
+  added: number;
+  leftOut: { reason: LeftOutReason; count: number; examples: string[] }[];
+  /** One line per place searched; `problem` is written for the user. */
+  sources: { name: string; found: number; problem?: string }[];
+  apifyCostUsd: number;
+}
+
+/** Keys the person brings for more job sources. */
+export type JobSourceKey = "apify" | "adzuna";
+
+export interface JobSearchStatus {
+  /** False in the public demo. */
+  available: boolean;
+  setup: JobSearchSetup | null;
+  keys: Record<JobSourceKey, boolean>;
+  running: boolean;
+  lastRunAt: string | null;
+  lastReport: JobSearchReport | null;
 }
 
 export interface JobIngestionResult {

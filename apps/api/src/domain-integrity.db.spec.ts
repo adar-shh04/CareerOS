@@ -14,7 +14,6 @@ import { CareerProfileService } from './career-profile/career-profile.service';
 import type { MasterCareerProfile } from './career-profile/career-profile.types';
 import { PrismaCareerProfileRepository } from './career-profile/prisma-career-profile.repository';
 import { PrismaService } from './database/prisma.service';
-import type { ApifyLinkedInAdapter } from './jobs/ingestion/apify-linkedin.adapter';
 import { JobDeduplicationService } from './jobs/ingestion/job-deduplication.service';
 import { JobIngestionService } from './jobs/ingestion/job-ingestion.service';
 import { JobNormalizationService } from './jobs/ingestion/job-normalization.service';
@@ -42,7 +41,6 @@ describeWithDatabase('Domain & data integrity (PostgreSQL)', () => {
   );
   const applications = new ApplicationsService(prisma);
   const ingestion = new JobIngestionService(
-    { sourceId: 'linkedin-apify' } as ApifyLinkedInAdapter,
     new JobNormalizationService(),
     new JobDeduplicationService(),
     jobsRepo,

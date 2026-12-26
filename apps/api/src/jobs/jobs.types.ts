@@ -8,6 +8,7 @@ import type {
 } from '@repo/types';
 
 import type { MasterCareerProfile } from '../career-profile/career-profile.types';
+import type { SearchWishes } from '../job-search/suitability';
 import type { ResumeProfile } from '../resume-profile/resume-profile.types';
 
 export type { CanonicalJob, JobMatchingWeights, WorkspaceJobState };
@@ -27,6 +28,8 @@ export interface MatchInput {
   masterProfile: MasterCareerProfile;
   /** Optional — when provided the engine also weighs priority skill/experience/project IDs. */
   resumeProfile?: ResumeProfile;
+  /** What the person is looking for and where they can work, once they've said. */
+  wishes?: SearchWishes | null;
   weights?: JobMatchingWeights;
 }
 
@@ -68,6 +71,9 @@ export interface CreateJobInput {
   preferredSkills?: string[];
   postedAt?: Date;
   expiresAt?: Date;
+  /** ISO codes. On-site: where the job is. Remote: who may apply. */
+  countries?: string[];
+  worldwide?: boolean;
   /**
    * True when the input came from the normalization pipeline. Its seniority and
    * experienceRequirements (possibly undefined = "not stated") are then persisted

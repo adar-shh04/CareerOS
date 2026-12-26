@@ -1,5 +1,5 @@
 import { JobNormalizationService } from './job-normalization.service';
-import type { RawIngestedJob } from './job-source-adapter.interface';
+import type { RawIngestedJob } from './raw-ingested-job';
 
 describe('JobNormalizationService', () => {
   let service: JobNormalizationService;

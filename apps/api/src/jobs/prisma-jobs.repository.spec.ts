@@ -15,6 +15,7 @@ describe('PrismaJobsRepository', () => {
   let mockPrismaService: {
     client: {
       job: typeof mockJob;
+      jobSearch: { findUnique: jest.Mock };
       jobMatch: unknown;
       workspaceJobState: unknown;
     };
@@ -58,6 +59,7 @@ describe('PrismaJobsRepository', () => {
 
     mockPrismaService = {
       client: {
+        jobSearch: { findUnique: jest.fn().mockResolvedValue(null) },
         job: mockJob,
         jobMatch: {},
         workspaceJobState: {},
@@ -382,7 +384,10 @@ describe('PrismaJobsRepository', () => {
       const where = (
         mockJob.findMany.mock.calls[0] as [{ where: { AND: unknown[] } }]
       )[0].where;
-      expect(where.AND[0]).toEqual(visibility('ws-b'));
+      expect(where.AND[0]).toEqual({
+        ...visibility('ws-b'),
+        source: { not: 'gmail' },
+      });
     });
 
     it('findVisibleDuplicate matches by URL or fingerprint within visible jobs only', async () => {

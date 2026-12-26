@@ -1,6 +1,6 @@
 "use client";
 
-import type { MasterCareerProfileInput } from "@repo/types";
+import type { JobSearchLevel, MasterCareerProfileInput } from "@repo/types";
 import {
   ArrowLeft,
   ArrowRight,
@@ -19,6 +19,18 @@ import {
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 
+import { HomeFields, WorkPlaceFields } from "@/components/job-search/place-fields";
+import { SourceKeys } from "@/components/job-search/source-keys";
+import { useJobSearch } from "@/components/job-search/use-job-search";
+import {
+  countryName,
+  EMPTY_DRAFT,
+  type JobSearchDraft,
+  missingAnswer,
+  missingPlace,
+  splitList,
+} from "@/lib/job-search";
+
 import { useAuth } from "../../providers/auth-provider";
 
 type OnboardingStep =
@@ -28,6 +40,7 @@ type OnboardingStep =
   | "review"
   | "target"
   | "preferences"
+  | "sources"
   | "workspace";
 
 const STEPS: { id: OnboardingStep; label: string }[] = [
@@ -36,35 +49,40 @@ const STEPS: { id: OnboardingStep; label: string }[] = [
   { id: "import", label: "Import" },
   { id: "review", label: "Review" },
   { id: "target", label: "Target Roles" },
-  { id: "preferences", label: "Preferences" },
+  { id: "preferences", label: "Where you can work" },
+  { id: "sources", label: "Job Sites" },
   { id: "workspace", label: "Workspace" },
 ];
 
 const INDUSTRIES = [
+  "Healthcare",
+  "Education",
+  "Law",
   "Technology & Software",
-  "Data Science & Analytics",
-  "Product Management",
+  "Data & Analytics",
+  "Engineering & Construction",
+  "Finance & Accounting",
+  "Sales & Marketing",
+  "Human Resources",
+  "Customer Support",
   "Design & Creative",
-  "Finance & Fintech",
-  "Healthcare & Biotech",
-  "Engineering & Hardware",
-  "Business & Operations",
-  "Other / Multidisciplinary",
+  "Media & Writing",
+  "Science & Research",
+  "Hospitality & Travel",
+  "Retail",
+  "Logistics & Transport",
+  "Skilled Trades",
+  "Government & Public Service",
+  "Administration & Operations",
+  "Other",
 ];
 
-const EXPERIENCE_LEVELS = [
+const EXPERIENCE_LEVELS: { id: JobSearchLevel; label: string; range: string }[] = [
   { id: "entry", label: "Entry-level", range: "0–2 years" },
   { id: "mid", label: "Mid-level", range: "3–5 years" },
   { id: "senior", label: "Senior", range: "6–8 years" },
   { id: "lead", label: "Staff / Lead", range: "8+ years" },
   { id: "executive", label: "Director / Executive", range: "10+ years" },
-];
-
-const WORK_ARRANGEMENTS = [
-  { id: "remote", label: "Remote Preferred", desc: "Distributed or home-based" },
-  { id: "hybrid", label: "Hybrid", desc: "Balanced office and remote" },
-  { id: "onsite", label: "On-site", desc: "Full-time in office" },
-  { id: "any", label: "Flexible", desc: "Open to any arrangement" },
 ];
 
 export default function OnboardingPage() {
@@ -75,7 +93,8 @@ export default function OnboardingPage() {
   // Form State
   const [name, setName] = useState("");
   const [headline, setHeadline] = useState("");
-  const [locationPreference, setLocationPreference] = useState("");
+  const [place, setPlace] = useState<JobSearchDraft>(EMPTY_DRAFT);
+  const jobSearch = useJobSearch();
   const [resumeText, setResumeText] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isParsing, setIsParsing] = useState(false);
@@ -86,11 +105,10 @@ export default function OnboardingPage() {
     useState<MasterCareerProfileInput | null>(null);
 
   // Target & Preferences
-  const [field, setField] = useState("Technology & Software");
+  const [field, setField] = useState("");
   const [targetRole, setTargetRole] = useState("");
   const [careerDirection, setCareerDirection] = useState("");
-  const [experienceLevel, setExperienceLevel] = useState("mid");
-  const [workArrangement, setWorkArrangement] = useState("remote");
+  const [experienceLevel, setExperienceLevel] = useState<JobSearchLevel>("entry");
   const [skillsInput, setSkillsInput] = useState("");
   const [activelyLooking, setActivelyLooking] = useState(true);
 
@@ -157,10 +175,8 @@ export default function OnboardingPage() {
       }
       if (parsed.identity.headline) {
         setHeadline(parsed.identity.headline);
-        setTargetRole(parsed.identity.headline);
-      }
-      if (parsed.identity.location) {
-        setLocationPreference(parsed.identity.location);
+        // "Staff Nurse | ICU, 5 years": only the job title can be searched for.
+        setTargetRole((parsed.identity.headline.split(/[|·•–—,]/)[0] ?? "").trim().slice(0, 80));
       }
       if (parsed.skills?.length) {
         const extractedSkillNames = parsed.skills.map((s) => s.name);
@@ -184,7 +200,8 @@ export default function OnboardingPage() {
 
   /* ── Final Submission Handler ───────────────────────────────────────── */
   const handleComplete = async () => {
-    if (!targetRole.trim()) {
+    const [mainRole] = splitList(targetRole);
+    if (!mainRole) {
       setError("Target role is required.");
       setCurrentStep("target");
       return;
@@ -193,24 +210,41 @@ export default function OnboardingPage() {
     setSubmitting(true);
     setError(null);
 
+    const search = { ...place, roles: targetRole, level: experienceLevel };
+    const missing = missingAnswer(search);
+    if (missing) {
+      setError(missing);
+      setSubmitting(false);
+      setCurrentStep("preferences");
+      return;
+    }
+
     const skills = skillsInput
       .split(/[,;\n]+/)
       .map((s) => s.trim())
       .filter(Boolean);
 
     try {
+      // Where someone can work comes first: no search may run without it.
+      if (canSearch && !(await jobSearch.save(search, { automatic: activelyLooking }))) {
+        setCurrentStep("preferences");
+        return;
+      }
       const response = await fetch("/api/onboarding/complete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim() || "Candidate",
           workspaceName: workspaceName.trim() || "My Career Workspace",
-          field,
-          targetRole: targetRole.trim(),
-          careerDirection: careerDirection.trim() || targetRole.trim(),
+          field: field || "Other",
+          targetRole: mainRole,
+          careerDirection: careerDirection.trim() || mainRole,
           experienceLevel,
-          locationPreference: locationPreference.trim(),
-          workArrangement,
+          locationPreference: [place.homeCity.trim(), countryName(place.homeCountry)]
+            .filter(Boolean)
+            .join(", "),
+          workArrangement:
+            place.remote === "only" ? "remote" : place.remote === "no" ? "onsite" : "any",
           skills,
           jobSearchPreferences: {
             activelyLooking,
@@ -226,6 +260,7 @@ export default function OnboardingPage() {
         throw new Error(payload.message ?? "Failed to save onboarding configuration.");
       }
 
+      if (canSearch && activelyLooking) await jobSearch.run();
       await refreshSession();
       router.push("/dashboard");
       router.refresh();
@@ -240,6 +275,7 @@ export default function OnboardingPage() {
     }
   };
 
+  const canSearch = jobSearch.status?.available !== false;
   const currentStepIndex = STEPS.findIndex((s) => s.id === currentStep);
 
   if (loading) {
@@ -397,23 +433,12 @@ export default function OnboardingPage() {
                   type="text"
                   value={headline}
                   onChange={(e) => setHeadline(e.target.value)}
-                  placeholder="e.g. Senior Full-Stack Engineer / Distributed Systems Specialist"
+                  placeholder="e.g. Staff Nurse, Maths Teacher, Accountant"
                   className="field"
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="text-ink font-semibold">
-                  Current Location
-                </label>
-                <input
-                  type="text"
-                  value={locationPreference}
-                  onChange={(e) => setLocationPreference(e.target.value)}
-                  placeholder="e.g. San Francisco, CA / London, UK / Remote"
-                  className="field"
-                />
-              </div>
+              <HomeFields draft={place} onChange={setPlace} />
             </div>
 
             <div className="pt-4 border-t border-line/80 flex justify-between items-center">
@@ -574,9 +599,10 @@ export default function OnboardingPage() {
                 <div className="text-ink-soft">
                   {headline || targetRole || "No headline detected"}
                 </div>
-                {locationPreference && (
+                {place.homeCountry && (
                   <div className="text-ink-soft flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-brand-deep" /> {locationPreference}
+                    <MapPin className="w-3.5 h-3.5 text-brand-deep" />{" "}
+                    {[place.homeCity.trim(), countryName(place.homeCountry)].filter(Boolean).join(", ")}
                   </div>
                 )}
               </div>
@@ -663,6 +689,7 @@ export default function OnboardingPage() {
                   onChange={(e) => setField(e.target.value)}
                   className="field"
                 >
+                  <option value="">Choose a field</option>
                   {INDUSTRIES.map((ind) => (
                     <option key={ind} value={ind}>
                       {ind}
@@ -680,9 +707,10 @@ export default function OnboardingPage() {
                   required
                   value={targetRole}
                   onChange={(e) => setTargetRole(e.target.value)}
-                  placeholder="e.g. Senior Backend Engineer"
+                  placeholder="e.g. Staff Nurse"
                   className="field"
                 />
+                <p className="text-muted">Add more with commas, up to 5.</p>
               </div>
 
               <div className="space-y-1 sm:col-span-2">
@@ -693,7 +721,7 @@ export default function OnboardingPage() {
                   type="text"
                   value={careerDirection}
                   onChange={(e) => setCareerDirection(e.target.value)}
-                  placeholder="e.g. Transitioning toward distributed systems infrastructure and platform engineering"
+                  placeholder="e.g. Moving from general ward to intensive care"
                   className="field"
                 />
               </div>
@@ -733,8 +761,12 @@ export default function OnboardingPage() {
               <button
                 type="button"
                 onClick={() => {
-                  if (!targetRole.trim()) {
+                  if (splitList(targetRole).length === 0) {
                     setError("Please enter your target role title.");
+                    return;
+                  }
+                  if (splitList(targetRole).length > 5) {
+                    setError("Add up to 5 job titles.");
                     return;
                   }
                   setError(null);
@@ -753,45 +785,30 @@ export default function OnboardingPage() {
           <div className="space-y-4 text-xs">
             <div>
               <h2 className="text-lg font-bold text-ink tracking-tight mb-1">
-                Job Preferences &amp; Skills
+                Where you can work
               </h2>
               <p className="text-xs text-muted">
-                Configure your search filters and verified skills baseline.
+                You&apos;ll only be shown jobs you can take.
               </p>
             </div>
 
             <div className="space-y-3 pt-2">
-              <div className="space-y-1">
-                <label className="text-ink font-semibold">
-                  Work Arrangement Preference
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {WORK_ARRANGEMENTS.map((arr) => (
-                    <button
-                      key={arr.id}
-                      type="button"
-                      onClick={() => setWorkArrangement(arr.id)}
-                      className={`rounded-lg border p-2 text-left transition-all cursor-pointer ${
-                        workArrangement === arr.id
-                          ? "border-brand bg-mint-soft text-brand-deep font-semibold "
-                          : "border-line bg-white text-ink-soft hover:text-ink hover:bg-canvas"
-                      }`}
-                    >
-                      <div className="font-medium text-xs">{arr.label}</div>
-                      <div className="text-2xs text-muted">{arr.desc}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <WorkPlaceFields
+                draft={place}
+                onChange={(next) => {
+                  setPlace(next);
+                  setError(null);
+                }}
+              />
 
               <div className="space-y-1">
                 <label className="text-ink font-semibold">
-                  Core Skills &amp; Technologies (Comma-separated)
+                  Your main skills (comma-separated)
                 </label>
                 <textarea
                   value={skillsInput}
                   onChange={(e) => setSkillsInput(e.target.value)}
-                  placeholder="e.g. TypeScript, React, Next.js, Node.js, PostgreSQL, Docker, AWS"
+                  placeholder="e.g. Patient Care, Triage, Wound Care"
                   className="field h-20 resize-none leading-relaxed"
                 />
               </div>
@@ -799,10 +816,10 @@ export default function OnboardingPage() {
               <div className="rounded-xl border border-line/80 bg-canvas p-3.5 flex items-center justify-between">
                 <div>
                   <div className="font-semibold text-ink">
-                    Actively Job Searching
+                    Find jobs for me every day
                   </div>
                   <div className="text-2xs text-muted">
-                    Prioritize fresh postings and auto-computed match ranking in Job Radar.
+                    New jobs appear in Job Radar. You can switch this off in Settings.
                   </div>
                 </div>
                 <input
@@ -825,18 +842,64 @@ export default function OnboardingPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setError(null);
-                  setCurrentStep("workspace");
+                  const missing = missingPlace(place);
+                  setError(missing);
+                  if (!missing) setCurrentStep(canSearch ? "sources" : "workspace");
                 }}
                 className="btn btn-primary"
               >
-                Workspace Setup <ArrowRight className="w-4 h-4" />
+                Continue <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </div>
         )}
 
-        {/* ── STEP 7: WORKSPACE SETUP & LAUNCH ──────────────────────────── */}
+        {/* ── STEP 7: JOB SITES ─────────────────────────────────────────── */}
+        {currentStep === "sources" && (
+          <div className="space-y-4">
+            <div>
+              <h2 className="text-lg font-bold text-ink tracking-tight mb-1">More job sites</h2>
+              <p className="text-sm text-ink-soft">
+                Remote jobs are searched for free. To find on-site jobs too, add one of these keys.
+                You can also do this later in Settings.
+              </p>
+            </div>
+            {jobSearch.error && (
+              <p role="alert" className="rounded-xl border border-danger-line bg-danger-wash px-4 py-3 text-sm text-danger">
+                {jobSearch.error}
+              </p>
+            )}
+            <SourceKeys
+              saved={jobSearch.status?.keys ?? { apify: false, adzuna: false }}
+              busy={jobSearch.busy}
+              onAdd={jobSearch.addKey}
+            />
+            <div className="pt-4 border-t border-line/80 flex justify-between items-center">
+              <button
+                type="button"
+                onClick={() => setCurrentStep("preferences")}
+                className="text-xs text-muted hover:text-ink flex items-center gap-1 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Back
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setCurrentStep("workspace");
+                }}
+                className="btn btn-primary"
+              >
+                {jobSearch.status?.keys.apify || jobSearch.status?.keys.adzuna
+                  ? "Continue"
+                  : "Continue without a key"}{" "}
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ── STEP 8: WORKSPACE SETUP & LAUNCH ──────────────────────────── */}
         {currentStep === "workspace" && (
           <div className="space-y-4 text-xs">
             <div>
@@ -874,8 +937,8 @@ export default function OnboardingPage() {
                     <span className="text-ink font-medium">Industry:</span> {field}
                   </div>
                   <div>
-                    <span className="text-ink font-medium">Work Arrangement:</span>{" "}
-                    {workArrangement}
+                    <span className="text-ink font-medium">Looking in:</span>{" "}
+                    {place.countries.map((country) => countryName(country.code)).join(", ")}
                   </div>
                 </div>
               </div>
@@ -884,7 +947,7 @@ export default function OnboardingPage() {
             <div className="pt-4 border-t border-line/80 flex justify-between items-center">
               <button
                 type="button"
-                onClick={() => setCurrentStep("preferences")}
+                onClick={() => setCurrentStep(canSearch ? "sources" : "preferences")}
                 className="text-xs text-muted hover:text-ink flex items-center gap-1 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> Back

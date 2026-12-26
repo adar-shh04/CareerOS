@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 
 import type { MasterCareerProfile } from '../career-profile/career-profile.types';
+import { readPlaces } from '../job-search/places';
+import { isWantedWork } from '../job-search/professions';
+import { judgePlace, type SearchWishes } from '../job-search/suitability';
 import type { ResumeProfile } from '../resume-profile/resume-profile.types';
 import type { CanonicalJob, MatchInput, MatchOutput } from './jobs.types';
 import { DEFAULT_WEIGHTS } from './jobs.types';
@@ -34,14 +37,20 @@ export class JobMatchingService {
       job,
       masterProfile,
       resumeProfile,
+      wishes,
       weights = DEFAULT_WEIGHTS,
     } = input;
 
     const requirements = resolveJobRequirements(job);
     const skillResult = this.scoreSkills(job, masterProfile, resumeProfile);
-    const roleScore = this.scoreRole(job, masterProfile, resumeProfile);
+    const roleScore = this.scoreRole(
+      job,
+      masterProfile,
+      resumeProfile,
+      wishes?.roles,
+    );
     const experienceScore = this.scoreExperience(requirements, masterProfile);
-    const locationScore = this.scoreLocation(job, masterProfile);
+    const locationScore = this.scoreLocation(job, masterProfile, wishes);
     const seniorityScore = this.scoreSeniority(requirements, masterProfile);
 
     const dimensionScores = {
@@ -224,12 +233,14 @@ export class JobMatchingService {
     job: CanonicalJob,
     profile: MasterCareerProfile,
     resumeProfile?: ResumeProfile,
+    wantedRoles: string[] = [],
   ): number {
     const jobTitle = this.normalize(job.title);
 
     // Pull role signals: most recent experience titles + resume profile roleFocus.
     const roleSources: string[] = [
       ...profile.experiences.map((e) => this.normalize(e.title)),
+      ...wantedRoles.map((role) => this.normalize(role)),
     ];
 
     if (resumeProfile?.roleFocus) {
@@ -247,6 +258,11 @@ export class JobMatchingService {
       const union = new Set([...jobTokens, ...roleTokens]).size;
       const jaccard = union > 0 ? overlap / union : 0;
       if (jaccard > bestScore) bestScore = jaccard;
+    }
+
+    // "Registered Nurse" and "Staff Nurse" share one word but are one job.
+    if (wantedRoles.length > 0 && isWantedWork(job.title, wantedRoles)) {
+      bestScore = Math.max(bestScore, 0.7);
     }
 
     // Give a floor of 0.2 so even unrelated titles aren't completely discarded
@@ -272,7 +288,27 @@ export class JobMatchingService {
   private scoreLocation(
     job: CanonicalJob,
     profile: MasterCareerProfile,
+    wishes?: SearchWishes | null,
   ): number {
+    if (wishes) {
+      const countries = job.countries?.length
+        ? job.countries
+        : readPlaces(job.location).countries;
+      const verdict = judgePlace(
+        {
+          title: job.title,
+          location: job.location,
+          description: job.description ?? '',
+          isRemote: job.isRemote,
+          countries,
+          worldwide: job.worldwide ?? false,
+        },
+        wishes,
+      );
+      if (verdict.suitable) return verdict.needsVisa ? 0.5 : 1.0;
+      return verdict.reason === 'location_unclear' ? 0.5 : 0.1;
+    }
+
     // Remote job always scores 1 — location is irrelevant.
     if (job.isRemote || job.remotePolicy === 'REMOTE') return 1.0;
 

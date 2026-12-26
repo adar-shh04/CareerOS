@@ -71,8 +71,8 @@
 ## 4. Job Intelligence
 
 - [x] Canonical `Job` model with normalization, deduplication, and workspace state.
-- [x] `ApifyLinkedInAdapter` — LinkedIn job scraper via Apify REST API.
-- [x] Platform `APIFY_API_TOKEN` environment variable support.
+- [x] Job search across Himalayas, Adzuna, and Indeed, LinkedIn and Naukri through Apify. Replaced `ApifyLinkedInAdapter` (its scraper was withdrawn).
+- [x] Each workspace's own Apify or Adzuna key, or shared ones set on the server.
 - [x] `JobNormalizationService` — title, company, location, remote, skills, salary, employment type.
 - [x] `JobDeduplicationService` — SHA-256 fingerprint of normalized `company|title|location`.
 - [x] Multi-dimensional deterministic job matching (skill, role, experience, location, seniority scores).
@@ -80,8 +80,8 @@
 - [x] Workspace job states: discovered, saved, dismissed, applied.
 - [x] `saveJob`, `dismissJob`, `restoreJob`, `applyToJob` REST endpoints.
 - [x] Job Radar UI: listing, filtering, search, save/dismiss, job detail drawer.
-- [x] `POST /workspaces/:id/jobs/ingest` — trigger Apify ingestion.
-- [x] Auto-derive ingestion search query from Master Career Profile headline (multi-field; not hardcoded SWE).
+- [x] `POST /workspaces/:id/job-search/run` — search for jobs.
+- [x] Searches use the job titles, countries, cities, remote choice and level people give. Jobs they can't take are never shown.
 - [ ] Additional source adapters (Greenhouse, Lever, Ashby, Workday).
 - [ ] User-managed saved searches and recommendation queue UI.
 - [ ] Configurable Opportunity Score weights exposed in UI.

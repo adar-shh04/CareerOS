@@ -86,8 +86,8 @@
 
 ## Job Radar
 
-- [x] `ApifyLinkedInAdapter` — LinkedIn job scraper via Apify REST API.
-- [x] Platform `APIFY_API_TOKEN` environment variable (no per-user key required).
+- [x] Job search across Himalayas, Adzuna, and Indeed, LinkedIn and Naukri through Apify. Replaced `ApifyLinkedInAdapter` (its scraper was withdrawn).
+- [x] Each workspace's own Apify or Adzuna key, or shared ones set on the server.
 - [x] `JobNormalizationService` — normalizes title, company, location, remote, skills, salary, employment type.
 - [x] `JobDeduplicationService` — SHA-256 fingerprint of `normalized(company|title|location)`.
 - [x] `PrismaJobsRepository` — canonical job storage with upsert-by-fingerprint.
@@ -98,8 +98,8 @@
 - [x] `saveJob`, `dismissJob`, `restoreJob`, `applyToJob` endpoints.
 - [x] `recommendResumeProfile()` — picks best-matching Resume Profile for a job.
 - [x] `createTargetedResumeVersion()` — creates a Resume Version targeting a specific job.
-- [x] Job ingestion auto-derives search query from Master Career Profile headline if none provided.
-- [x] REST: `GET /workspaces/:id/jobs`, `POST /workspaces/:id/jobs/ingest`, `POST /workspaces/:id/jobs/:jobId/apply`.
+- [x] Searches use the job titles, countries, cities, remote choice and level people give. Jobs they can't take are never shown.
+- [x] REST: `GET /workspaces/:id/jobs`, `POST /workspaces/:id/job-search/run`, `POST /workspaces/:id/jobs/:jobId/apply`.
 - [x] Manual job entry, private to the workspace, with duplicate detection (T-01).
 - [x] Import a public job URL into a draft for review (T-07).
 - [x] Keyword coverage with evidence locations (T-06), awaiting owner review.

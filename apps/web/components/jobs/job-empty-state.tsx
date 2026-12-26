@@ -1,6 +1,6 @@
 "use client";
 
-import { Briefcase, ClipboardPaste, Sparkles } from "lucide-react";
+import { Briefcase, ClipboardPaste } from "lucide-react";
 import React from "react";
 
 interface JobEmptyStateProps {
@@ -15,9 +15,8 @@ interface JobEmptyStateProps {
   onShowDismissed?: () => void;
   /** Open the Add Job dialog. */
   onAddJob?: () => void;
-  /** Fetch live market jobs (optional; needs an ingestion token). */
-  onFetchLive?: () => void;
-  fetchingLive?: boolean;
+  /** A job search is running, so jobs may appear any moment. */
+  searching?: boolean;
 }
 
 export function JobEmptyState({
@@ -28,8 +27,7 @@ export function JobEmptyState({
   dismissedHidden = false,
   onShowDismissed,
   onAddJob,
-  onFetchLive,
-  fetchingLive = false,
+  searching = false,
 }: JobEmptyStateProps) {
   // Not a new workspace: every job was dismissed and dismissed jobs are
   // hidden. Offer to bring them back instead of the first-run onboarding.
@@ -79,7 +77,7 @@ export function JobEmptyState({
         <Briefcase className="w-12 h-12 text-line-strong mx-auto" />
         <div className="space-y-1.5">
           <h3 className="text-lg font-bold text-ink">
-            No active jobs yet
+            {searching ? "Looking for jobs…" : "No jobs yet"}
           </h3>
           <p className="text-sm text-muted max-w-md mx-auto">
             Add a job you are interested in and CareerOS will score it against
@@ -96,24 +94,7 @@ export function JobEmptyState({
             <ClipboardPaste className="w-3.5 h-3.5" />
             Paste your first job
           </button>
-          {onFetchLive && (
-            <button
-              type="button"
-              onClick={onFetchLive}
-              disabled={fetchingLive}
-              className="btn btn-secondary"
-            >
-              <Sparkles
-                className={`w-3.5 h-3.5 ${fetchingLive ? "animate-spin" : ""}`}
-              />
-              {fetchingLive ? "Fetching…" : "Fetch live market jobs"}
-            </button>
-          )}
         </div>
-        <p className="text-2xs text-muted max-w-md mx-auto">
-          Live market jobs are optional and need an Apify API token in your
-          server configuration. Pasting a job works without any setup.
-        </p>
       </div>
     );
   }

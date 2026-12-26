@@ -128,31 +128,6 @@ export class JobsController {
   }
 
   /**
-   * POST /workspaces/:workspaceId/jobs/ingest
-   * Trigger real job ingestion from an external source adapter (e.g. Apify/LinkedIn).
-   * Normalizes, deduplicates, stores canonical jobs, and returns ingestion stats + enriched jobs.
-   */
-  @Post('ingest')
-  @HttpCode(HttpStatus.OK)
-  async ingestJobs(
-    @Param('workspaceId') workspaceId: string,
-    @Body()
-    body?: {
-      query?: string;
-      location?: string;
-      limit?: number;
-      source?: string;
-    },
-  ) {
-    return this.jobsService.ingestJobs(workspaceId, {
-      query: body?.query,
-      location: body?.location,
-      limit: body?.limit,
-      source: body?.source,
-    });
-  }
-
-  /**
    * POST /workspaces/:workspaceId/jobs/:jobId/match
    * Explicitly run the deterministic matching engine for one job × workspace.
    * Accepts an optional resumeProfileId and weight overrides in the body.

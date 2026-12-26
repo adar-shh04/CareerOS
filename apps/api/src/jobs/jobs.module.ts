@@ -3,7 +3,6 @@ import { Module } from '@nestjs/common';
 import { ApplicationsModule } from '../applications/applications.module';
 import { CareerProfileModule } from '../career-profile/career-profile.module';
 import { ResumeProfileModule } from '../resume-profile/resume-profile.module';
-import { ApifyLinkedInAdapter } from './ingestion/apify-linkedin.adapter';
 import { JobDeduplicationService } from './ingestion/job-deduplication.service';
 import { JobIngestionService } from './ingestion/job-ingestion.service';
 import { JobNormalizationService } from './ingestion/job-normalization.service';
@@ -23,7 +22,6 @@ import { PrismaJobsRepository } from './prisma-jobs.repository';
     JobMatchingService,
     JobNormalizationService,
     JobDeduplicationService,
-    ApifyLinkedInAdapter,
     JobIngestionService,
     JobAnalysisService,
     JobsService,
@@ -35,6 +33,8 @@ import { PrismaJobsRepository } from './prisma-jobs.repository';
     JobMatchingService,
     JobIngestionService,
     JobAnalysisService,
+    JobNormalizationService,
+    JobDeduplicationService,
     PrismaJobsRepository,
   ],
 })

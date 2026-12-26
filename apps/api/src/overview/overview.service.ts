@@ -4,6 +4,8 @@ import { APPLICATION_STATUSES } from '@repo/types';
 
 import { AiCapabilityService } from '../byok/ai-capability.service';
 import { PrismaService } from '../database/prisma.service';
+import { findWishes } from '../job-search/search-wishes';
+import { takeableJobs } from '../job-search/takeable-jobs';
 import { EMAIL_JOB_SOURCE } from '../jobs/job-source';
 import { JobsService } from '../jobs/jobs.service';
 
@@ -59,8 +61,7 @@ export class OverviewService {
     const topJob = topJobs.at(0);
 
     const visibleJob = {
-      OR: [{ ownerOrganizationId: null }, { ownerOrganizationId: workspaceId }],
-      source: { not: EMAIL_JOB_SOURCE },
+      ...takeableJobs(workspaceId, await findWishes(this.prisma, workspaceId)),
       workspaceStates: {
         none: { organizationId: workspaceId, isDismissed: true },
       },

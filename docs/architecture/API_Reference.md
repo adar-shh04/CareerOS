@@ -133,11 +133,22 @@ List jobs with automatic matching against the Master Career Profile. Results sor
 
 **Query params:** `query`, `location`, `remote` (boolean), `limit`, `offset`, `skills[]`, `status`.
 
-### `POST /workspaces/:workspaceId/jobs/ingest`
-Trigger job ingestion via the Apify LinkedIn adapter. If `APIFY_API_TOKEN` is not configured, returns a clear error.
+### `GET /workspaces/:workspaceId/job-search`
+What the workspace is looking for, which keys it has, whether a search is running and how the last one went.
 
-**Body:** `{ query?, location?, limit?, source? }`  
-**Note:** If `query` is omitted, derives it from the Master Career Profile headline (multi-field, not hardcoded to SWE).
+### `PUT /workspaces/:workspaceId/job-search`
+Save what to look for. Found jobs that no longer fit, and that nobody saved, dismissed or tracked, are removed.
+
+**Body:** `{ homeCountry, homeCity?, countries: [{ code, needsVisa }], cities[], remote: "yes" | "only" | "no", roles[], level, automatic?, monthlyLimitUsd? }`. Countries are ISO two-letter codes.
+
+### `POST /workspaces/:workspaceId/job-search/run`
+Start a search in the background (202). Returns 400 before the setup is saved and 409 while one is running.
+
+### `PUT /workspaces/:workspaceId/job-search/keys`
+Check and store a key. **Body:** `{ provider: "apify" | "adzuna", key }`. Adzuna keys are `appId:appKey`.
+
+### `DELETE /workspaces/:workspaceId/job-search/keys/:provider`
+Remove a key.
 
 ### `GET /workspaces/:workspaceId/jobs/:jobId`
 Return a single job with match result and workspace state.

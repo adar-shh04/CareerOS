@@ -5,6 +5,8 @@ import { Briefcase, Plus, Radar, RefreshCw, } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { SearchSummary } from "@/components/job-search/search-summary";
+import { useJobSearch } from "@/components/job-search/use-job-search";
 import { PageHeader } from "@/components/ui/page-header";
 import type { TrackedApplication } from "@/lib/api";
 
@@ -218,34 +220,10 @@ export function JobBoard({
   const [addJobOpen, setAddJobOpen] = useState(false);
   // The API returned nothing only because every job is dismissed (and hidden).
   const [hasHiddenDismissed, setHasHiddenDismissed] = useState(false);
-  const [ingesting, setIngesting] = useState(false);
-  const [ingestError, setIngestError] = useState<string | null>(null);
-
-  const handleIngestJobs = async () => {
-    setIngesting(true);
-    setIngestError(null);
-    try {
-      const response = await fetch("/api/jobs/ingest", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: searchQuery || "Software Engineer", limit: 20 }),
-      });
-      if (response.ok) {
-        runSearch(searchQuery);
-      } else {
-        const body = (await response.json().catch(() => ({}))) as {
-          message?: string;
-        };
-        setIngestError(
-          body.message ?? "Live jobs could not be fetched. Try again in a minute.",
-        );
-      }
-    } catch {
-      setIngestError("CareerOS could not be reached. Check your connection and try again.");
-    } finally {
-      setIngesting(false);
-    }
-  };
+  const jobSearch = useJobSearch(() => {
+    void fetchJobs();
+  });
+  const canSearch = jobSearch.status?.available === true && jobSearch.status.setup !== null;
 
   const loadMoreButton =
     hasMore && !loading && !error ? (
@@ -291,10 +269,7 @@ export function JobBoard({
       onAddJob={() => {
         setAddJobOpen(true);
       }}
-      onFetchLive={() => {
-        void handleIngestJobs();
-      }}
-      fetchingLive={ingesting}
+      searching={jobSearch.status?.running}
     />
   );
 
@@ -333,7 +308,7 @@ export function JobBoard({
     <div ref={containerRef} className="flex w-full flex-col gap-6">
       <PageHeader
         title="Job Radar"
-        description="Every job you've added, ranked by how well it fits your profile."
+        description="Jobs you can take, ranked by how well they fit your profile."
         actions={
           <>
             <button
@@ -347,17 +322,19 @@ export function JobBoard({
             >
               <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                void handleIngestJobs();
-              }}
-              disabled={ingesting}
-              className="btn btn-secondary"
-            >
-              <Radar className={`h-4 w-4 ${ingesting ? "animate-spin" : ""}`} />
-              {ingesting ? "Finding jobs…" : "Find live jobs"}
-            </button>
+            {canSearch && (
+              <button
+                type="button"
+                onClick={() => {
+                  void jobSearch.run();
+                }}
+                disabled={jobSearch.busy || jobSearch.status?.running}
+                className="btn btn-secondary"
+              >
+                <Radar className="h-4 w-4" />
+                {jobSearch.status?.running ? "Searching…" : "Search now"}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -372,19 +349,12 @@ export function JobBoard({
         }
       />
 
-      {/* Ingestion Error Alert */}
-      {ingestError && (
-        <div className="flex items-center justify-between gap-3 p-3.5 rounded-lg bg-danger-wash border border-danger-line text-danger text-xs">
-          <span>{ingestError}</span>
-          <button
-            type="button"
-            onClick={() => setIngestError(null)}
-            className="text-danger hover:text-danger font-bold px-1.5 py-0.5"
-          >
-            ✕
-          </button>
-        </div>
+      {jobSearch.error && (
+        <p role="alert" className="rounded-xl border border-danger-line bg-danger-wash px-4 py-3 text-sm text-danger">
+          {jobSearch.error}
+        </p>
       )}
+      {jobSearch.status && <SearchSummary status={jobSearch.status} />}
 
       {/* Controls Bar */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">

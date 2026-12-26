@@ -21,6 +21,7 @@ import { DemoModule } from './demo/demo.module';
 import { FeedbackModule } from './feedback/feedback.module';
 import { GmailModule } from './gmail/gmail.module';
 import { InsightsModule } from './insights/insights.module';
+import { JobSearchModule } from './job-search/job-search.module';
 import { JobsModule } from './jobs/jobs.module';
 import { OverviewModule } from './overview/overview.module';
 import { ResumeProfileModule } from './resume-profile/resume-profile.module';
@@ -52,6 +53,7 @@ const envFilePaths = envCandidates.filter(
     CareerProfileModule,
     ResumeProfileModule,
     JobsModule,
+    JobSearchModule,
     ApplicationsModule,
     GmailModule,
     AiCoachModule,

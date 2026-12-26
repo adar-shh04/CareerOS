@@ -170,21 +170,21 @@ try {
     assert.equal(response.status, 403, `user B must be denied ${method} ${path}`);
   }
 
-  // Verify live ingestion without APIFY_API_TOKEN is explicitly rejected with 400
-  const unconfiguredIngest = await userA.request(
-    'POST',
-    `/workspaces/${organizationA.id}/jobs/ingest`,
-    { query: 'Software Engineer', limit: 5 },
-  );
-  assert.equal(
-    unconfiguredIngest.status,
-    400,
-    'Live ingestion without API token must return 400 Bad Request',
-  );
-  assert.ok(
-    unconfiguredIngest.body?.message?.includes('Apify API token is not configured'),
-    'Must return explicit configuration error message',
-  );
+  // Nothing is searched until someone has said where they live and can work.
+  const searchPath = `/workspaces/${organizationA.id}/job-search`;
+  const tooEarly = await userA.request('POST', `${searchPath}/run`);
+  assert.equal(tooEarly.status, 400, 'A search without a country must be refused');
+  const badCountry = await userA.request('PUT', searchPath, {
+    homeCountry: 'India',
+    countries: [],
+    cities: [],
+    remote: 'yes',
+    roles: ['Teacher'],
+    level: 'entry',
+  });
+  assert.equal(badCountry.status, 400, 'Countries must be codes, and at least one');
+  const otherWorkspace = await userB.request('GET', searchPath);
+  assert.equal(otherWorkspace.status, 403, 'user B must not see what user A is looking for');
 
   // Setup direct DB connection for lifecycle test job and concurrency checks
   const dbPool = new Pool({ connectionString: databaseUrl });
@@ -247,20 +247,12 @@ try {
   // ── Concurrency & Ingestion Race-Safety Verification ───────────────────
   console.log('Testing concurrency and canonical job ingestion race-safety...');
 
-  // Test Case 1: 10 concurrent HTTP ingestion requests without token return 400 without crashing server (0 HTTP 500s)
-  const concurrentIngestionPromises = Array.from({ length: 10 }, () =>
-    userA.request('POST', `/workspaces/${organizationA.id}/jobs/ingest`, {
-      query: 'Software Engineer',
-      limit: 5,
-    }),
+  // Test Case 1: 10 concurrent searches without a setup are all refused, never a 500
+  const concurrentSearches = await Promise.all(
+    Array.from({ length: 10 }, () => userA.request('POST', `${searchPath}/run`)),
   );
-  const concurrentIngestionResults = await Promise.all(concurrentIngestionPromises);
-  for (const res of concurrentIngestionResults) {
-    assert.equal(
-      res.status,
-      400,
-      'Concurrent unconfigured ingestion must return 400 (never 500 or silent success)',
-    );
+  for (const res of concurrentSearches) {
+    assert.equal(res.status, 400, 'A search without a setup must return 400');
   }
 
   // Test Case 2: 10 concurrent requests for SAME (source, externalId)

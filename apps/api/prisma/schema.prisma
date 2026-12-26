@@ -106,6 +106,7 @@ model Organization {
   applications   Application[]
   gmailAccount   GmailAccount?
   emailEvents    EmailEvent[]
+  jobSearch      JobSearch?
 
   @@map("organizations")
 }
@@ -415,6 +416,11 @@ model Job {
   /// NULL = shared catalog job (seeded / ingested), visible to every workspace.
   /// Set = private job a workspace added by hand; visible to that workspace only.
   ownerOrganizationId String?             @map("owner_organization_id") @db.Uuid
+  /// ISO country codes. On-site: where the job is. Remote: who may apply.
+  /// Empty = not known, which the country check treats as "can't take it".
+  countries           String[]            @default([])
+  /// Remote and open to applicants from any country.
+  worldwide           Boolean             @default(false)
   createdAt           DateTime            @default(now()) @map("created_at")
   updatedAt           DateTime            @updatedAt @map("updated_at")
   ownerOrganization   Organization?       @relation("OrganizationOwnedJobs", fields: [ownerOrganizationId], references: [id], onDelete: Cascade)
@@ -602,4 +608,37 @@ model EmailEvent {
   @@index([organizationId, state])
   @@index([applicationId])
   @@map("email_events")
+}
+
+/// What work a workspace is looking for and where it can take it, plus how the
+/// last search went. One per workspace; no search runs without it.
+model JobSearch {
+  id              String       @id @default(uuid()) @db.Uuid
+  organizationId  String       @unique @map("organization_id") @db.Uuid
+  /// Where the person lives (ISO code). Remote jobs must be open to it.
+  homeCountry     String       @map("home_country")
+  homeCity        String?      @map("home_city")
+  /// [{ code, needsVisa }]: countries they want to work in.
+  countries       Json
+  /// On-site jobs in the home country only in these cities; empty = anywhere.
+  cities          String[]     @default([])
+  /// "yes" | "only" | "no"
+  remote          String
+  roles           String[]
+  /// "entry" | "mid" | "senior" | "lead" | "executive"
+  level           String
+  /// Search by itself once a day.
+  automatic       Boolean      @default(true)
+  /// Most the Apify key may spend in a month, everything on that account included.
+  monthlyLimitUsd Float        @default(4) @map("monthly_limit_usd")
+  /// Set while a search runs.
+  runningSince    DateTime?    @map("running_since")
+  lastRunAt       DateTime?    @map("last_run_at")
+  /// What the last search found, left out and why.
+  lastReport      Json?        @map("last_report")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("job_searches")
 }
