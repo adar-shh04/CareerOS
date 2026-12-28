@@ -9,7 +9,7 @@ services:
     region: singapore # keep the database here too; cannot be changed later
     plan: free # sleeps after 15 idle minutes; "starter" stays awake
     # Brings the database up to date, then starts.
-    dockerCommand: sh -c "corepack pnpm --filter careeros-api db:migrate && corepack pnpm --filter careeros-api start:prod"
+    dockerCommand: corepack pnpm --filter careeros-api start:hosted
     healthCheckPath: /health
     envVars:
       - key: DEMO_MODE
