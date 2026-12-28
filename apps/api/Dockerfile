@@ -10,7 +10,7 @@ RUN corepack pnpm install --frozen-lockfile
 
 ENV DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/placeholder"
 
-RUN corepack pnpm --filter careeros-api build
+RUN corepack pnpm --filter "careeros-api..." build
 
 FROM node:24-alpine AS runtime
 
