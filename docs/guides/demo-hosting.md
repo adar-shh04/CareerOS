@@ -12,7 +12,9 @@ Do the steps in this order. Never point the demo at a database that holds real a
 
 ## 1. Database (Neon)
 
-Create a project and copy the connection string. It starts with `postgresql://`.
+Create a project in **AWS Asia Pacific (Singapore)**, the same region as the API in `render.yaml`. Copy the connection string with connection pooling turned off. It starts with `postgresql://`.
+
+To host somewhere else, change `region` in `render.yaml` before the first deploy. Render cannot move a service afterwards.
 
 ## 2. API (Render)
 
@@ -44,7 +46,8 @@ The API creates its own tables when it starts.
    | `CAREEROS_API_URL` | The Render address, without a slash at the end |
    | `DEMO_MODE` | `true` |
 
-3. Deploy, then put the website's address into `CORS_ORIGIN` and `BETTER_AUTH_URL` on Render.
+3. In the project settings, set the function region to Singapore, so the website is close to the API.
+4. Deploy, then put the website's address into `CORS_ORIGIN` and `BETTER_AUTH_URL` on Render.
 
 ## 4. Check it
 
