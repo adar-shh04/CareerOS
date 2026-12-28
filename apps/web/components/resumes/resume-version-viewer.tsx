@@ -4,7 +4,6 @@ import type { ResumeProfile, ResumeVersion } from "@repo/types";
 import {
   ArrowLeft,
   Loader2,
-  Printer,
 } from "lucide-react";
 import Link from "next/link";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -139,17 +138,6 @@ export function ResumeVersionViewer({
           <ArrowLeft className="w-4 h-4" />
           <span>Back to {profile?.name ?? "Profile Workspace"}</span>
         </Link>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="btn btn-secondary btn-sm"
-          >
-            <Printer className="w-3.5 h-3.5 text-muted" />
-            <span>Print / PDF</span>
-          </button>
-        </div>
       </div>
 
       {/* Hero Header */}

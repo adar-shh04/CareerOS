@@ -9,6 +9,7 @@ import {
   Check,
   Code2,
   Copy,
+  Download,
   Eye,
   FileCode,
   Loader2,
@@ -24,6 +25,7 @@ import {
   compileLatexToHtml,
   generateLatexFromProfile,
 } from "@/lib/latex-engine";
+import { downloadResumePdf, resumeFileName } from "@/lib/resume-pdf";
 
 interface ResumePreviewProps {
   masterProfile: MasterCareerProfile | null;
@@ -59,6 +61,8 @@ export function ResumePreview({
   const [copied, setCopied] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   // Derive initial LaTeX: user's profile latexSource > generate from master profile
   const profileData = selectedVersion?.masterProfileSnapshot ?? masterProfile;
@@ -87,6 +91,29 @@ export function ResumePreview({
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleDownload = async () => {
+    setIsDownloading(true);
+    setDownloadError(null);
+    try {
+      await downloadResumePdf(
+        latexSource,
+        resumeFileName(
+          profileData?.identity.fullName,
+          selectedVersion?.targetRole ?? selectedProfile?.roleFocus ?? "Resume",
+          selectedVersion?.targetCompany,
+        ),
+      );
+    } catch (err) {
+      setDownloadError(
+        err instanceof Error
+          ? err.message
+          : "The PDF couldn't be made. Please try again.",
+      );
+    } finally {
+      setIsDownloading(false);
+    }
   };
 
   const handleCopyCode = async () => {
@@ -286,10 +313,35 @@ export function ResumePreview({
             className="btn btn-secondary btn-sm"
           >
             <Printer className="w-3.5 h-3.5" />
-            Print / PDF
+            Print
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              void handleDownload();
+            }}
+            disabled={isDownloading || !latexSource}
+            className="btn btn-primary btn-sm"
+          >
+            {isDownloading ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Download className="w-3.5 h-3.5" />
+            )}
+            {isDownloading ? "Making PDF…" : "Download PDF"}
           </button>
         </div>
       </div>
+
+      {downloadError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-danger-line bg-danger-wash p-3.5 text-xs text-danger print:hidden"
+        >
+          {downloadError}
+        </p>
+      )}
 
       {/* Main Workspace: Rendered and/or Code */}
       <div

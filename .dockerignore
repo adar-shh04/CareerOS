@@ -8,12 +8,15 @@ pnpm-store
 
 # Turbo
 .turbo
+**/.turbo
 
 # Next.js
 .next
+**/.next
 
 # Build output
 dist
+**/dist
 coverage
 
 # Git
@@ -23,6 +26,8 @@ coverage
 # Environment
 .env
 .env.*
+**/.env
+**/.env.*
 
 # Logs
 *.log

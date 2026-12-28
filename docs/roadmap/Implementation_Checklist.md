@@ -62,7 +62,7 @@
 - [x] `POST /workspaces/:id/resume-profiles/parse` — upload PDF/DOCX/TXT; heuristic + optional AI extraction.
 - [x] Resume Version audit records (masterProfileSnapshot, selectedRecordIds, jobAnalysisEvidence, matchResult).
 - [x] Applications reference `resumeProfileId` directly — no ResumeVersion required for applying.
-- [ ] LaTeX PDF export — source stored; external compiler not yet integrated.
+- [x] LaTeX PDF export, compiled on the server.
 - [ ] Resume Studio full editor UI — frontend shell exists; editor not built.
 - [ ] Cover letter templates and personalization.
 

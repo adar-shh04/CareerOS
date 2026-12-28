@@ -22,6 +22,14 @@ CareerOS leverages and builds upon the following open-source projects and librar
 
 ---
 
+## 3. TinyTeX and TeX Live
+
+- **Website:** `https://yihui.org/tinytex` and `https://tug.org/texlive`
+- **License:** TinyTeX is GPL-2; each TeX Live package has its own free licence
+- **Usage in CareerOS:** Installed in the API's Docker image as a separate program (`pdflatex`) that makes resume PDFs. No TeX code is part of this repository.
+
+---
+
 ### Notice & License Terms
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:

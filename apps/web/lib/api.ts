@@ -883,6 +883,24 @@ export async function workspaceRequest<T>(
   return parseResponse<T>(response);
 }
 
+/** The PDF made from this LaTeX. */
+export async function createResumePdf(
+  sessionCookie: string,
+  workspaceId: string,
+  latexSource: unknown,
+): Promise<ArrayBuffer> {
+  const response = await fetch(`${getWorkspacePath(workspaceId)}/resume-pdf`, {
+    method: "POST",
+    headers: { Cookie: sessionCookie, "Content-Type": "application/json" },
+    body: JSON.stringify({ latexSource }),
+    cache: "no-store",
+  });
+
+  return response.ok
+    ? response.arrayBuffer()
+    : parseResponse<ArrayBuffer>(response);
+}
+
 export async function deleteApplication(
   sessionCookie: string,
   workspaceId: string,

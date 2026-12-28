@@ -6,6 +6,11 @@ CareerOS is an open-source, self-hostable, multi-tenant Career Operating System.
 Goal:
 Reduce repetitive job-search work and increase interview probability.
 
+## Product direction
+Read `docs/decisions/Product_Memory.md` before starting work. It records what the owner wants and why.
+When the owner describes how the product should behave, add it there in the same piece of work, and keep the state column true.
+This repository is public: never record personal details, contacts, email content or keys.
+
 ## Repository
 Monorepo:
 - Turborepo

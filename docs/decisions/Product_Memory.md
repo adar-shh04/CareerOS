@@ -1,7 +1,7 @@
 # CareerOS Product Memory
 
-**Version:** 1.2  
-**Last updated:** 2026-12-25  
+**Version:** 1.3  
+**Last updated:** 2026-12-29  
 **Status:** Living document
 
 ## Identity and mission
@@ -12,6 +12,25 @@
 - **Mission:** Automate repetitive job-search work so people can invest their judgment in applying, networking, interviewing, and deciding.
 - **Goal:** More interviews from fewer, better-targeted applications.
 - **Golden rule:** A feature must reduce repetitive work while increasing interview probability, decision quality, organization, or networking effectiveness.
+
+## What we are building now
+
+This section records what the owner asks for, in their terms. Read it before starting any work, and add to it whenever they describe how the product should behave.
+
+**The goal (2026-12-29):** someone signs in and gets something useful straight away, on Home, without hunting through sections.
+
+| Wanted | State |
+|---|---|
+| **Home shows the real thing, not just a summary.** New job leads they can act on, cold emails that need a look, and what to do next, all on Home. The current cards are the right idea with too little detail. | Not started |
+| **Side panel opens only while the cursor is on it** and stays shut otherwise. It must still work by keyboard and touch. | Not started |
+| **Onboarding review.** Go through it as a new user and check it asks the right things. | Not started |
+| **Onboarding answers must visibly help.** Trace every answer to where it is used. Anything that changes nothing for the person is either put to use or not asked. The owner calls this very important. | Not started |
+| **Resume PDF export** from the resume's own LaTeX. | Done |
+| **Cold emailing.** One draft per contact, approved by the person, sent from their own Gmail with a small daily limit, stopping on a reply. The contact list never goes in this repository. | Not started |
+| **Licences and documents** with expiry dates, for professions that cannot apply without them. | Not started |
+| **Cover letters**, then **contacts and interview rounds.** | Not started |
+
+**How we work (2026-12-29):** one branch per feature, tested before merging. Merging to `main` updates the live demo, where the feature is then checked. Each feature gets a security review before it is merged, and there is a full audit before real people can sign up.
 
 ## Product and platform commitments
 
@@ -34,7 +53,8 @@
 
 - **Master Career Profile:** The source of verified career truth per workspace. Contains the user's full career evidence. Never modified by AI features.
 - **Resume Profiles:** Multiple named persistent resume configurations per workspace (e.g. "SDE Resume", "Data Analyst Resume"). AI Coach can suggest changes to Resume Profiles; these changes never propagate back to the Master Career Profile.
-- **LaTeX-first resumes:** Each Resume Profile carries a canonical LaTeX source auto-generated at creation. Section updates (AI Coach apply) modify the stored LaTeX source. External PDF compilation is not yet integrated.
+- **LaTeX-first resumes:** Each Resume Profile carries a canonical LaTeX source auto-generated at creation. Section updates (AI Coach apply) modify the stored LaTeX source. PDFs are made on the server from exactly that source.
+- **PDF export (decided 2026-12-29):** TinyTeX with pdfLaTeX, compared against Tectonic: about 1 second and 26 MB against 11 seconds and 250 MB, and it accepts common Overleaf resumes. LaTeX people write is treated as untrusted code. A resume with a mistake or a character that can't be printed is refused with the reason, never exported with text missing.
 - **Applications reference resumeProfileId:** Applications record which Resume Profile was used. A ResumeVersion snapshot is not required to apply to a job.
 - **ResumeVersion:** Exists as an audit/history record attached to a ResumeProfile. Not a required workflow step for applying.
 - **Zero fabricated intelligence:** AI features return honest capability-unavailable messages rather than fake statistics, fake market numbers, or placeholder advice.
