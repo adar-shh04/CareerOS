@@ -68,7 +68,7 @@ CareerOS is in active development and has not been deployed publicly yet. [Host 
 | Account | Email sign-up and sign-in, onboarding, separate workspaces | Password reset, email verification, team invitations |
 | Career Profile | Full editing, import from PDF, DOCX, TXT or LaTeX | Public shareable profile |
 | Job Radar | Daily search for any profession, limited to jobs you can take; paste a job, import a link, filter, save, dismiss, explainable scores, keyword coverage | Company job boards as a source |
-| Resume Studio | LaTeX resumes with a live page preview, versions per job, choosing what is included | Server-side PDF (use the browser's Print / PDF), side-by-side version comparison, cover letters |
+| Resume Studio | LaTeX resumes with a live page preview, versions per job, choosing what is included, PDF download | Side-by-side version comparison, cover letters |
 | Applications | Tracking from Gmail, drag-and-drop board and list, notes, history, deadlines, follow-up reminders in the app | Outlook and other mailboxes, contacts, email or calendar reminders |
 | AI Coach | Section suggestions with accept or reject | Conversation |
 | Insights | Skills your jobs ask for, a career handbook for 7 fields | Results over time, external market data |

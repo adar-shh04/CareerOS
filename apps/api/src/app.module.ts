@@ -24,6 +24,7 @@ import { InsightsModule } from './insights/insights.module';
 import { JobSearchModule } from './job-search/job-search.module';
 import { JobsModule } from './jobs/jobs.module';
 import { OverviewModule } from './overview/overview.module';
+import { ResumePdfModule } from './resume-pdf/resume-pdf.module';
 import { ResumeProfileModule } from './resume-profile/resume-profile.module';
 import { WorkspaceModule } from './workspace/workspace.module';
 
@@ -52,6 +53,7 @@ const envFilePaths = envCandidates.filter(
     FeedbackModule,
     CareerProfileModule,
     ResumeProfileModule,
+    ResumePdfModule,
     JobsModule,
     JobSearchModule,
     ApplicationsModule,

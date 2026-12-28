@@ -78,7 +78,7 @@
 - [x] Resume Profile CRUD (`GET`, `POST`, `PUT`, `DELETE`).
 - [x] Resume Version CRUD (`GET`, `POST /workspaces/:id/resume-profiles/:profileId/versions`).
 - [x] Selection review and revised versions (T-04), awaiting owner review.
-- [ ] LaTeX PDF compilation — source stored; external compiler not yet integrated.
+- [x] PDF download, compiled on the server from the resume's own LaTeX (`POST /workspaces/:id/resume-pdf`).
 - [ ] Resume Studio full editor UI — shell exists; editor not built.
 - [ ] Cover letter templates.
 
@@ -181,4 +181,3 @@
 - [ ] Learning Intelligence (high-ROI skill recommendations from market evidence).
 - [ ] Calendar scheduling integration.
 - [ ] Billing and hosted AI subscription management.
-- [ ] Advanced LaTeX PDF export pipeline.

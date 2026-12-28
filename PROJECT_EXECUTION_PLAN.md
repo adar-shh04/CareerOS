@@ -73,7 +73,7 @@ CareerOS enables users to run a deliberate, structured, and high-probability job
 - [x] LaTeX source import endpoint (`/workspaces/:id/resume-profiles/import-latex`).
 - [x] Immutable `ResumeVersion` snapshot records for audit history.
 - [x] Multi-format resume parsing (PDF, DOCX, TXT) with heuristic extractor.
-- [ ] Integrated external LaTeX-to-PDF compilation pipeline.
+- [x] LaTeX-to-PDF compilation on the server (TinyTeX).
 - [ ] Full drag-and-drop Resume Studio visual editor.
 
 ### 4.4 Job Radar & Matching Engine

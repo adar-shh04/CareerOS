@@ -108,6 +108,13 @@ Parse a resume file (PDF, DOCX, or TXT) and extract structured career data.
 
 **Behavior:** Uses AI-enhanced extraction if an AI provider is configured; falls back to heuristic extraction otherwise. Never fails silently — always returns extracted data or a clear message.
 
+### `POST /workspaces/:workspaceId/resume-pdf`
+Make a PDF of the LaTeX that is sent. Nothing is stored. 12 a minute.
+
+**Body:** `{ "latexSource": "\\documentclass..." }` (at most 80,000 characters)
+
+**Returns:** `application/pdf`. `422` with the reason when the LaTeX has a mistake, uses a package that isn't installed, or contains characters that can't be printed. `503` when the server has no LaTeX.
+
 ### `POST /workspaces/:workspaceId/resume-profiles/import-latex`
 Import an existing `.tex` source file into a new named Resume Profile.
 
