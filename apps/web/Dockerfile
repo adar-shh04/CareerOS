@@ -8,7 +8,7 @@ COPY . .
 
 RUN corepack pnpm install --frozen-lockfile
 
-RUN corepack pnpm --filter web build
+RUN corepack pnpm --filter "web..." build
 
 FROM node:24-alpine AS runtime
 
