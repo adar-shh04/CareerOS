@@ -118,7 +118,8 @@ export function readResumeText(
   const summary = tidy(
     get('summary')
       .map((line) => line.replace(BULLET, ''))
-      .join(' ') || (identity.opening ?? ''),
+      .join(' ') ||
+      (identity.opening ?? ''),
   );
 
   return {
@@ -193,7 +194,9 @@ function readTop(top: string[], contact: string[]) {
     .map((parts) => {
       const [first, ...others] = parts;
       const at = first.indexOf(', ');
-      return at > 0 && !JOB.test(first.slice(0, at)) && JOB.test(first.slice(at))
+      return at > 0 &&
+        !JOB.test(first.slice(0, at)) &&
+        JOB.test(first.slice(at))
         ? [first.slice(0, at), first.slice(at + 2), ...others]
         : parts;
     })
@@ -418,7 +421,8 @@ function nameJob(head: string[]): {
       return [before, after];
     }
     // "Acme, Staff Nurse": the job can only be the second half.
-    if (titleScore(after) > 0 && titleScore(before) <= 0) return [before, after];
+    if (titleScore(after) > 0 && titleScore(before) <= 0)
+      return [before, after];
     if (parts.length === 1 && titleScore(before) > titleScore(after)) {
       return [before, after];
     }

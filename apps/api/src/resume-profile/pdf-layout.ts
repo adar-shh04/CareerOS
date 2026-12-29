@@ -52,8 +52,8 @@ const LEADING_MARK = /^[•●▪■◦‣⁃∙·*–—-]\s+/u;
 export function layOutPages(pages: PdfPiece[][]): string {
   const read = pages.map((pieces) => toLines(pieces));
   const gutter = read.map(findGutter).find((x) => x !== undefined);
-  if (gutter === undefined) return 
-    writeColumn(read, tightSpacing(read), ordinaryLook(read));
+  if (gutter === undefined) return;
+  writeColumn(read, tightSpacing(read), ordinaryLook(read));
 
   const header: Line[][] = [];
   const left: Line[][] = [];
@@ -375,7 +375,8 @@ function tightSpacing(pages: Line[][]): Map<number, number> {
   );
 }
 
-const look = (line: Line) => `${String(sizeKey(line))}/${line.cells[0].opens ?? ''}`;
+const look = (line: Line) =>
+  `${String(sizeKey(line))}/${line.cells[0].opens ?? ''}`;
 
 /**
  * Tells whether a line looks like the body of the text. Where headings stand
