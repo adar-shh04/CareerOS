@@ -6,7 +6,12 @@ export function latexToText(latex: string): string {
   const begin = latex.indexOf('\\begin{document}');
   let text = (begin < 0 ? latex : latex.slice(begin + 16))
     .replace(/\\end\{document\}[\s\S]*$/, '')
-    .replace(/(^|[^\\])%.*$/gm, '$1');
+    .replace(/(^|[^\\])%.*$/gm, '$1')
+    // In LaTeX only an empty line ends a paragraph.
+    .replace(/\r/g, '')
+    .replace(/\n[ \t]*\n\s*/g, '\ue003')
+    .replace(/\n/g, ' ')
+    .replace(/\ue003/g, '\n\n');
 
   // One group of braces, itself holding at most two more levels.
   const group = '\\{((?:[^{}]|\\{(?:[^{}]|\\{[^{}]*\\})*\\})*)\\}';

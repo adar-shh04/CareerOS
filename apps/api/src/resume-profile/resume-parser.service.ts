@@ -11,7 +11,9 @@ import { PDFParse } from 'pdf-parse';
 
 import { AiCapabilityService } from '../byok/ai-capability.service';
 import { ByokService } from '../byok/byok.service';
+import { layOutWord } from './docx-layout';
 import { latexToText } from './latex-to-text';
+import { layOutPages, type PdfPiece } from './pdf-layout';
 import { toYearMonth } from './resume-dates';
 import { type ReadResume, readResumeText } from './resume-text';
 
@@ -30,7 +32,11 @@ export class ResumeParserService {
    * If an AI capability is available (BYOK or platform), it uses AI;
    * otherwise it falls back to the deterministic heuristic parser.
    */
-  async parse(workspaceId: string, resumeText: string): Promise<ReadResume> {
+  async parse(
+    workspaceId: string,
+    resumeText: string,
+    laidOut = false,
+  ): Promise<ReadResume> {
     this.logger.log(`Parsing resume for workspace: ${workspaceId}`);
 
     if (this.aiCapabilityService) {
@@ -72,7 +78,7 @@ export class ResumeParserService {
     }
 
     this.logger.log('Using fallback heuristic resume parser.');
-    return this.parseWithHeuristics(resumeText);
+    return this.parseWithHeuristics(resumeText, laidOut);
   }
 
   parseAndValidateAiOutput(text: string): ReadResume | null {
@@ -131,7 +137,10 @@ export class ResumeParserService {
       }
     }
 
-    return this.parse(workspaceId, text);
+    const keepsLayout =
+      /\.(?:pdf|docx)$/i.test(fileName ?? '') ||
+      /pdf|wordprocessingml/i.test(mimeType ?? '');
+    return this.parse(workspaceId, text, keepsLayout);
   }
 
   /**
@@ -157,9 +166,8 @@ export class ResumeParserService {
           data: new Uint8Array(buffer),
           verbosity: 0,
         });
-        const result = await parser.getText();
-        const text = typeof result === 'string' ? result : result.text;
-        if (!text || text.trim().length === 0) {
+        const text = await readPdf(parser);
+        if (text.trim().length === 0) {
           throw new BadRequestException(
             'Could not extract text from the PDF file.',
           );
@@ -180,13 +188,15 @@ export class ResumeParserService {
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
     ) {
       try {
-        const result = await mammoth.extractRawText({ buffer });
-        if (!result.value || result.value.trim().length === 0) {
+        const text = layOutWord(
+          (await mammoth.convertToHtml({ buffer })).value,
+        );
+        if (text.trim().length === 0) {
           throw new BadRequestException(
             'Could not extract text from the DOCX file.',
           );
         }
-        return result.value;
+        return text;
       } catch (err) {
         if (err instanceof BadRequestException) throw err;
         throw new BadRequestException(
@@ -234,7 +244,7 @@ export class ResumeParserService {
     const withIds = <T extends { id?: string }>(items: T[] | undefined) =>
       (Array.isArray(items) ? items : []).map((item) => ({
         ...item,
-        id: item.id ? item.id : randomUUID(),
+        id: item.id?.trim() ?? randomUUID(),
       }));
     const dated = <T extends { startDate?: string; endDate?: string }>(
       item: T,
@@ -339,11 +349,62 @@ IMPORTANT:
 4. Return ONLY valid JSON, no explanations.`;
   }
 
-  private parseWithHeuristics(text: string): ReadResume {
+  private parseWithHeuristics(text: string, laidOut: boolean): ReadResume {
     const isLatex =
       text.includes('\\documentclass') ||
       text.includes('\\begin{document}') ||
       text.includes('\\header{');
-    return readResumeText(isLatex ? latexToText(text) : text);
+    return isLatex
+      ? readResumeText(latexToText(text), true)
+      : readResumeText(text, laidOut);
   }
+}
+
+/** Every word of the PDF with its place on the page. */
+async function readPdf(parser: PDFParse): Promise<string> {
+  // `load` gives the pdf.js document; the library's own text drops positions.
+  const pdf = await (
+    parser as unknown as { load(): Promise<PdfDocument> }
+  ).load();
+  const pages: PdfPiece[][] = [];
+  for (let number = 1; number <= Math.min(pdf.numPages, 12); number += 1) {
+    const page = await pdf.getPage(number);
+    const { items } = await page.getTextContent();
+    pages.push(
+      items.flatMap((item, index): PdfPiece[] =>
+        item.str === undefined || !item.transform
+          ? []
+          : [
+              {
+                text: item.str,
+                x: item.transform[4],
+                y: item.transform[5],
+                width: item.width ?? 0,
+                size: item.height ?? 0,
+                font: item.fontName,
+                flows:
+                  items[index - 1]?.hasEOL === true &&
+                  Boolean(items[index - 1]?.str),
+              },
+            ],
+      ),
+    );
+  }
+  return layOutPages(pages);
+}
+
+interface PdfDocument {
+  numPages: number;
+  getPage(number: number): Promise<{
+    getTextContent(): Promise<{
+      items: {
+        str?: string;
+        transform?: number[];
+        width?: number;
+        height?: number;
+        fontName?: string;
+        hasEOL?: boolean;
+      }[];
+    }>;
+  }>;
 }

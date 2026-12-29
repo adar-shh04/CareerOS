@@ -2,87 +2,12 @@ import { randomUUID } from 'node:crypto';
 
 import type { MasterCareerProfileInput } from '../career-profile/career-profile.types';
 import { readPlaces } from '../job-search/places';
+import { NEW_COLUMN } from './pdf-layout';
 import { findDate, findDates, type FoundDates } from './resume-dates';
+import { readHeading, type Section } from './resume-headings';
 
 /** A resume as read, with its opening paragraph, which the profile has no place for. */
 export type ReadResume = MasterCareerProfileInput & { summary?: string };
-
-type Section =
-  | 'experience'
-  | 'education'
-  | 'projects'
-  | 'skills'
-  | 'certifications'
-  | 'achievements'
-  | 'publications'
-  | 'summary'
-  | 'other';
-
-/* ── Headings ─────────────────────────────────────────────────────────── */
-
-const HEADINGS: [Section, string][] = [
-  ['projects', 'project projects'],
-  ['publications', 'publications publication papers'],
-  [
-    'experience',
-    'experience experiences employment internship internships appointments positions placements rotations',
-  ],
-  ['education', 'education qualification qualifications academics schooling'],
-  [
-    'certifications',
-    'certification certifications certificate certificates licence licences license licenses licensure registration registrations admission admissions credentials accreditations memberships membership courses trainings',
-  ],
-  [
-    'skills',
-    'skill skills competencies competences expertise proficiencies technologies tools strengths languages language',
-  ],
-  [
-    'achievements',
-    'achievement achievements awards award honours honors accomplishments scholarships recognition',
-  ],
-  ['summary', 'summary profile objective about overview'],
-  [
-    'other',
-    'references reference interests hobbies declaration contact details activities',
-  ],
-];
-const BESIDE_HEADINGS = new Set(
-  'professional work relevant clinical teaching legal industry career research key core technical soft hard area areas of and in the my me academic educational selected notable personal additional other recent current bar statement history background training development volunteer volunteering voluntary field practical continuing licensing special computer it information extra curricular extracurricular major main executive brief medical nursing courtroom board council'.split(
-    ' ',
-  ),
-);
-
-/** Every word must belong in a heading, so "Skills Trainer" is not one. */
-function readHeading(line: string): Section | null {
-  const text = line.replace(/^#+\s*/, '').replace(/[:\s_*=-]+$/, '');
-  if (text.length > 48 || /[\d@.;]/.test(text)) return null;
-  const words = text
-    .toLowerCase()
-    .replace(/[^\p{L}\s]/gu, ' ')
-    .split(/\s+/)
-    .filter(Boolean);
-  if (words.length === 0 || words.length > 6) return null;
-  if (
-    /^(?:work|employment|career|professional) (?:history|background)$/.test(
-      words.join(' '),
-    )
-  ) {
-    return 'experience';
-  }
-  if (/^(?:professional )?training$/.test(words.join(' ')))
-    return 'certifications';
-  const known = HEADINGS.find(([, names]) => {
-    const list = names.split(' ');
-    return words.some((word) => list.includes(word));
-  });
-  if (!known) return null;
-  const all = new Set(HEADINGS.flatMap(([, names]) => names.split(' ')));
-  if (!words.every((word) => all.has(word) || BESIDE_HEADINGS.has(word))) {
-    return null;
-  }
-  // Mid-sentence words are lower case; headings are not.
-  return /^[\p{Lu}#]/u.test(line.trim()) ? known[0] : null;
-}
 
 /* ── Words that tell a job from an employer ───────────────────────────── */
 
@@ -121,7 +46,11 @@ const partsOf = (line: string) => line.split(BREAKS).map(tidy).filter(Boolean);
  * Reads a resume written for any profession with plain rules. Whatever it
  * isn't sure about is left out or shown for checking, never made up.
  */
-export function readResumeText(text: string): ReadResume {
+export function readResumeText(
+  text: string,
+  /** Each paragraph is already one line and every bullet is marked. */
+  laidOut = false,
+): ReadResume {
   const lines = text
     .normalize('NFKC')
     .replace(/\r\n?/g, '\n')
@@ -147,6 +76,12 @@ export function readResumeText(text: string): ReadResume {
   };
 
   for (const raw of lines) {
+    if (raw === NEW_COLUMN) {
+      name = null;
+      current = top;
+      current.push('');
+      continue;
+    }
     const line = raw.trim();
     const heading = top.some(Boolean) || line !== '' ? readHeading(line) : null;
     if (heading) {
@@ -174,7 +109,7 @@ export function readResumeText(text: string): ReadResume {
   }
 
   const get = (section: Section) => sections.get(section) ?? [];
-  const experiences = readJobs(get('experience'));
+  const experiences = readJobs(get('experience'), laidOut);
   const identity = readTop(top, get('other'));
   const summary = tidy(
     get('summary')
@@ -192,7 +127,7 @@ export function readResumeText(text: string): ReadResume {
     ...(summary ? { summary: summary.slice(0, 1200) } : {}),
     experiences,
     education: readEducation(get('education')),
-    projects: readProjects(get('projects')),
+    projects: readProjects(get('projects'), laidOut),
     skills: readSkills(get('skills')).map((skill) => ({
       id: id(),
       name: skill,
@@ -264,7 +199,7 @@ function readTop(top: string[], contact: string[]) {
   const others = plain.flatMap((parts, row) =>
     row === nameRow ? [parts.slice(1)] : [parts],
   );
-  const place = others.flat().find(isPlace);
+  const place = [...others.flat(), ...contact.flatMap(partsOf)].find(isPlace);
   // A town and country are enough; a street address is nobody's business.
   const location = place
     ?.split(/,\s*/)
@@ -315,8 +250,15 @@ interface Block {
 /** Splits a section into entries: heading lines, then what was done. */
 function readBlocks(
   lines: string[],
-  startsNew: (line: string, block: Block) => boolean = () => false,
-  goesOn: (line: string, block: Block) => boolean = () => false,
+  {
+    laidOut = false,
+    startsNew = () => false,
+    goesOn = () => false,
+  }: {
+    laidOut?: boolean;
+    startsNew?: (line: string, block: Block) => boolean;
+    goesOn?: (line: string, block: Block) => boolean;
+  } = {},
 ): Block[] {
   const blocks: Block[] = [];
   let block: Block | null = null;
@@ -333,7 +275,7 @@ function readBlocks(
       gap = true;
       return;
     }
-    const isBullet = BULLET.test(line) && !findDates(line.replace(BULLET, ''));
+    const isBullet = BULLET.test(line) && (laidOut || !isDateLine(line));
     if (isBullet && block) {
       block.bullets.push(tidy(line.replace(BULLET, '')));
       gap = false;
@@ -342,7 +284,7 @@ function readBlocks(
 
     const found = findDates(line);
     const last = block?.bullets.at(-1);
-    if (block && last !== undefined && !gap && !found) {
+    if (!laidOut && block && last !== undefined && !gap && !found) {
       const next = lines[index + 1] ?? '';
       const newEntrySoon =
         findDates(next) !== null || findDates(lines[index + 2] ?? '') !== null;
@@ -377,13 +319,19 @@ function readBlocks(
   return blocks;
 }
 
+/** "- June 2020 – Present" is a date with a dash before it, not a bullet. */
+const isDateLine = (line: string) => {
+  const rest = findDates(line.replace(BULLET, ''))?.rest;
+  return rest !== undefined && tidy(rest).split(/\s+/).length < 3;
+};
+
 const isSentence = (line: string) =>
   line.length > 90 || (/[.!?]$/.test(line) && line.split(/\s+/).length > 6);
 
 type Job = NonNullable<MasterCareerProfileInput['experiences']>[number];
 
-function readJobs(lines: string[]): Job[] {
-  return readBlocks(lines).flatMap((block): Job[] => {
+function readJobs(lines: string[], laidOut: boolean): Job[] {
+  return readBlocks(lines, { laidOut }).flatMap((block): Job[] => {
     const { title, company, location } = nameJob(block.head);
     if (!title && !company) return [];
     // Without a date or anything done there, it is a stray line, not a job.
@@ -419,18 +367,20 @@ function nameJob(head: string[]): {
   const pieces = parts.flatMap((part) => {
     const at = part.lastIndexOf(', ');
     if (at < 0) return [part];
-    // "Pune, India" beside a job is where it was.
+    const before = part.slice(0, at);
+    const after = part.slice(at + 2);
+    // "Pune, India" beside a job is where it was; "Lex Aid, Delhi" is not.
     if (
       parts.length > 1 &&
       !JOB.test(part) &&
       !EMPLOYER.test(part) &&
-      readPlaces(part).countries.length > 0
+      readPlaces(part).countries.length > 0 &&
+      (readPlaces(before).countries.length > 0 ||
+        parts.some((other) => other !== part && EMPLOYER.test(other)))
     ) {
       location ??= part;
       return [];
     }
-    const before = part.slice(0, at);
-    const after = part.slice(at + 2);
     // "Staff Nurse, City Hospital": a job and an employer on one line.
     if (JOB.test(before) && !EMPLOYER.test(before) && EMPLOYER.test(after)) {
       return [before, after];
@@ -475,13 +425,15 @@ function readEducation(lines: string[]): Study[] {
     block.head.some(test);
   const blocks = readBlocks(
     lines.map((line) => line.replace(BULLET, '')),
-    (line, block) =>
-      (SCHOOL.test(line) && both(block, (text) => SCHOOL.test(text))) ||
-      (isDegree(line) && !SCHOOL.test(line) && both(block, isDegree)),
-    (line, block) =>
-      !findDates(line) &&
-      ((isDegree(line) && !both(block, isDegree)) ||
-        (SCHOOL.test(line) && !both(block, (text) => SCHOOL.test(text)))),
+    {
+      startsNew: (line, block) =>
+        (SCHOOL.test(line) && both(block, (text) => SCHOOL.test(text))) ||
+        (isDegree(line) && !SCHOOL.test(line) && both(block, isDegree)),
+      goesOn: (line, block) =>
+        !findDates(line) &&
+        ((isDegree(line) && !both(block, isDegree)) ||
+          (SCHOOL.test(line) && !both(block, (text) => SCHOOL.test(text)))),
+    },
   );
   return blocks.flatMap((block): Study[] => {
     const single = block.dates ? null : findDate(block.head.join(' | '));
@@ -556,8 +508,8 @@ function splitOnce(text: string): string[] {
   return at < 0 ? [text] : [text.slice(0, at), text.slice(at + 2)];
 }
 
-function readProjects(lines: string[]) {
-  return readBlocks(lines).flatMap((block) => {
+function readProjects(lines: string[], laidOut: boolean) {
+  return readBlocks(lines, { laidOut }).flatMap((block) => {
     const heading = block.head.join(' | ');
     const text = findDate(heading)?.rest ?? heading;
     const url = new RegExp(LINK.source, 'i').exec(text)?.[0];
@@ -578,17 +530,12 @@ function readProjects(lines: string[]) {
 function readSkills(lines: string[]): string[] {
   const seen = new Map<string, string>();
   for (const raw of lines) {
-    const [, label, listed] =
-      /^([\p{L}\s&/()-]{2,40}):\s*(.*)$/u.exec(
-        raw.trim().replace(BULLET, ''),
-      ) ?? [];
+    const text = raw.trim().replace(BULLET, '');
+    const labelled = /^([\p{L}\s&/()-]{2,40}):\s*(.*)$/u.exec(text);
     // "Classroom management: ..." is a skill too; "Software: ..." is a label.
-    const named =
-      label?.trim().includes(' ') && !readHeading(label) ? label : '';
-    const line =
-      listed === undefined
-        ? raw.trim().replace(BULLET, '')
-        : `${named} | ${listed}`;
+    const label = labelled?.[1].trim() ?? '';
+    const named = label.includes(' ') && !readHeading(label) ? label : '';
+    const line = labelled ? `${named} | ${labelled[2]}` : text;
     // Commas inside brackets belong to the skill: "Office (Word, Excel)".
     for (const part of line.split(/[;|•·\t]|\s{3,}|,(?![^(]*\))/)) {
       const skill = tidy(part).replace(/\.$/, '');
