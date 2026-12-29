@@ -94,8 +94,11 @@ One primary button per page header.
 
 ## Motion
 
-- The side panel is open on Home and folds to icons inside an area. Pointing at it, or
-  reaching it with the keyboard, opens it over the page without moving the content.
+- The side panel shows icons only, on every page. It opens over the page while the cursor is
+  on it, or when it is reached with the keyboard, and shuts again after that.
+- Check anything visible at 320, 375, 768, 1024 and 1280px before merging it.
+- In CSS modules, never put selectors of different strength in one rule. The build merges them
+  into `:is()`, which takes the strongest, and it then beats the phone styles.
 - The top bar never moves between pages.
 - Page changes: the old content fades, the new content fades in and rises slightly,
   in about a quarter of a second.

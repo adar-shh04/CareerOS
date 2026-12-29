@@ -69,16 +69,11 @@ export function ConsoleShell({ children, userName, userEmail, userAvatar }: Cons
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  /** After choosing a page: closes the phone menu and folds the panel again. */
-  const closeMenu = () => {
-    setMenuOpen(false);
-    setPeeking(false);
-  };
+  const closeMenu = () => setMenuOpen(false);
 
-  // On desktop the panel is open on Home and folds to icons inside an area.
-  // Pointing at it, or reaching it with the keyboard, opens it over the page.
-  const isHome = pathname === "/dashboard";
-  const folded = !isHome && !peeking;
+  // On desktop the panel shows icons only. It opens over the page while the
+  // cursor is on it, or when it is reached with the keyboard.
+  const folded = !peeking;
   // Labels fade rather than unmount, so links keep their names when folded.
   const labelClass = `whitespace-nowrap transition-opacity duration-200 ${folded ? "lg:opacity-0" : ""}`;
 
@@ -124,12 +119,15 @@ export function ConsoleShell({ children, userName, userEmail, userAvatar }: Cons
       {/* Holds the panel's place, so opening it over an area never shifts the page. */}
       <div
         aria-hidden="true"
-        className={`hidden shrink-0 transition-[width] duration-250 lg:block print:hidden ${isHome ? "w-60" : "w-20"}`}
+        className="hidden w-20 shrink-0 lg:block print:hidden"
       />
       <aside
         style={{ viewTransitionName: "console-sidebar" }}
-        onMouseEnter={() => setPeeking(true)}
-        onMouseLeave={() => setPeeking(false)}
+        onPointerEnter={(event) => {
+          // A tap would open it with no cursor to leave again.
+          if (event.pointerType === "mouse") setPeeking(true);
+        }}
+        onPointerLeave={() => setPeeking(false)}
         onFocus={(event) => {
           if (event.target.matches(":focus-visible")) setPeeking(true);
         }}
@@ -138,7 +136,7 @@ export function ConsoleShell({ children, userName, userEmail, userAvatar }: Cons
         }}
         className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col overflow-hidden border-r border-line bg-surface transition-[width,transform,visibility,box-shadow] duration-250 lg:visible lg:translate-x-0 print:hidden ${
           folded ? "lg:w-20" : "lg:w-60"
-        } ${!isHome && peeking ? "lg:shadow-float" : ""} ${
+        } ${peeking ? "lg:shadow-float" : ""} ${
           menuOpen ? "visible translate-x-0" : "invisible -translate-x-full"
         }`}
       >
