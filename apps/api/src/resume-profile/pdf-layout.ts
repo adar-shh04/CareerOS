@@ -33,6 +33,8 @@ interface Line {
 
 /** Marks the start of another column: what follows is not part of the last section. */
 export const NEW_COLUMN = '\f';
+/** Marks a line with a heading's words but not its looks, e.g. a skill. */
+export const NOT_HEADING = '\u2060';
 
 const MARK = /^[•●▪■◦‣⁃∙·*–—-]$/u;
 const LEADING_MARK = /^[•●▪■◦‣⁃∙·*–—-]\s+/u;
@@ -50,7 +52,8 @@ const LEADING_MARK = /^[•●▪■◦‣⁃∙·*–—-]\s+/u;
 export function layOutPages(pages: PdfPiece[][]): string {
   const read = pages.map((pieces) => toLines(pieces));
   const gutter = read.map(findGutter).find((x) => x !== undefined);
-  if (gutter === undefined) return writeColumn(read, tightSpacing(read));
+  if (gutter === undefined) return 
+    writeColumn(read, tightSpacing(read), ordinaryLook(read));
 
   const header: Line[][] = [];
   const left: Line[][] = [];
@@ -71,8 +74,9 @@ export function layOutPages(pages: PdfPiece[][]): string {
   });
   // Measured over the whole file: a narrow column may have no wrapped line.
   const tight = tightSpacing([...header, ...left, ...right]);
+  const looksOrdinary = ordinaryLook([...header, ...left, ...right]);
   return [header, left, right]
-    .map((column) => writeColumn(column, tight))
+    .map((column) => writeColumn(column, tight, looksOrdinary))
     .filter(Boolean)
     .join(`\n${NEW_COLUMN}\n`);
 }
@@ -195,7 +199,11 @@ function findGutter(lines: Line[]): number | undefined {
   return best?.x;
 }
 
-function writeColumn(pages: Line[][], tight: Map<number, number>): string {
+function writeColumn(
+  pages: Line[][],
+  tight: Map<number, number>,
+  looksOrdinary: (line: Line) => boolean,
+): string {
   const all = pages.flat();
   if (all.length === 0) return '';
   const edge = Math.max(
@@ -226,7 +234,13 @@ function writeColumn(pages: Line[][], tight: Map<number, number>): string {
       const samePage: boolean = previous?.page === page;
       const gap = previous && samePage ? previous.line.y - line.y : 0;
 
-      if (isHeading(text) && line.cells.length === 1) {
+      const named = isHeading(text) && line.cells.length === 1;
+      if (named && looksOrdinary(line)) {
+        out.push(NOT_HEADING + text);
+        previous = null;
+        continue;
+      }
+      if (named) {
         out.push('', text);
         anchors = [];
         inSection = true;
@@ -359,4 +373,25 @@ function tightSpacing(pages: Line[][]): Map<number, number> {
       return [size, sorted[Math.floor(sorted.length * 0.05)]];
     }),
   );
+}
+
+const look = (line: Line) => `${String(sizeKey(line))}/${line.cells[0].opens ?? ''}`;
+
+/**
+ * Tells whether a line looks like the body of the text. Where headings stand
+ * out, "Training" in ordinary letters is a skill and not a new section.
+ */
+function ordinaryLook(pages: Line[][]): (line: Line) => boolean {
+  const lines = pages.flat();
+  const letters = new Map<string, number>();
+  for (const line of lines) {
+    const length = line.cells.reduce((sum, cell) => sum + cell.text.length, 0);
+    letters.set(look(line), (letters.get(look(line)) ?? 0) + length);
+  }
+  const [body] = [...letters].sort((a, b) => b[1] - a[1])[0] ?? [''];
+  const headings = lines.filter(
+    (line) => line.cells.length === 1 && isHeading(line.cells[0].text),
+  );
+  const standOut = headings.filter((line) => look(line) !== body).length;
+  return (line) => standOut >= 2 && look(line) === body;
 }

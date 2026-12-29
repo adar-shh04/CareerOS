@@ -28,3 +28,16 @@ Branch `feat/onboarding-that-helps`. Not finished: do not merge yet.
 7. Match scores: use the chosen level when no job has dates, read dates with `toYearMonth`, and raise `MATCHER_VERSION`.
 8. Shorten onboarding: drop industry, trajectory and workspace name. Skip the job-site keys step for people who only want remote work.
 9. Test as a new user, merge, check live.
+
+## Paused 2026-12-29, later
+
+- PDFs are now read from where each word sits on the page (`pdf-layout.ts`), Word files from their real lists (`docx-layout.ts`).
+- Test set: 16 made-up people, 208 real PDF, Word and LaTeX files. Scripts in `apps/api/test/resumes/bench/` (they still point at a temporary folder).
+- Scores, field by field: old reader 24% (tuning set). New reader 100% on the 8 people it was tuned with, **93.5% on 8 unseen people and 2 unseen layouts**. That second number is the honest one so far.
+- The last commit has fixes for the unseen misses. **They have not been checked yet.** `test_tomasz-nowak_8.pdf` crashed the reader ("Cannot read properties of undefined (reading 'replace')"); confirm that is gone.
+- Next: rescore both sets, then write a third batch of new people and layouts for the final number, since the second set is no longer unseen. Run lint and all API tests; the parser spec mocks `extractRawText` and `getText`, which are no longer used.
+
+## Also asked for
+
+- **Phones and tablets (live now):** the landing page header doesn't collapse on a phone, so its links wrap and run off the screen. Check every page at phone, tablet and desktop widths. Do this on its own branch from `main`, as it is visible to visitors.
+- Done: the GitHub page links to `https://mlcareer.vercel.app`.

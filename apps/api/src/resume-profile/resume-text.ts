@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { MasterCareerProfileInput } from '../career-profile/career-profile.types';
 import { readPlaces } from '../job-search/places';
-import { NEW_COLUMN } from './pdf-layout';
+import { NEW_COLUMN, NOT_HEADING } from './pdf-layout';
 import { findDate, findDates, type FoundDates } from './resume-dates';
 import { readHeading, type Section } from './resume-headings';
 
@@ -12,13 +12,13 @@ export type ReadResume = MasterCareerProfileInput & { summary?: string };
 /* ── Words that tell a job from an employer ───────────────────────────── */
 
 const JOB =
-  /\b(?:nurse|midwife|matron|doctor|physician|surgeon|dentist|pharmacist|therapist|physiotherapist|paramedic|carer|caregiver|radiographer|registrar|houseman|resident|fellow|teacher|tutor|lecturer|professor|instructor|trainer|headteacher|headmaster|warden|librarian|lawyer|attorney|advocate|solicitor|barrister|counsel|paralegal|clerk|judge|associate|intern|trainee|apprentice|assistant|officer|executive|director|manager|lead|leader|head|chief|ceo|cto|cfo|coo|vp|president|principal|founder|co-founder|owner|partner|consultant|adviser|advisor|specialist|coordinator|co-ordinator|administrator|supervisor|foreman|inspector|analyst|accountant|auditor|bookkeeper|cashier|teller|banker|trader|underwriter|actuary|economist|engineer|developer|programmer|architect|designer|tester|technician|technologist|scientist|researcher|chemist|biologist|surveyor|planner|buyer|electrician|plumber|carpenter|welder|mechanic|fitter|machinist|operator|driver|pilot|courier|chef|cook|baker|waiter|waitress|barista|bartender|housekeeper|receptionist|secretary|typist|agent|representative|salesperson|salesman|saleswoman|merchandiser|recruiter|marketer|strategist|writer|copywriter|editor|journalist|reporter|producer|photographer|translator|interpreter|artist|musician|guard|soldier|constable|firefighter|volunteer|member|ambassador|facilitator|counsellor|counselor|social worker|worker|staff|labourer|farmer|gardener|cleaner|hr|sde|swe)\b/i;
+  /(?<!\p{L})(?:nurse|midwife|matron|doctor|physician|surgeon|dentist|pharmacist|therapist|physiotherapist|paramedic|carer|caregiver|radiographer|registrar|houseman|resident|fellow|teacher|tutor|lecturer|professor|instructor|trainer|headteacher|headmaster|warden|librarian|lawyer|attorney|advocate|solicitor|barrister|counsel|paralegal|clerk|judge|associate|intern|trainee|apprentice|assistant|officer|executive|director|manager|lead|leader|head|chief|ceo|cto|cfo|coo|vp|president|principal|founder|co-founder|owner|partner|consultant|adviser|advisor|specialist|coordinator|co-ordinator|administrator|supervisor|foreman|inspector|analyst|accountant|auditor|bookkeeper|cashier|teller|banker|trader|underwriter|actuary|economist|engineer|developer|programmer|architect|designer|tester|technician|technologist|scientist|researcher|chemist|biologist|surveyor|planner|buyer|electrician|plumber|carpenter|welder|mechanic|fitter|machinist|operator|driver|pilot|courier|chef|cook|baker|waiter|waitress|barista|bartender|housekeeper|receptionist|secretary|typist|agent|representative|salesperson|salesman|saleswoman|merchandiser|recruiter|marketer|strategist|writer|copywriter|editor|journalist|reporter|producer|photographer|translator|interpreter|artist|musician|guard|soldier|constable|firefighter|volunteer|member|ambassador|facilitator|counsellor|counselor|social worker|worker|staff|labourer|farmer|gardener|cleaner|hr|sde|swe)(?!\p{L})/iu;
 const EMPLOYER =
-  /\b(?:hospitals?|clinics?|healthcare|nursing home|pharmacy|schools?|colleges?|university|institute|academy|vidyalaya|llp|llc|ltd|limited|inc|pvt|plc|gmbh|corp|corporation|company|co|bank|group|partners|associates|chambers|law firm|court|ministry|department|council|commission|authority|municipality|police|army|navy|foundation|trust|ngo|charity|society|association|solutions|technologies|systems|services|industries|enterprises|consulting|consultancy|consultants|labs?|laboratories|studios?|agency|media|hotels?|resorts?|restaurant|cafe|stores?|supermarket|mall|airlines?|logistics|motors|constructions?|builders|centre|center|government|govt)\b/i;
+  /(?<!\p{L})(?:hospitals?|clinics?|healthcare|nursing home|pharmacy|schools?|colleges?|university|institute|academy|vidyalaya|llp|llc|ltd|limited|inc|pvt|plc|gmbh|corp|corporation|company|co|bank|group|partners|associates|chambers|law firm|court|ministry|department|council|commission|authority|municipality|police|army|navy|foundation|trust|ngo|charity|society|association|solutions|technologies|systems|services|industries|enterprises|consulting|consultancy|consultants|labs?|laboratories|studios?|agency|media|hotels?|resorts?|restaurant|cafe|stores?|supermarket|mall|airlines?|logistics|motors|constructions?|builders|centre|center|government|govt)(?!\p{L})/iu;
 const SCHOOL =
-  /\b(?:university|college|institute|school|academy|polytechnic|vidyalaya|vishwavidyalaya|faculty|conservatoire|iit|nit|iim|aiims|afmc|iisc|bits)\b/i;
+  /(?<!\p{L})(?:university|college|institute|school|academy|polytechnic|vidyalaya|vishwavidyalaya|faculty|conservatoire|conservatory|seminary|[ée]cole|lyc[ée]e|universit[éàä]t?|universidade?|hochschule|fachhochschule|escuela|escola|facultad|instituto|iit|nit|iim|aiims|afmc|iisc|bits)(?!\p{L})/iu;
 const DEGREE =
-  /(?:\b(?:bachelors?|masters?|doctorate|doctor of|diploma|degree|associate of|associate degree|phd|ph\.\s?d|mbbs|mbchb|bds|mds|llb|llm|ll\.\s?b|ll\.\s?m|mba|bba|bca|mca|gnm|anm|pgce|pgdm|pgdca|cbse|icse|hsc|ssc|sslc|a[- ]levels?|gcses?|ged|matriculation|intermediate|high school diploma|higher secondary|secondary|class (?:x|xii|10|12)|10th|12th|foundation programme|postgraduate|b\.?\s?sc|m\.?\s?sc|b\.?\s?com|m\.?\s?com|b\.?\s?tech|m\.?\s?tech|b\.?\s?ed|m\.?\s?ed|b\.?\s?pharm|m\.?\s?pharm|pharm\.?\s?d|b\.?\s?arch|m\.?\s?phil)\b|\b(?:BA|MA|BS|MS|BE|ME|MD|JD|B\.A|M\.A|B\.S|M\.S|B\.E|M\.E|M\.D|J\.D)\b)/i;
+  /(?:\b(?:bachelors?|masters?|doctorate|doctor of|diploma|(?:advanced |higher |national |postgraduate |graduate )?certificate (?:in|of)|nvq|btec|hnd|hnc|degree|associate of|associate degree|phd|ph\.\s?d|mbbs|mbchb|bds|mds|llb|llm|ll\.\s?b|ll\.\s?m|mba|bba|bca|mca|gnm|anm|pgce|pgdm|pgdca|cbse|icse|hsc|ssc|sslc|a[- ]levels?|gcses?|ged|matriculation|intermediate|high school diploma|higher secondary|secondary|class (?:x|xii|10|12)|10th|12th|foundation programme|postgraduate|b\.?\s?sc|m\.?\s?sc|b\.?\s?com|m\.?\s?com|b\.?\s?tech|m\.?\s?tech|b\.?\s?ed|m\.?\s?ed|b\.?\s?pharm|m\.?\s?pharm|pharm\.?\s?d|b\.?\s?arch|m\.?\s?phil)\b|\b(?:BA|MA|BS|MS|BE|ME|MD|JD|B\.A|M\.A|B\.S|M\.S|B\.E|M\.E|M\.D|J\.D)\b)/i;
 /** Two capital letters are a degree; "me" and "be" in a sentence are not. */
 const isDegree = (text: string) => {
   const match = DEGREE.exec(text);
@@ -83,6 +83,10 @@ export function readResumeText(
       continue;
     }
     const line = raw.trim();
+    if (line.startsWith(NOT_HEADING)) {
+      current.push(line.slice(NOT_HEADING.length));
+      continue;
+    }
     const heading = top.some(Boolean) || line !== '' ? readHeading(line) : null;
     if (heading) {
       name = heading;
@@ -114,7 +118,7 @@ export function readResumeText(
   const summary = tidy(
     get('summary')
       .map((line) => line.replace(BULLET, ''))
-      .join(' '),
+      .join(' ') || (identity.opening ?? ''),
   );
 
   return {
@@ -185,6 +189,14 @@ function readTop(top: string[], contact: string[]) {
       return [partsOf(cleaned)];
     })
     .filter((parts) => parts.length > 0)
+    // "Daniel Kim, Physician": a name with a job after it.
+    .map((parts) => {
+      const [first, ...others] = parts;
+      const at = first.indexOf(', ');
+      return at > 0 && !JOB.test(first.slice(0, at)) && JOB.test(first.slice(at))
+        ? [first.slice(0, at), first.slice(at + 2), ...others]
+        : parts;
+    })
     .filter(
       (parts) => !/^(?:resume|résumé|curriculum vitae|cv)$/i.test(parts[0]),
     );
@@ -216,7 +228,11 @@ function readTop(top: string[], contact: string[]) {
         !/[.!?]$/.test(line) &&
         (JOB.test(line) || line.split(/\s+/).length <= 6),
     );
-  return { fullName, headline, email, location, links };
+  // An opening paragraph often has no heading.
+  const opening = lines.find(
+    (line) => line.length > 60 && /[.!]$/.test(line) && !EMAIL.test(line),
+  );
+  return { fullName, headline, email, location, links, opening };
 }
 
 function looksLikeName(text: string): boolean {
@@ -353,6 +369,22 @@ function readJobs(lines: string[], laidOut: boolean): Job[] {
   });
 }
 
+/** "Radio Lagos, Lagos" is an employer and its town, not a place. */
+const namesTown = (before: string, after: string) =>
+  before.toLowerCase() !== after.toLowerCase() &&
+  before.toLowerCase().split(/\s+/).includes(after.toLowerCase());
+
+/** How much a piece of text reads like a job rather than who it was for. */
+function titleScore(text: string): number {
+  if (!JOB.test(text)) return EMPLOYER.test(text) ? -2 : 0;
+  const words = text.split(/\s+/);
+  let score = 2;
+  if (JOB.test(words.at(-1) ?? '')) score += 1;
+  if (/^the\s/i.test(text)) score -= 2;
+  if (EMPLOYER.test(text)) score -= words.length > 2 ? 2 : 1;
+  return score;
+}
+
 function nameJob(head: string[]): {
   title: string;
   company: string;
@@ -375,7 +407,7 @@ function nameJob(head: string[]): {
       !JOB.test(part) &&
       !EMPLOYER.test(part) &&
       readPlaces(part).countries.length > 0 &&
-      (readPlaces(before).countries.length > 0 ||
+      ((readPlaces(before).countries.length > 0 && !namesTown(before, after)) ||
         parts.some((other) => other !== part && EMPLOYER.test(other)))
     ) {
       location ??= part;
@@ -386,7 +418,10 @@ function nameJob(head: string[]): {
       return [before, after];
     }
     // "Acme, Staff Nurse": the job can only be the second half.
-    if (JOB.test(after) && !JOB.test(before)) return [before, after];
+    if (titleScore(after) > 0 && titleScore(before) <= 0) return [before, after];
+    if (parts.length === 1 && titleScore(before) > titleScore(after)) {
+      return [before, after];
+    }
     if (parts.length === 1 && JOB.test(before) && !JOB.test(after)) {
       return [before, after];
     }
@@ -398,11 +433,12 @@ function nameJob(head: string[]): {
     return [part];
   });
 
-  const isTitle = (text: string) =>
-    JOB.test(text) && !(EMPLOYER.test(text) && !/^\p{L}+\s\p{L}+$/u.test(text));
-  let titleAt = pieces.findIndex(isTitle);
-  if (titleAt < 0) titleAt = pieces.findIndex((text) => JOB.test(text));
-  if (titleAt < 0) titleAt = pieces.findIndex((text) => !EMPLOYER.test(text));
+  const titleAt = pieces
+    .map((text, index) => ({ index, score: titleScore(text) }))
+    .reduce((best, one) => (one.score > best.score ? one : best), {
+      index: pieces.length > 0 ? 0 : -1,
+      score: pieces.length > 0 ? titleScore(pieces[0]) : 0,
+    }).index;
   const title = pieces[titleAt] ?? '';
   const rest = pieces.filter((_piece, index) => index !== titleAt);
   const isTown = (text: string) =>
@@ -411,6 +447,8 @@ function nameJob(head: string[]): {
   const company =
     rest.find((text) => EMPLOYER.test(text)) ??
     rest.find((text) => !isTown(text)) ??
+    // "Radio Lagos" names a town, but a job needs an employer first.
+    rest[0] ??
     '';
   location ??= rest.find((text) => text !== company && isTown(text));
   return { title, company, location };
@@ -439,7 +477,9 @@ function readEducation(lines: string[]): Study[] {
     const single = block.dates ? null : findDate(block.head.join(' | '));
     const text = single ? single.rest : block.head.join(' | ');
     const pieces = partsOf(text).flatMap((part) =>
-      SCHOOL.test(part) && isDegree(part) ? part.split(/,\s*/) : [part],
+      isDegree(part) && (SCHOOL.test(part) || block.head.length === 1)
+        ? part.split(/,\s*/)
+        : [part],
     );
     const degree = pieces.find(isDegree);
     let institution =
@@ -489,10 +529,22 @@ function readList(lines: string[]): string[] {
 }
 
 function readCertifications(lines: string[]) {
-  return readList(lines).map((line) => {
+  let items = readList(lines);
+  // A name on one line, and who gave it and when on the next.
+  if (
+    items.length > 1 &&
+    items.length % 2 === 0 &&
+    items.every((item, index) => Boolean(findDate(item)) === (index % 2 === 1))
+  ) {
+    items = items.flatMap((item, index) =>
+      index % 2 === 0 ? [`${item} | ${items[index + 1]}`] : [],
+    );
+  }
+  return items.map((line) => {
     const dated = findDate(line);
     const [name, issuer] = partsOf(dated?.rest ?? line).flatMap(
-      (part, index) => (index === 0 ? splitOnce(part) : [part]),
+      (part, index, all) =>
+        index === 0 && all.length === 1 ? splitOnce(part) : [part],
     );
     return {
       id: id(),

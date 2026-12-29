@@ -1,0 +1,1 @@
+f=$1; n=$(basename $f .html); "/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless --disable-gpu --no-first-run --user-data-dir="$B/prof$2" --no-pdf-header-footer --print-to-pdf="$B/files/$n.pdf" "file:///$B/files/html/$n.html" >/dev/null 2>&1
