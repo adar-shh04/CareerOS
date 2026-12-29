@@ -1,7 +1,18 @@
 import { isOnboardingComplete } from '@repo/types';
 
+import type { CareerProfileService } from '../career-profile/career-profile.service';
+import type { MasterCareerProfileInput } from '../career-profile/career-profile.types';
 import type { PrismaService } from '../database/prisma.service';
 import { WorkspaceService } from './workspace.service';
+
+const careerProfiles = { findByWorkspace: jest.fn(), save: jest.fn() };
+
+beforeEach(() => {
+  careerProfiles.findByWorkspace
+    .mockReset()
+    .mockResolvedValue({ id: 'existing' });
+  careerProfiles.save.mockReset().mockResolvedValue({});
+});
 
 describe('Onboarding completion contract', () => {
   describe('isOnboardingComplete (used by web gating)', () => {
@@ -59,10 +70,6 @@ describe('Onboarding completion contract', () => {
           }),
         },
         session: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-        masterCareerProfile: {
-          findUnique: jest.fn().mockResolvedValue({ id: 'existing' }),
-          create: jest.fn(),
-        },
         resumeProfile: {
           findFirst: jest.fn().mockResolvedValue({ id: 'existing' }),
           create: jest.fn(),
@@ -74,14 +81,15 @@ describe('Onboarding completion contract', () => {
 
     it('persists a completedAt marker that the gate recognizes, on the existing workspace', async () => {
       const client = buildClient();
-      const service = new WorkspaceService({
-        client,
-      } as unknown as PrismaService);
+      const service = new WorkspaceService(
+        { client } as unknown as PrismaService,
+        careerProfiles as unknown as CareerProfileService,
+      );
 
       const result = await service.completeOnboarding(userId, workspaceId, {
         name: 'Ana',
-        workspaceName: 'Ana Workspace',
-        field: 'Finance',
+        targetRole: 'Accountant',
+        skills: [],
       });
 
       const orgUpdate = client.organization.update.mock.calls[0] as [
@@ -92,31 +100,80 @@ describe('Onboarding completion contract', () => {
       // No duplicate workspace is created when the user already has one.
       expect(client.organization.create).not.toHaveBeenCalled();
       // Existing master/resume profiles are kept, not re-seeded.
-      expect(client.masterCareerProfile.create).not.toHaveBeenCalled();
+      expect(careerProfiles.save).not.toHaveBeenCalled();
       expect(client.resumeProfile.create).not.toHaveBeenCalled();
       expect(result.needsOnboarding).toBe(false);
     });
 
-    it('seeds the first resume profile with canonical CareerOS LaTeX', async () => {
+    it('keeps everything from the imported resume, and what was typed wins', async () => {
       const client = buildClient();
+      careerProfiles.findByWorkspace.mockResolvedValue(undefined);
       client.resumeProfile.findFirst.mockResolvedValue(null);
-      const service = new WorkspaceService({
-        client,
-      } as unknown as PrismaService);
+      const service = new WorkspaceService(
+        { client } as unknown as PrismaService,
+        careerProfiles as unknown as CareerProfileService,
+      );
 
       await service.completeOnboarding(userId, workspaceId, {
-        name: 'Ana',
-        workspaceName: 'Ana Workspace',
-        targetRole: 'Analyst',
-        skills: ['SQL'],
+        name: 'Ana Costa',
+        headline: 'Ward sister',
+        location: 'Pune, India',
+        targetRole: 'Staff Nurse',
+        experienceLevel: 'mid',
+        skills: ['Triage', 'triage ', 'IV therapy'],
+        profile: {
+          identity: { fullName: 'A. Costa', headline: 'Nurse' },
+          summary: 'Nurse with six years in intensive care.',
+          experiences: [
+            {
+              id: 'not-a-uuid',
+              title: 'Staff Nurse',
+              company: 'City Hospital',
+              startDate: 'June 2021',
+              current: true,
+              bullets: ['Trained 12 nurses'],
+            },
+          ],
+          education: [{ id: 'e', institution: 'AFMC', degree: 'BSc' }],
+          links: [{ id: 'l', label: 'x', url: 'javascript:alert(1)' }],
+        },
       });
 
-      const created = client.resumeProfile.create.mock.calls[0] as [
-        { data: { styleSettings: { latexSource: string } } },
+      const [[id, saved]] = careerProfiles.save.mock.calls as [
+        [string, MasterCareerProfileInput],
       ];
-      const latex = created[0].data.styleSettings.latexSource;
-      expect(latex).toContain('\\header{Skills}');
-      expect(latex).not.toMatch(/\{utf8\}/);
+      expect(id).toBe(workspaceId);
+      expect(saved.identity).toEqual({
+        fullName: 'Ana Costa',
+        headline: 'Ward sister',
+        location: 'Pune, India',
+        email: 'a@b.c', // the account's, as the resume had none
+      });
+      expect(saved.experiences).toEqual([
+        expect.objectContaining({
+          title: 'Staff Nurse',
+          company: 'City Hospital',
+          startDate: '2021-06',
+          current: true,
+          bullets: ['Trained 12 nurses'],
+        }),
+      ]);
+      expect(saved.education).toHaveLength(1);
+      expect(saved.links).toEqual([]); // not a web address
+      expect(saved.skills?.map((skill) => skill.name)).toEqual([
+        'triage',
+        'IV therapy',
+      ]);
+
+      const [[resume]] = client.resumeProfile.create.mock.calls as [
+        [{ data: Record<string, unknown> }],
+      ];
+      expect(resume.data).toEqual({
+        organizationId: workspaceId,
+        name: 'Staff Nurse resume',
+        roleFocus: 'Staff Nurse',
+        summaryGuidance: 'Nurse with six years in intensive care.',
+      });
     });
   });
 
@@ -139,9 +196,10 @@ describe('Onboarding completion contract', () => {
         organization: { create: jest.fn() },
       };
 
-      const service = new WorkspaceService({
-        client,
-      } as unknown as PrismaService);
+      const service = new WorkspaceService(
+        { client } as unknown as PrismaService,
+        careerProfiles as unknown as CareerProfileService,
+      );
 
       const result = await service.ensureDefaultWorkspace(
         userId,
@@ -173,9 +231,10 @@ describe('Onboarding completion contract', () => {
         },
       };
 
-      const service = new WorkspaceService({
-        client,
-      } as unknown as PrismaService);
+      const service = new WorkspaceService(
+        { client } as unknown as PrismaService,
+        careerProfiles as unknown as CareerProfileService,
+      );
 
       const result = await service.ensureDefaultWorkspace(
         userId,
@@ -226,9 +285,10 @@ describe('Onboarding completion contract', () => {
         },
       };
 
-      const service = new WorkspaceService({
-        client,
-      } as unknown as PrismaService);
+      const service = new WorkspaceService(
+        { client } as unknown as PrismaService,
+        careerProfiles as unknown as CareerProfileService,
+      );
 
       const result = await service.ensureDefaultWorkspace(
         userId,

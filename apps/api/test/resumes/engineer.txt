@@ -1,0 +1,32 @@
+Rahul Verma
+Civil Engineer
+Hyderabad, India • rahul.v@example.com • 98765 43210 • https://github.com/rahulv-example
+
+SUMMARY
+Civil engineer who has delivered road and bridge projects worth $40M. Looking for site leadership roles.
+
+WORK EXPERIENCE
+
+Larsen Constructions Ltd                                   Hyderabad, India
+Senior Site Engineer                                       Mar 2020 - Present
+- Managed a crew of 45 on the outer ring road
+- Finished two bridges 3 months early
+
+Metro Builders Pvt Ltd                                     Chennai, India
+Junior Engineer                                            Aug 2016 - Feb 2020
+- Checked drawings and site safety
+
+PROJECTS
+Low-cost water filter | Arduino, 3D printing | 2016
+- Built a filter for 200 homes
+
+EDUCATION
+Indian Institute of Technology Madras
+B.Tech in Civil Engineering, CGPA 8.4/10
+2012 - 2016
+
+TECHNICAL SKILLS
+AutoCAD, STAAD.Pro, Quantity surveying, C, R
+
+ACHIEVEMENTS
+- Best Young Engineer award, 2021

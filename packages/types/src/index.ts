@@ -737,20 +737,19 @@ export interface AIRecommendation {
 
 export interface OnboardingProfileInput {
   name: string;
-  workspaceName: string;
-  field: string;
-  careerDirection?: string;
+  headline?: string;
+  /** Town and country, for the top of the resume. */
+  location?: string;
   targetRole: string;
-  experienceLevel?: "entry" | "mid" | "senior" | "lead" | "executive";
-  locationPreference?: string;
-  workArrangement?: "remote" | "hybrid" | "onsite" | "any";
-  skills?: string[];
-  jobSearchPreferences?: {
-    salaryTarget?: string;
-    employmentType?: string;
-    activelyLooking?: boolean;
-  };
+  experienceLevel?: JobSearchLevel;
+  /** The skills after checking them, which replace the imported ones. */
+  skills: string[];
+  /** What was read from an uploaded resume, after checking it. */
+  profile?: ImportedResume;
 }
+
+/** A resume as read from a file, with its own opening paragraph. */
+export type ImportedResume = MasterCareerProfileInput & { summary?: string };
 
 /* ── Job Ingestion Types ──────────────────────────────────────────────── */
 

@@ -7,15 +7,15 @@ import { ResumeParserService } from './resume-parser.service';
 
 // pdf-parse v2 is dynamically imported. Mock the module so the dynamic
 // import resolves to our controllable PDFParse class mock.
-const mockGetText = jest.fn();
+const mockLoad = jest.fn();
 jest.mock('pdf-parse', () => ({
   PDFParse: jest.fn().mockImplementation(() => ({
-    getText: mockGetText,
+    load: mockLoad,
   })),
 }));
 
 jest.mock('mammoth', () => ({
-  extractRawText: jest.fn(),
+  convertToHtml: jest.fn(),
 }));
 
 describe('ResumeParserService', () => {
@@ -88,10 +88,16 @@ describe('ResumeParserService', () => {
 
     it('extracts text from PDF buffer (.pdf) via pdf-parse v2', async () => {
       const mockPdfText = 'Alice Wong\nSenior Developer\nSkills: Python, Go';
-      mockGetText.mockResolvedValue({
-        text: mockPdfText,
-        pages: [{ text: mockPdfText, num: 1 }],
-        total: 1,
+      const items = mockPdfText.split('\n').map((str, line) => ({
+        str,
+        transform: [1, 0, 0, 1, 40, 700 - line * 14],
+        width: str.length * 5,
+        height: 10,
+      }));
+      mockLoad.mockResolvedValue({
+        numPages: 1,
+        getPage: () =>
+          Promise.resolve({ getTextContent: () => Promise.resolve({ items }) }),
       });
 
       const buffer = Buffer.from('%PDF-1.4 mock pdf content');
@@ -100,15 +106,18 @@ describe('ResumeParserService', () => {
         'application/pdf',
         'resume.pdf',
       );
-      expect(mockGetText).toHaveBeenCalled();
+      expect(mockLoad).toHaveBeenCalled();
       expect(text).toBe(mockPdfText);
     });
 
     it('extracts text from DOCX buffer (.docx) via mammoth', async () => {
       const mockDocxText =
         'Bob Taylor\nTech Lead\nExperience: Lead Architect at Globex';
-      (mammoth.extractRawText as unknown as jest.Mock).mockResolvedValue({
-        value: mockDocxText,
+      (mammoth.convertToHtml as unknown as jest.Mock).mockResolvedValue({
+        value: mockDocxText
+          .split('\n')
+          .map((line) => `<p>${line}</p>`)
+          .join(''),
       });
 
       const buffer = Buffer.from('PK mock docx zip binary');
@@ -117,7 +126,7 @@ describe('ResumeParserService', () => {
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         'resume.docx',
       );
-      expect(mammoth.extractRawText).toHaveBeenCalledWith({ buffer });
+      expect(mammoth.convertToHtml).toHaveBeenCalledWith({ buffer });
       expect(text).toBe(mockDocxText);
     });
 

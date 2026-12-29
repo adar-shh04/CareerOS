@@ -5,7 +5,10 @@ import type {
   CreateResumeVersionRevisionInput,
   ResumeSelectionReview,
 } from '@repo/types';
-import { generateLatexFromProfile } from '@repo/types';
+import {
+  CANONICAL_CAREEROS_LATEX_TEMPLATE,
+  generateLatexFromProfile,
+} from '@repo/types';
 
 import { CareerProfileService } from '../career-profile/career-profile.service';
 import type { MasterCareerProfile } from '../career-profile/career-profile.types';
@@ -117,26 +120,43 @@ export function pruneStaleReferences(
     : profile;
 }
 
-function emptyMasterProfile(workspaceId: string): MasterCareerProfile {
-  const now = new Date().toISOString();
-  return {
-    id: '',
-    workspaceId,
-    version: 0,
-    createdAt: now,
-    updatedAt: now,
-    identity: { fullName: 'Your Name' },
-    education: [],
-    experiences: [],
-    projects: [],
-    achievements: [],
-    skills: [],
-    technologies: [],
-    publications: [],
-    hackathons: [],
-    certifications: [],
-    links: [],
-  };
+/**
+ * The LaTeX someone wrote or changed themselves, if any. The standard document
+ * is never kept: it is made from the career profile whenever it is needed, so
+ * a resume always shows the profile as it is now.
+ */
+function ownLatex(
+  profile: ResumeProfile,
+  master: MasterCareerProfile | undefined,
+): string | undefined {
+  const source = profile.latexSource?.trim();
+  if (!source || !master) return source ? profile.latexSource : undefined;
+  if (source === generateLatexFromProfile(master, profile).trim()) {
+    return undefined;
+  }
+  // Resumes made at sign-up used to be stored before the profile had anything
+  // in it, and stayed empty for good.
+  const [standardTop] =
+    CANONICAL_CAREEROS_LATEX_TEMPLATE.split('{{FULL_NAME}}');
+  const isSignUpCopy =
+    source.startsWith(standardTop.trim()) &&
+    !/\\header\{(?:Education|Experience|Projects|Certifications)\}/.test(
+      source,
+    ) &&
+    master.experiences.length + master.education.length > 0;
+  return isSignUpCopy ? undefined : profile.latexSource;
+}
+
+function withOwnLatex(
+  profile: ResumeProfile,
+  master: MasterCareerProfile | undefined,
+): ResumeProfile {
+  const styleSettings = Object.fromEntries(
+    Object.entries(profile.styleSettings).filter(
+      ([key]) => key !== 'latexSource',
+    ),
+  );
+  return { ...profile, styleSettings, latexSource: ownLatex(profile, master) };
 }
 
 const uuidPattern =
@@ -160,7 +180,12 @@ export class ResumeProfileService {
     ]);
 
     return profiles.map((profile) =>
-      structuredClone(pruneStaleReferences(profile, masterProfile)),
+      structuredClone(
+        withOwnLatex(
+          pruneStaleReferences(profile, masterProfile),
+          masterProfile,
+        ),
+      ),
     );
   }
 
@@ -178,7 +203,12 @@ export class ResumeProfileService {
     ]);
 
     return profile
-      ? structuredClone(pruneStaleReferences(profile, masterProfile))
+      ? structuredClone(
+          withOwnLatex(
+            pruneStaleReferences(profile, masterProfile),
+            masterProfile,
+          ),
+        )
       : undefined;
   }
 
@@ -206,23 +236,19 @@ export class ResumeProfileService {
     }
 
     const timestamp = new Date().toISOString();
-    // Canonical CareerOS LaTeX (shared contract in @repo/types). Without a
-    // master profile yet, only the empty template with a name placeholder.
-    const defaultLatex = generateLatexFromProfile(
-      masterProfile ?? emptyMasterProfile(normalizedWorkspaceId),
-      normalizedInput,
-    );
-
     const profile: ResumeProfile = {
       id: randomUUID(),
       workspaceId: normalizedWorkspaceId,
       createdAt: timestamp,
       updatedAt: timestamp,
       ...normalizedInput,
-      latexSource: normalizedInput.latexSource ?? defaultLatex,
     };
 
-    return structuredClone(await this.resumeProfileRepository.create(profile));
+    return structuredClone(
+      await this.resumeProfileRepository.create(
+        withOwnLatex(profile, masterProfile),
+      ),
+    );
   }
 
   async update(
@@ -276,7 +302,11 @@ export class ResumeProfileService {
       updatedAt: timestamp,
     };
 
-    return structuredClone(await this.resumeProfileRepository.update(profile));
+    return structuredClone(
+      await this.resumeProfileRepository.update(
+        withOwnLatex(profile, masterProfile),
+      ),
+    );
   }
 
   async delete(workspaceId: string, profileId: string): Promise<void> {

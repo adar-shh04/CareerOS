@@ -24,8 +24,8 @@ This section records what the owner asks for, in their terms. Read it before sta
 | **Home shows the real thing, not just a summary.** New job leads they can act on, cold emails that need a look, and what to do next, all on Home. The current cards are the right idea with too little detail. | Not started |
 | **Side panel opens only while the cursor is on it** and stays shut otherwise. It must still work by keyboard and touch. | Done |
 | **The site must look right on every device:** phones, tablets and desktops. Check pages at 320, 375, 768, 1024 and 1280 pixels before merging anything visible. | Ongoing |
-| **Onboarding review.** Go through it as a new user and check it asks the right things. | Not started |
-| **Onboarding answers must visibly help.** Trace every answer to where it is used. Anything that changes nothing for the person is either put to use or not asked. The owner calls this very important. | Not started |
+| **Onboarding review.** Go through it as a new user and check it asks the right things. An uploaded resume must be read accurately, with every field in the right place, and measured on real PDF and Word files. | Done. 97.5% of fields right on resumes it had never seen; see `docs/guides/resume-reading.md` |
+| **Onboarding answers must visibly help.** Trace every answer to where it is used. Anything that changes nothing for the person is either put to use or not asked. The owner calls this very important. | Done. Industry, career trajectory and workspace name are no longer asked |
 | **Resume PDF export** from the resume's own LaTeX. | Done |
 | **Cold emailing.** One draft per contact, approved by the person, sent from their own Gmail with a small daily limit, stopping on a reply. The contact list never goes in this repository. | Not started |
 | **Licences and documents** with expiry dates, for professions that cannot apply without them. | Not started |
@@ -54,7 +54,7 @@ This section records what the owner asks for, in their terms. Read it before sta
 
 - **Master Career Profile:** The source of verified career truth per workspace. Contains the user's full career evidence. Never modified by AI features.
 - **Resume Profiles:** Multiple named persistent resume configurations per workspace (e.g. "SDE Resume", "Data Analyst Resume"). AI Coach can suggest changes to Resume Profiles; these changes never propagate back to the Master Career Profile.
-- **LaTeX-first resumes:** Each Resume Profile carries a canonical LaTeX source auto-generated at creation. Section updates (AI Coach apply) modify the stored LaTeX source. PDFs are made on the server from exactly that source.
+- **LaTeX-first resumes:** A resume follows the career profile until someone edits its LaTeX; only their own LaTeX is stored (decided 2026-12-30, after resumes were found frozen as they were at sign-up). Section updates (AI Coach apply) modify the stored LaTeX source. PDFs are made on the server from exactly that source.
 - **PDF export (decided 2026-12-29):** TinyTeX with pdfLaTeX, compared against Tectonic: about 1 second and 26 MB against 11 seconds and 250 MB, and it accepts common Overleaf resumes. LaTeX people write is treated as untrusted code. A resume with a mistake or a character that can't be printed is refused with the reason, never exported with text missing.
 - **Applications reference resumeProfileId:** Applications record which Resume Profile was used. A ResumeVersion snapshot is not required to apply to a job.
 - **ResumeVersion:** Exists as an audit/history record attached to a ResumeProfile. Not a required workflow step for applying.

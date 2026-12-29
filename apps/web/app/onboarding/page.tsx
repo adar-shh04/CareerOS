@@ -1,27 +1,14 @@
 "use client";
 
-import type { JobSearchLevel, MasterCareerProfileInput } from "@repo/types";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Briefcase,
-  Check,
-  Compass,
-  FileCode,
-  FileText,
-  Loader2,
-  MapPin,
-  Rocket,
-  Sparkles,
-  Upload,
-  UserCheck,
-} from "lucide-react";
+import type { ImportedResume, JobSearchLevel } from "@repo/types";
+import { ArrowLeft, ArrowRight, Compass, FileText, Loader2, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
-import React, { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { HomeFields, WorkPlaceFields } from "@/components/job-search/place-fields";
 import { SourceKeys } from "@/components/job-search/source-keys";
 import { useJobSearch } from "@/components/job-search/use-job-search";
+import { ReviewResume } from "@/components/onboarding/review-resume";
 import {
   countryName,
   EMPTY_DRAFT,
@@ -29,949 +16,475 @@ import {
   missingAnswer,
   missingPlace,
   splitList,
+  withHomeCountry,
 } from "@/lib/job-search";
+import { levelFrom, placeFrom, roleFrom, showDate } from "@/lib/onboarding";
 
 import { useAuth } from "../../providers/auth-provider";
 
-type OnboardingStep =
-  | "welcome"
-  | "about"
-  | "import"
-  | "review"
-  | "target"
-  | "preferences"
-  | "sources"
-  | "workspace";
+type Step = "resume" | "about" | "work" | "place" | "sites";
 
-const STEPS: { id: OnboardingStep; label: string }[] = [
-  { id: "welcome", label: "Welcome" },
-  { id: "about", label: "About You" },
-  { id: "import", label: "Import" },
-  { id: "review", label: "Review" },
-  { id: "target", label: "Target Roles" },
-  { id: "preferences", label: "Where you can work" },
-  { id: "sources", label: "Job Sites" },
-  { id: "workspace", label: "Workspace" },
+const TITLES: Record<Step, string> = {
+  resume: "Start with your resume",
+  about: "About you",
+  work: "The work you want",
+  place: "Where you can work",
+  sites: "Search more job sites",
+};
+
+const LEVELS: { id: JobSearchLevel; label: string; detail: string }[] = [
+  { id: "entry", label: "Starting out", detail: "0 to 2 years" },
+  { id: "mid", label: "Experienced", detail: "3 to 5 years" },
+  { id: "senior", label: "Senior", detail: "6 to 9 years" },
+  { id: "lead", label: "Lead", detail: "10 years or more" },
+  { id: "executive", label: "Director", detail: "Runs a department" },
 ];
 
-const INDUSTRIES = [
-  "Healthcare",
-  "Education",
-  "Law",
-  "Technology & Software",
-  "Data & Analytics",
-  "Engineering & Construction",
-  "Finance & Accounting",
-  "Sales & Marketing",
-  "Human Resources",
-  "Customer Support",
-  "Design & Creative",
-  "Media & Writing",
-  "Science & Research",
-  "Hospitality & Travel",
-  "Retail",
-  "Logistics & Transport",
-  "Skilled Trades",
-  "Government & Public Service",
-  "Administration & Operations",
-  "Other",
-];
+const MOST_ROLES = 5;
 
-const EXPERIENCE_LEVELS: { id: JobSearchLevel; label: string; range: string }[] = [
-  { id: "entry", label: "Entry-level", range: "0–2 years" },
-  { id: "mid", label: "Mid-level", range: "3–5 years" },
-  { id: "senior", label: "Senior", range: "6–8 years" },
-  { id: "lead", label: "Staff / Lead", range: "8+ years" },
-  { id: "executive", label: "Director / Executive", range: "10+ years" },
-];
-
+/**
+ * First-time setup. Every question here changes something the person will see:
+ * their resume, which jobs are searched for, or how jobs are scored.
+ */
 export default function OnboardingPage() {
+  const id = useId();
   const router = useRouter();
   const { session, loading, refreshSession } = useAuth();
-  const [currentStep, setCurrentStep] = useState<OnboardingStep>("welcome");
+  const jobSearch = useJobSearch();
+  const heading = useRef<HTMLHeadingElement>(null);
 
-  // Form State
+  const [step, setStep] = useState<Step>("resume");
+  const [file, setFile] = useState<File | null>(null);
+  const [pasted, setPasted] = useState("");
+  const [resume, setResume] = useState<ImportedResume | null>(null);
+  const [reading, setReading] = useState(false);
+
   const [name, setName] = useState("");
   const [headline, setHeadline] = useState("");
-  const [place, setPlace] = useState<JobSearchDraft>(EMPTY_DRAFT);
-  const jobSearch = useJobSearch();
-  const [resumeText, setResumeText] = useState("");
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [isParsing, setIsParsing] = useState(false);
-  const [parseStatus, setParseStatus] = useState<string | null>(null);
-
-  // Extracted/Reviewed Data
-  const [extractedProfile, setExtractedProfile] =
-    useState<MasterCareerProfileInput | null>(null);
-
-  // Target & Preferences
-  const [field, setField] = useState("");
-  const [targetRole, setTargetRole] = useState("");
-  const [careerDirection, setCareerDirection] = useState("");
-  const [experienceLevel, setExperienceLevel] = useState<JobSearchLevel>("entry");
-  const [skillsInput, setSkillsInput] = useState("");
-  const [activelyLooking, setActivelyLooking] = useState(true);
-
-  // Workspace
-  const [workspaceName, setWorkspaceName] = useState("My Career Workspace");
+  const [skills, setSkills] = useState("");
+  const [search, setSearch] = useState<JobSearchDraft>(EMPTY_DRAFT);
+  const [daily, setDaily] = useState(true);
 
   const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  // Completed workspaces are redirected to the dashboard by ./layout.tsx.
+  const [saving, setSaving] = useState(false);
+  // Workspaces that are set up already are sent on by ./layout.tsx.
 
   useEffect(() => {
-    const userName = session?.user.name;
-    if (userName) {
-      setName((prev) => (prev.length > 0 ? prev : userName));
-    }
-    const wsName = session?.workspace.name;
-    if (wsName && wsName !== "Workspace") {
-      setWorkspaceName((prev) => (prev.length > 0 ? prev : wsName));
-    }
+    const known = session?.user.name;
+    if (known) setName((now) => now || known);
   }, [session]);
 
-  /* ── Resume Parsing Handler ─────────────────────────────────────────── */
-  const handleParseResume = async () => {
-    if (!selectedFile && !resumeText.trim()) {
-      setError("Please select a resume file or paste text to extract.");
-      return;
-    }
+  const canSearch = jobSearch.status?.available !== false;
+  // Keys only add on-site jobs, so there is nothing to ask someone who wants none.
+  const steps: Step[] = [
+    "resume",
+    "about",
+    "work",
+    "place",
+    ...(canSearch && search.remote !== "only" ? (["sites"] as const) : []),
+  ];
+  const at = steps.indexOf(step);
+  const isLast = at === steps.length - 1;
 
-    setIsParsing(true);
-    setParseStatus("Analyzing resume structure and extracting verified evidence...");
+  const go = (to: Step | undefined) => {
+    if (!to) return;
     setError(null);
+    setStep(to);
+    window.scrollTo({ top: 0 });
+    requestAnimationFrame(() => heading.current?.focus());
+  };
 
+  const readResume = async () => {
+    setReading(true);
+    setError(null);
     try {
-      let response: Response;
+      const form = new FormData();
+      if (file) form.append("file", file);
+      const response = await fetch("/api/resume-profiles/parse", {
+        method: "POST",
+        ...(file
+          ? { body: form }
+          : {
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ resumeText: pasted }),
+            }),
+      });
+      const read = (await response.json().catch(() => ({}))) as ImportedResume & { message?: string };
+      if (!response.ok) throw new Error(read.message ?? "That file couldn't be read.");
 
-      if (selectedFile) {
-        const formData = new FormData();
-        formData.append("file", selectedFile);
-        response = await fetch("/api/resume-profiles/parse", {
-          method: "POST",
-          body: formData,
-        });
-      } else {
-        response = await fetch("/api/resume-profiles/parse", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ resumeText }),
-        });
-      }
-
-      if (!response.ok) {
-        const errPayload = (await response.json().catch(() => ({}))) as {
-          message?: string;
-        };
-        throw new Error(errPayload.message ?? "Parsing failed.");
-      }
-
-      const parsed = (await response.json()) as MasterCareerProfileInput;
-      setExtractedProfile(parsed);
-
-      // Pre-fill fields from extracted data
-      if (parsed.identity.fullName && !name) {
-        setName(parsed.identity.fullName);
-      }
-      if (parsed.identity.headline) {
-        setHeadline(parsed.identity.headline);
-        // "Staff Nurse | ICU, 5 years": only the job title can be searched for.
-        setTargetRole((parsed.identity.headline.split(/[|·•–—,]/)[0] ?? "").trim().slice(0, 80));
-      }
-      if (parsed.skills?.length) {
-        const extractedSkillNames = parsed.skills.map((s) => s.name);
-        setSkillsInput(extractedSkillNames.join(", "));
-      }
-
-      setParseStatus("Resume successfully extracted into Master Profile evidence.");
-      setTimeout(() => {
-        setCurrentStep("review");
-      }, 600);
-    } catch (err) {
+      const readable = <T extends { startDate?: string; endDate?: string }>(item: T): T => ({
+        ...item,
+        startDate: showDate(item.startDate),
+        endDate: showDate(item.endDate),
+      });
+      const { fullName, headline: line, location } = read.identity;
+      const place = placeFrom(location);
+      setResume({
+        ...read,
+        experiences: read.experiences?.map(readable),
+        education: read.education?.map(readable),
+      });
+      if (fullName) setName(fullName);
+      if (line) setHeadline(line);
+      if (read.skills?.length) setSkills(read.skills.map((skill) => skill.name).join(", "));
+      setSearch((now) => ({
+        ...(place.country ? withHomeCountry(now, place.country) : now),
+        homeCity: place.city || now.homeCity,
+        roles: roleFrom(line) || now.roles,
+        level: levelFrom(read.experiences),
+      }));
+      go("about");
+    } catch (problem) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to parse resume. You can still proceed by entering your details manually.",
+        `${problem instanceof Error ? problem.message : "That file couldn't be read."} You can try another file or carry on without one.`,
       );
     } finally {
-      setIsParsing(false);
+      setReading(false);
     }
   };
 
-  /* ── Final Submission Handler ───────────────────────────────────────── */
-  const handleComplete = async () => {
-    const [mainRole] = splitList(targetRole);
-    if (!mainRole) {
-      setError("Target role is required.");
-      setCurrentStep("target");
+  /** What is missing on this step, or null. */
+  const missing = (): string | null => {
+    if (step === "about") {
+      if (!name.trim()) return "Enter your name.";
+      return search.homeCountry ? null : "Choose the country you live in.";
+    }
+    if (step === "work") {
+      const roles = splitList(search.roles).length;
+      if (roles === 0) return "Add at least one job title.";
+      return roles > MOST_ROLES ? `Add up to ${String(MOST_ROLES)} job titles.` : null;
+    }
+    return step === "place" ? missingPlace(search) : null;
+  };
+
+  const next = () => {
+    const problem = missing();
+    if (problem) {
+      setError(problem);
       return;
     }
+    if (isLast) void finish();
+    else go(steps[at + 1]);
+  };
 
-    setSubmitting(true);
+  const finish = async () => {
+    const problem = missingAnswer(search);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setSaving(true);
     setError(null);
-
-    const search = { ...place, roles: targetRole, level: experienceLevel };
-    const missing = missingAnswer(search);
-    if (missing) {
-      setError(missing);
-      setSubmitting(false);
-      setCurrentStep("preferences");
-      return;
-    }
-
-    const skills = skillsInput
-      .split(/[,;\n]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-
     try {
       // Where someone can work comes first: no search may run without it.
-      if (canSearch && !(await jobSearch.save(search, { automatic: activelyLooking }))) {
-        setCurrentStep("preferences");
+      if (canSearch && !(await jobSearch.save(search, { automatic: daily }))) {
+        setStep("place");
         return;
       }
       const response = await fetch("/api/onboarding/complete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: name.trim() || "Candidate",
-          workspaceName: workspaceName.trim() || "My Career Workspace",
-          field: field || "Other",
-          targetRole: mainRole,
-          careerDirection: careerDirection.trim() || mainRole,
-          experienceLevel,
-          locationPreference: [place.homeCity.trim(), countryName(place.homeCountry)]
-            .filter(Boolean)
-            .join(", "),
-          workArrangement:
-            place.remote === "only" ? "remote" : place.remote === "no" ? "onsite" : "any",
-          skills,
-          jobSearchPreferences: {
-            activelyLooking,
-          },
+          name: name.trim(),
+          headline: headline.trim() || undefined,
+          location: [search.homeCity.trim(), countryName(search.homeCountry)].filter(Boolean).join(", "),
+          targetRole: splitList(search.roles)[0],
+          experienceLevel: search.level,
+          skills: splitList(skills),
+          profile: resume ?? undefined,
         }),
       });
-
-      const payload = (await response.json().catch(() => ({}))) as {
-        message?: string;
-      };
-
       if (!response.ok) {
-        throw new Error(payload.message ?? "Failed to save onboarding configuration.");
+        const body = (await response.json().catch(() => ({}))) as { message?: string };
+        throw new Error(body.message ?? "Your answers couldn't be saved. Please try again.");
       }
-
-      if (canSearch && activelyLooking) await jobSearch.run();
+      if (canSearch && daily) await jobSearch.run();
       await refreshSession();
       router.push("/dashboard");
       router.refresh();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Failed to establish workspace. Please try again.",
-      );
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "Your answers couldn't be saved. Please try again.");
     } finally {
-      setSubmitting(false);
+      setSaving(false);
     }
   };
 
-  const canSearch = jobSearch.status?.available !== false;
-  const currentStepIndex = STEPS.findIndex((s) => s.id === currentStep);
-
   if (loading) {
     return (
-      <div className="min-h-screen bg-canvas flex items-center justify-center text-muted text-xs">
-        <Loader2 className="w-4 h-4 animate-spin mr-2 text-brand-deep" />
+      <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-muted">
+        <Loader2 className="mr-2 h-4 w-4 animate-spin text-brand-deep" aria-hidden="true" />
         Checking your session…
       </div>
     );
   }
 
+  const busy = reading || saving;
+
   return (
-    <div className="min-h-screen bg-linear-to-br from-sky to-canvas text-ink flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 relative">
-      {/* Container */}
-      <div className="w-full max-w-3xl rounded-xl border border-line/80 bg-white p-6 sm:p-10 flex flex-col gap-6 relative z-10">
-        {/* Header Branding & Step Counter */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line/80 pb-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-white">
-              <Compass className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-lg font-bold tracking-tight text-ink">
-                Set up CareerOS
-              </h1>
-              <p className="text-xs text-muted">
-                A few quick steps
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 text-xs">
-            <span className="font-semibold text-brand-deep">
-              Step {currentStepIndex + 1}
+    <main className="flex min-h-screen flex-col items-center bg-linear-to-br from-sky to-canvas px-4 py-8 text-ink sm:px-6 sm:py-12">
+      <div className="w-full max-w-3xl">
+        <div className="mb-5 flex items-center justify-between gap-4">
+          <p className="flex items-center gap-2.5 text-xl font-bold">
+            <span className="flex rounded-xl bg-brand p-1.5 text-white">
+              <Compass className="h-5 w-5" aria-hidden="true" />
             </span>
-            <span className="text-muted">of {STEPS.length}:</span>
-            <span className="text-ink-soft font-semibold">
-              {STEPS[currentStepIndex]?.label}
-            </span>
-          </div>
+            CareerOS
+          </p>
+          <p className="text-sm text-ink-soft">
+            Step {at + 1} of {steps.length}
+          </p>
         </div>
-
-        {/* Progress Bar */}
-        <div className="w-full bg-sunken h-1.5 rounded-full overflow-hidden">
+        <div className="mb-5 h-1.5 overflow-hidden rounded-full bg-surface" aria-hidden="true">
           <div
-            className="bg-brand h-full transition-all duration-300 rounded-full"
-            style={{
-              width: `${String(((currentStepIndex + 1) / STEPS.length) * 100)}%`,
-            }}
+            className="h-full rounded-full bg-brand transition-all duration-300"
+            style={{ width: `${String(((at + 1) / steps.length) * 100)}%` }}
           />
         </div>
 
-        {error && (
-          <div className="rounded-lg border border-danger-line bg-danger-wash p-3 text-xs text-danger">
-            {error}
-          </div>
-        )}
+        <div className="rounded-2xl border border-line bg-surface p-5 sm:p-8">
+          <h1 ref={heading} tabIndex={-1} className="text-2xl font-medium tracking-tight outline-none">
+            {TITLES[step]}
+          </h1>
 
-        {/* ── STEP 1: WELCOME ────────────────────────────────────────────── */}
-        {currentStep === "welcome" && (
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-xl font-bold text-ink tracking-tight mb-1.5">
-                Welcome to CareerOS
-              </h2>
-              <p className="text-xs text-muted leading-relaxed">
-                Tell us about your experience once. CareerOS uses it to match jobs, build resumes and keep track of your applications.
+          {step === "resume" && (
+            <div className="mt-2 flex flex-col gap-5">
+              <p className="text-ink-soft">
+                Your jobs, education, skills and contact details are filled in from it, and you check them
+                next. PDF and Word files work best.
               </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="rounded-xl border border-line/80 bg-mint-soft p-4 space-y-1">
-                <div className="flex items-center gap-2 font-semibold text-brand-deep">
-                  <UserCheck className="w-4 h-4" /> Career profile
-                </div>
-                <p className="text-ink-soft text-2xs leading-relaxed">
-                  Your experience, skills and projects in one place. AI never edits it.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-line/80 bg-canvas p-4 space-y-1">
-                <div className="flex items-center gap-2 font-semibold text-brand-deep">
-                  <Briefcase className="w-4 h-4" /> Job Radar
-                </div>
-                <p className="text-ink-soft text-2xs leading-relaxed">
-                  See how well each job fits, and which skills match or are missing.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-line/80 bg-canvas p-4 space-y-1">
-                <div className="flex items-center gap-2 font-semibold text-brand-deep">
-                  <FileCode className="w-4 h-4" /> Resume Studio
-                </div>
-                <p className="text-ink-soft text-2xs leading-relaxed">
-                  A resume for each direction, and a saved version for each job.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-line/80 bg-canvas p-4 space-y-1">
-                <div className="flex items-center gap-2 font-semibold text-good">
-                  <Sparkles className="w-4 h-4" /> AI Coach
-                </div>
-                <p className="text-ink-soft text-2xs leading-relaxed">
-                  Suggestions for each part of your resume. Optional, using your own AI key.
-                </p>
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-line/80 flex justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  setError(null);
-                  setCurrentStep("about");
-                }}
-                className="btn btn-primary"
+              <label
+                htmlFor={`${id}-file`}
+                className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-line-strong bg-canvas p-8 text-center has-focus-visible:border-brand hover:border-brand"
               >
-                Get Started <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ── STEP 2: ABOUT YOU ─────────────────────────────────────────── */}
-        {currentStep === "about" && (
-          <div className="space-y-4 text-xs">
-            <div>
-              <h2 className="text-lg font-bold text-ink tracking-tight mb-1">
-                Tell us about yourself
-              </h2>
-              <p className="text-xs text-muted">
-                This goes at the top of your resumes.
-              </p>
-            </div>
-
-            <div className="space-y-3 pt-2">
-              <div className="space-y-1">
-                <label className="text-ink font-semibold">
-                  Full Name <span className="text-danger">*</span>
-                </label>
+                {file ? (
+                  <FileText className="h-7 w-7 text-brand-deep" aria-hidden="true" />
+                ) : (
+                  <Upload className="h-7 w-7 text-brand-deep" aria-hidden="true" />
+                )}
+                <span className="font-semibold break-all text-brand-deep">{file ? file.name : "Choose a file"}</span>
+                <span className="text-sm text-ink-soft">
+                  {file ? "Choose a different file" : "PDF, Word (.docx), LaTeX or text, up to 10 MB"}
+                </span>
                 <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Alex Morgan"
-                  className="field"
+                  id={`${id}-file`}
+                  type="file"
+                  accept=".pdf,.docx,.tex,.txt,.md"
+                  onChange={(event) => {
+                    setFile(event.target.files?.[0] ?? null);
+                    setError(null);
+                  }}
+                  className="sr-only"
                 />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-ink font-semibold">
-                  Professional Headline / Current Role
-                </label>
-                <input
-                  type="text"
-                  value={headline}
-                  onChange={(e) => setHeadline(e.target.value)}
-                  placeholder="e.g. Staff Nurse, Maths Teacher, Accountant"
-                  className="field"
-                />
-              </div>
-
-              <HomeFields draft={place} onChange={setPlace} />
-            </div>
-
-            <div className="pt-4 border-t border-line/80 flex justify-between items-center">
-              <button
-                type="button"
-                onClick={() => setCurrentStep("welcome")}
-                className="text-xs text-muted hover:text-ink flex items-center gap-1 cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!name.trim()) {
-                    setError("Please enter your name.");
-                    return;
-                  }
-                  setError(null);
-                  setCurrentStep("import");
-                }}
-                className="btn btn-primary"
-              >
-                Continue to Resume Import <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ── STEP 3: IMPORT RESUME ─────────────────────────────────────── */}
-        {currentStep === "import" && (
-          <div className="space-y-4 text-xs">
-            <div>
-              <h2 className="text-lg font-bold text-ink tracking-tight mb-1">
-                Import your existing resume (Optional)
-              </h2>
-              <p className="text-xs text-muted">
-                Upload your resume (PDF, DOCX, LaTeX, or TXT) to fill in your experience, projects, education and skills. You can check everything next.
-              </p>
-            </div>
-
-            <div className="space-y-4 pt-2">
-              {/* File upload area */}
-              <div className="rounded-xl border border-dashed border-line-strong bg-canvas p-6 flex flex-col items-center justify-center text-center gap-3">
-                <Upload className="w-8 h-8 text-brand-deep" />
+              </label>
+              {!file && (
                 <div>
-                  <label
-                    htmlFor="resume-file"
-                    className="cursor-pointer text-brand-deep hover:text-ink font-semibold underline underline-offset-2"
-                  >
-                    Click to select a resume file
+                  <label htmlFor={`${id}-paste`} className="mb-1.5 block text-sm font-semibold">
+                    Or paste it here
                   </label>
-                  <p className="text-2xs text-muted mt-1">
-                    Supports PDF, DOCX, LaTeX (.tex), or plain text (max 10MB)
-                  </p>
-                  <input
-                    id="resume-file"
-                    type="file"
-                    accept=".pdf,.docx,.doc,.tex,.txt"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0] ?? null;
-                      setSelectedFile(file);
-                      if (file) {
-                        setError(null);
-                      }
-                    }}
-                    className="hidden"
+                  <textarea
+                    id={`${id}-paste`}
+                    value={pasted}
+                    onChange={(event) => setPasted(event.target.value)}
+                    className="field h-28 resize-y"
                   />
                 </div>
-                {selectedFile && (
-                  <div className="flex items-center gap-2 rounded-full border border-mint-line bg-mint-soft px-3 py-1 text-xs text-brand-deep font-medium">
-                    <FileText className="w-3.5 h-3.5" />
-                    <span className="truncate max-w-[200px]">
-                      {selectedFile.name}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Or paste text */}
-              <div className="space-y-1">
-                <label className="text-ink font-semibold">
-                  Or paste resume text / LaTeX code:
-                </label>
-                <textarea
-                  value={resumeText}
-                  onChange={(e) => setResumeText(e.target.value)}
-                  placeholder="Paste raw text or LaTeX code here..."
-                  className="field h-24 resize-none font-mono"
-                />
-              </div>
-
-              {parseStatus && (
-                <div className="rounded-lg border border-good-line bg-good-wash p-3 text-xs text-good flex items-center gap-2">
-                  <Check className="w-4 h-4 text-good shrink-0" />
-                  <span>{parseStatus}</span>
-                </div>
               )}
             </div>
+          )}
 
-            <div className="pt-4 border-t border-line/80 flex justify-between items-center">
-              <button
-                type="button"
-                onClick={() => setCurrentStep("about")}
-                className="text-xs text-muted hover:text-ink flex items-center gap-1 cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back
-              </button>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError(null);
-                    setCurrentStep("target");
-                  }}
-                  className="text-xs text-muted hover:text-ink cursor-pointer"
-                >
-                  Skip import (Enter manually)
-                </button>
-                <button
-                  type="button"
-                  disabled={isParsing || (!selectedFile && !resumeText.trim())}
-                  onClick={() => void handleParseResume()}
-                  className="btn btn-primary"
-                >
-                  {isParsing ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" /> Extracting...
-                    </>
-                  ) : (
-                    <>
-                      Extract &amp; Review <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── STEP 4: REVIEW EXTRACTED INFORMATION ──────────────────────── */}
-        {currentStep === "review" && (
-          <div className="space-y-4 text-xs">
-            <div>
-              <h2 className="text-lg font-bold text-ink tracking-tight mb-1">
-                Review Extracted Information
-              </h2>
-              <p className="text-xs text-muted">
-                Verify what was extracted from your resume. You can refine everything anytime in the Career Profile editor.
+          {step === "about" && (
+            <div className="mt-2 flex flex-col gap-6">
+              <p className="text-ink-soft">
+                {resume
+                  ? "Check what was read from your resume and correct anything that's wrong."
+                  : "This goes at the top of your resume."}
               </p>
-            </div>
-
-            <div className="space-y-3 pt-2">
-              <div className="rounded-xl border border-line/80 bg-canvas p-4 space-y-2">
-                <div className="text-muted font-semibold text-2xs">Identity &amp; Headline</div>
-                <div className="text-sm font-bold text-ink">
-                  {name || "No name detected"}
-                </div>
-                <div className="text-ink-soft">
-                  {headline || targetRole || "No headline detected"}
-                </div>
-                {place.homeCountry && (
-                  <div className="text-ink-soft flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-brand-deep" />{" "}
-                    {[place.homeCity.trim(), countryName(place.homeCountry)].filter(Boolean).join(", ")}
-                  </div>
-                )}
-              </div>
-
-              {extractedProfile?.experiences && extractedProfile.experiences.length > 0 && (
-                <div className="rounded-xl border border-line/80 bg-canvas p-4 space-y-2">
-                  <div className="text-muted font-semibold text-2xs">
-                    Extracted Roles ({extractedProfile.experiences.length})
-                  </div>
-                  <div className="space-y-1.5">
-                    {extractedProfile.experiences.slice(0, 3).map((exp, idx) => (
-                      <div key={idx} className="flex justify-between text-ink">
-                        <span className="font-semibold">{exp.title}</span>
-                        <span className="text-muted">{exp.company}</span>
-                      </div>
-                    ))}
-                    {extractedProfile.experiences.length > 3 && (
-                      <div className="text-2xs text-muted">
-                        + {extractedProfile.experiences.length - 3} more roles captured
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {extractedProfile?.skills && extractedProfile.skills.length > 0 && (
-                <div className="rounded-xl border border-line/80 bg-canvas p-4 space-y-2">
-                  <div className="text-muted font-semibold text-2xs">
-                    Identified Skills ({extractedProfile.skills.length})
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {extractedProfile.skills.slice(0, 12).map((skill, idx) => (
-                      <span
-                        key={idx}
-                        className="rounded-md border border-line bg-white px-2 py-0.5 text-2xs text-ink font-medium"
-                      >
-                        {skill.name}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="pt-4 border-t border-line/80 flex justify-between items-center">
-              <button
-                type="button"
-                onClick={() => setCurrentStep("import")}
-                className="text-xs text-muted hover:text-ink flex items-center gap-1 cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setError(null);
-                  setCurrentStep("target");
-                }}
-                className="btn btn-primary"
-              >
-                Confirm &amp; Set Target Roles <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ── STEP 5: FIELD & TARGET ROLES ──────────────────────────────── */}
-        {currentStep === "target" && (
-          <div className="space-y-4 text-xs">
-            <div>
-              <h2 className="text-lg font-bold text-ink tracking-tight mb-1">
-                Field &amp; Target Role
-              </h2>
-              <p className="text-xs text-muted">
-                These help rank the jobs on your radar.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              <div className="space-y-1">
-                <label className="text-ink font-semibold">Industry / Domain</label>
-                <select
-                  value={field}
-                  onChange={(e) => setField(e.target.value)}
-                  className="field"
-                >
-                  <option value="">Choose a field</option>
-                  {INDUSTRIES.map((ind) => (
-                    <option key={ind} value={ind}>
-                      {ind}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-ink font-semibold">
-                  Target Role Title <span className="text-danger">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={targetRole}
-                  onChange={(e) => setTargetRole(e.target.value)}
-                  placeholder="e.g. Staff Nurse"
-                  className="field"
-                />
-                <p className="text-muted">Add more with commas, up to 5.</p>
-              </div>
-
-              <div className="space-y-1 sm:col-span-2">
-                <label className="text-ink font-semibold">
-                  Career Trajectory / Specialization (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={careerDirection}
-                  onChange={(e) => setCareerDirection(e.target.value)}
-                  placeholder="e.g. Moving from general ward to intensive care"
-                  className="field"
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <TextField label="Full name" value={name} onChange={setName} autoComplete="name" />
+                <TextField
+                  label="Your job now"
+                  optional
+                  value={headline}
+                  onChange={setHeadline}
+                  placeholder="e.g. Staff Nurse, Maths Teacher"
                 />
               </div>
+              <HomeFields draft={search} onChange={setSearch} />
+              {resume && <ReviewResume resume={resume} onChange={setResume} />}
+            </div>
+          )}
 
-              <div className="space-y-1 sm:col-span-2">
-                <label className="text-ink font-semibold">
-                  Target Seniority Level
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
-                  {EXPERIENCE_LEVELS.map((lvl) => (
-                    <button
-                      key={lvl.id}
-                      type="button"
-                      onClick={() => setExperienceLevel(lvl.id)}
-                      className={`rounded-lg border p-2.5 text-left transition-all cursor-pointer ${
-                        experienceLevel === lvl.id
-                          ? "border-brand bg-mint-soft text-brand-deep font-semibold "
-                          : "border-line bg-white text-ink-soft hover:text-ink hover:bg-canvas"
+          {step === "work" && (
+            <div className="mt-2 flex flex-col gap-6">
+              <p className="text-ink-soft">Jobs are searched for and scored with these.</p>
+              <TextField
+                label="Job titles to look for"
+                value={search.roles}
+                onChange={(roles) => setSearch({ ...search, roles })}
+                placeholder="e.g. Staff Nurse, Ward Sister"
+                help="Up to 5, separated by commas."
+              />
+              <fieldset>
+                <legend className="mb-1.5 text-sm font-semibold">Your level</legend>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">
+                  {LEVELS.map(({ id: level, label, detail }) => (
+                    <label
+                      key={level}
+                      className={`cursor-pointer rounded-xl border p-3 text-sm transition-colors has-focus-visible:border-brand ${
+                        search.level === level ? "border-brand bg-mint-soft" : "border-line hover:bg-canvas"
                       }`}
                     >
-                      <div className="font-medium text-xs">{lvl.label}</div>
-                      <div className="text-2xs text-muted">{lvl.range}</div>
-                    </button>
+                      <input
+                        type="radio"
+                        name={`${id}-level`}
+                        checked={search.level === level}
+                        onChange={() => setSearch({ ...search, level })}
+                        className="sr-only"
+                      />
+                      <span className="block font-semibold">{label}</span>
+                      <span className="block text-ink-soft">{detail}</span>
+                    </label>
                   ))}
                 </div>
+              </fieldset>
+              <div>
+                <label htmlFor={`${id}-skills`} className="mb-1.5 block text-sm font-semibold">
+                  Your main skills
+                </label>
+                <textarea
+                  id={`${id}-skills`}
+                  value={skills}
+                  onChange={(event) => setSkills(event.target.value)}
+                  placeholder="e.g. Triage, Wound care, Patient education"
+                  aria-describedby={`${id}-skills-help`}
+                  className="field h-28 resize-y"
+                />
+                <p id={`${id}-skills-help`} className="mt-1.5 text-sm text-ink-soft">
+                  Separated by commas. Each job shows which of these it asks for, and which you&apos;re missing.
+                </p>
               </div>
             </div>
+          )}
 
-            <div className="pt-4 border-t border-line/80 flex justify-between items-center">
-              <button
-                type="button"
-                onClick={() => setCurrentStep("about")}
-                className="text-xs text-muted hover:text-ink flex items-center gap-1 cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (splitList(targetRole).length === 0) {
-                    setError("Please enter your target role title.");
-                    return;
-                  }
-                  if (splitList(targetRole).length > 5) {
-                    setError("Add up to 5 job titles.");
-                    return;
-                  }
-                  setError(null);
-                  setCurrentStep("preferences");
-                }}
-                className="btn btn-primary"
-              >
-                Preferences &amp; Skills <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ── STEP 6: JOB PREFERENCES ───────────────────────────────────── */}
-        {currentStep === "preferences" && (
-          <div className="space-y-4 text-xs">
-            <div>
-              <h2 className="text-lg font-bold text-ink tracking-tight mb-1">
-                Where you can work
-              </h2>
-              <p className="text-xs text-muted">
-                You&apos;ll only be shown jobs you can take.
-              </p>
-            </div>
-
-            <div className="space-y-3 pt-2">
+          {step === "place" && (
+            <div className="mt-2 flex flex-col gap-6">
+              <p className="text-ink-soft">You&apos;ll only be shown jobs you can take.</p>
               <WorkPlaceFields
-                draft={place}
-                onChange={(next) => {
-                  setPlace(next);
+                draft={search}
+                onChange={(draft) => {
+                  setSearch(draft);
                   setError(null);
                 }}
               />
-
-              <div className="space-y-1">
-                <label className="text-ink font-semibold">
-                  Your main skills (comma-separated)
+              {canSearch && (
+                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4">
+                  <input
+                    type="checkbox"
+                    checked={daily}
+                    onChange={(event) => setDaily(event.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-brand"
+                  />
+                  <span className="text-sm">
+                    <span className="block font-semibold">Find jobs for me every day</span>
+                    <span className="block text-ink-soft">
+                      The first search starts when you finish. You can switch this off in Settings.
+                    </span>
+                  </span>
                 </label>
-                <textarea
-                  value={skillsInput}
-                  onChange={(e) => setSkillsInput(e.target.value)}
-                  placeholder="e.g. Patient Care, Triage, Wound Care"
-                  className="field h-20 resize-none leading-relaxed"
-                />
-              </div>
-
-              <div className="rounded-xl border border-line/80 bg-canvas p-3.5 flex items-center justify-between">
-                <div>
-                  <div className="font-semibold text-ink">
-                    Find jobs for me every day
-                  </div>
-                  <div className="text-2xs text-muted">
-                    New jobs appear in Job Radar. You can switch this off in Settings.
-                  </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={activelyLooking}
-                  onChange={(e) => setActivelyLooking(e.target.checked)}
-                  className="h-4 w-4 rounded border-line-strong text-brand-deep focus:ring-brand"
-                />
-              </div>
+              )}
             </div>
+          )}
 
-            <div className="pt-4 border-t border-line/80 flex justify-between items-center">
-              <button
-                type="button"
-                onClick={() => setCurrentStep("target")}
-                className="text-xs text-muted hover:text-ink flex items-center gap-1 cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const missing = missingPlace(place);
-                  setError(missing);
-                  if (!missing) setCurrentStep(canSearch ? "sources" : "workspace");
-                }}
-                className="btn btn-primary"
-              >
-                Continue <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ── STEP 7: JOB SITES ─────────────────────────────────────────── */}
-        {currentStep === "sources" && (
-          <div className="space-y-4">
-            <div>
-              <h2 className="text-lg font-bold text-ink tracking-tight mb-1">More job sites</h2>
-              <p className="text-sm text-ink-soft">
-                Remote jobs are searched for free. To find on-site jobs too, add one of these keys.
-                You can also do this later in Settings.
+          {step === "sites" && (
+            <div className="mt-2 flex flex-col gap-5">
+              <p className="text-ink-soft">
+                Remote jobs are searched for free. A key from one of these adds on-site jobs. You can skip
+                this and add one later in Settings.
               </p>
+              <SourceKeys
+                saved={jobSearch.status?.keys ?? { apify: false, adzuna: false }}
+                busy={jobSearch.busy}
+                onAdd={jobSearch.addKey}
+              />
             </div>
-            {jobSearch.error && (
-              <p role="alert" className="rounded-xl border border-danger-line bg-danger-wash px-4 py-3 text-sm text-danger">
-                {jobSearch.error}
-              </p>
+          )}
+
+          {(error ?? jobSearch.error) && (
+            <p
+              role="alert"
+              className="mt-6 rounded-xl border border-danger-line bg-danger-wash px-4 py-3 text-sm text-danger"
+            >
+              {error ?? jobSearch.error}
+            </p>
+          )}
+
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+            {at > 0 ? (
+              <button type="button" disabled={busy} onClick={() => go(steps[at - 1])} className="btn btn-quiet">
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
+              </button>
+            ) : (
+              <button type="button" disabled={busy} onClick={() => go("about")} className="btn btn-quiet">
+                {resume ? "Keep what was read" : "I don't have one"}
+              </button>
             )}
-            <SourceKeys
-              saved={jobSearch.status?.keys ?? { apify: false, adzuna: false }}
-              busy={jobSearch.busy}
-              onAdd={jobSearch.addKey}
-            />
-            <div className="pt-4 border-t border-line/80 flex justify-between items-center">
+            {step === "resume" ? (
               <button
                 type="button"
-                onClick={() => setCurrentStep("preferences")}
-                className="text-xs text-muted hover:text-ink flex items-center gap-1 cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setError(null);
-                  setCurrentStep("workspace");
-                }}
+                disabled={busy || (!file && !pasted.trim())}
+                onClick={() => void readResume()}
                 className="btn btn-primary"
               >
-                {jobSearch.status?.keys.apify || jobSearch.status?.keys.adzuna
-                  ? "Continue"
-                  : "Continue without a key"}{" "}
-                <ArrowRight className="w-4 h-4" />
+                {reading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                {reading ? "Reading…" : "Read my resume"}
               </button>
-            </div>
+            ) : (
+              <button type="button" disabled={busy} onClick={next} className="btn btn-primary">
+                {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                {saving ? "Setting up…" : isLast ? "Finish" : "Continue"}
+                {!saving && !isLast && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+              </button>
+            )}
           </div>
-        )}
-
-        {/* ── STEP 8: WORKSPACE SETUP & LAUNCH ──────────────────────────── */}
-        {currentStep === "workspace" && (
-          <div className="space-y-4 text-xs">
-            <div>
-              <h2 className="text-lg font-bold text-ink tracking-tight mb-1">
-                Workspace Setup &amp; Launch
-              </h2>
-              <p className="text-xs text-muted">
-                Name your workspace. Only its members can see what is in it.
-              </p>
-            </div>
-
-            <div className="space-y-3 pt-2">
-              <div className="space-y-1">
-                <label className="text-ink font-semibold">Workspace name</label>
-                <input
-                  type="text"
-                  value={workspaceName}
-                  onChange={(e) => setWorkspaceName(e.target.value)}
-                  placeholder="e.g. Alex Morgan Career Hub"
-                  className="field"
-                />
-              </div>
-
-              {/* Summary card */}
-              <div className="rounded-xl border border-line/80 bg-mint-soft p-4 space-y-2">
-                <div className="font-semibold text-ink">Summary of Configuration</div>
-                <div className="grid grid-cols-2 gap-2 text-ink-soft">
-                  <div>
-                    <span className="text-ink font-medium">Candidate:</span> {name}
-                  </div>
-                  <div>
-                    <span className="text-ink font-medium">Target Role:</span> {targetRole}
-                  </div>
-                  <div>
-                    <span className="text-ink font-medium">Industry:</span> {field}
-                  </div>
-                  <div>
-                    <span className="text-ink font-medium">Looking in:</span>{" "}
-                    {place.countries.map((country) => countryName(country.code)).join(", ")}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-line/80 flex justify-between items-center">
-              <button
-                type="button"
-                onClick={() => setCurrentStep(canSearch ? "sources" : "preferences")}
-                className="text-xs text-muted hover:text-ink flex items-center gap-1 cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => void handleComplete()}
-                className="btn btn-primary"
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" /> Launching...
-                  </>
-                ) : (
-                  <>
-                    <Rocket className="w-4 h-4" /> Complete &amp; Enter CareerOS
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        )}
+        </div>
       </div>
+    </main>
+  );
+}
+
+interface TextFieldProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  optional?: boolean;
+  placeholder?: string;
+  help?: string;
+  autoComplete?: string;
+}
+
+function TextField({ label, value, onChange, optional, placeholder, help, autoComplete }: TextFieldProps) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">
+        {label} {optional && <span className="font-normal text-muted">(optional)</span>}
+      </label>
+      <input
+        id={id}
+        type="text"
+        value={value}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        maxLength={200}
+        aria-describedby={help ? `${id}-help` : undefined}
+        onChange={(event) => onChange(event.target.value)}
+        className="field"
+      />
+      {help && (
+        <p id={`${id}-help`} className="mt-1.5 text-sm text-ink-soft">
+          {help}
+        </p>
+      )}
     </div>
   );
 }

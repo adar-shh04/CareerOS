@@ -11,7 +11,16 @@ import { PDFParse } from 'pdf-parse';
 
 import { AiCapabilityService } from '../byok/ai-capability.service';
 import { ByokService } from '../byok/byok.service';
-import type { MasterCareerProfileInput } from '../career-profile/career-profile.types';
+import { layOutWord } from './docx-layout';
+import { latexToText } from './latex-to-text';
+import { layOutPages, type PdfPiece } from './pdf-layout';
+import { toYearMonth } from './resume-dates';
+import { type ReadResume, readResumeText } from './resume-text';
+
+const MOST_LETTERS = 60_000;
+const MOST_LINES = 2_000;
+const LONGEST_LINE = 3_000;
+const MOST_PIECES = 4_000;
 
 @Injectable()
 export class ResumeParserService {
@@ -31,7 +40,8 @@ export class ResumeParserService {
   async parse(
     workspaceId: string,
     resumeText: string,
-  ): Promise<MasterCareerProfileInput> {
+    laidOut = false,
+  ): Promise<ReadResume> {
     this.logger.log(`Parsing resume for workspace: ${workspaceId}`);
 
     if (this.aiCapabilityService) {
@@ -73,10 +83,10 @@ export class ResumeParserService {
     }
 
     this.logger.log('Using fallback heuristic resume parser.');
-    return this.parseWithHeuristics(resumeText);
+    return this.parseWithHeuristics(resumeText, laidOut);
   }
 
-  parseAndValidateAiOutput(text: string): MasterCareerProfileInput | null {
+  parseAndValidateAiOutput(text: string): ReadResume | null {
     try {
       const cleanJson = text
         .trim()
@@ -94,7 +104,7 @@ export class ResumeParserService {
         return null;
       }
 
-      return this.normalizeParsedJson(obj as Partial<MasterCareerProfileInput>);
+      return this.normalizeParsedJson(obj as Partial<ReadResume>);
     } catch {
       return null;
     }
@@ -108,7 +118,7 @@ export class ResumeParserService {
     buffer: Buffer,
     mimeType?: string,
     fileName?: string,
-  ): Promise<MasterCareerProfileInput> {
+  ): Promise<ReadResume> {
     const text = await this.extractTextFromFile(buffer, mimeType, fileName);
 
     // If JSON file, check if it's already a structured MasterCareerProfileInput
@@ -125,16 +135,17 @@ export class ResumeParserService {
             'skills' in parsed ||
             'experiences' in parsed)
         ) {
-          return this.normalizeParsedJson(
-            parsed as Partial<MasterCareerProfileInput>,
-          );
+          return this.normalizeParsedJson(parsed as Partial<ReadResume>);
         }
       } catch {
         // Fallback to regular text parsing
       }
     }
 
-    return this.parse(workspaceId, text);
+    const keepsLayout =
+      /\.(?:pdf|docx)$/i.test(fileName ?? '') ||
+      /pdf|wordprocessingml/i.test(mimeType ?? '');
+    return this.parse(workspaceId, text, keepsLayout);
   }
 
   /**
@@ -160,9 +171,8 @@ export class ResumeParserService {
           data: new Uint8Array(buffer),
           verbosity: 0,
         });
-        const result = await parser.getText();
-        const text = typeof result === 'string' ? result : result.text;
-        if (!text || text.trim().length === 0) {
+        const text = layOutPages(await readPdfPieces(parser));
+        if (text.trim().length === 0) {
           throw new BadRequestException(
             'Could not extract text from the PDF file.',
           );
@@ -183,13 +193,15 @@ export class ResumeParserService {
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
     ) {
       try {
-        const result = await mammoth.extractRawText({ buffer });
-        if (!result.value || result.value.trim().length === 0) {
+        const text = layOutWord(
+          (await mammoth.convertToHtml({ buffer })).value,
+        );
+        if (text.trim().length === 0) {
           throw new BadRequestException(
             'Could not extract text from the DOCX file.',
           );
         }
-        return result.value;
+        return text;
       } catch (err) {
         if (err instanceof BadRequestException) throw err;
         throw new BadRequestException(
@@ -233,50 +245,44 @@ export class ResumeParserService {
     );
   }
 
-  private normalizeParsedJson(
-    input: Partial<MasterCareerProfileInput>,
-  ): MasterCareerProfileInput {
+  private normalizeParsedJson(input: Partial<ReadResume>): ReadResume {
+    const withIds = <T extends { id?: string }>(items: T[] | undefined) =>
+      (Array.isArray(items) ? items : []).map((item) => ({
+        ...item,
+        id: item.id?.trim() ?? randomUUID(),
+      }));
+    const dated = <T extends { startDate?: string; endDate?: string }>(
+      item: T,
+    ) => ({
+      ...item,
+      startDate: toYearMonth(item.startDate) ?? item.startDate,
+      endDate: toYearMonth(item.endDate) ?? item.endDate,
+    });
     return {
       identity: {
-        fullName: input.identity?.fullName ?? 'Candidate',
+        fullName: input.identity?.fullName ?? '',
         headline: input.identity?.headline,
         email: input.identity?.email,
         location: input.identity?.location,
       },
-      skills: (input.skills ?? []).map((s) => ({
-        id: s.id || randomUUID(),
-        name: s.name,
+      ...(typeof input.summary === 'string' && input.summary.trim()
+        ? { summary: input.summary.trim().slice(0, 1200) }
+        : {}),
+      skills: withIds(input.skills),
+      experiences: withIds(input.experiences).map((job) => ({
+        ...dated(job),
+        current: job.current ?? false,
+        bullets: job.bullets ?? [],
       })),
-      experiences: (input.experiences ?? []).map((e) => ({
-        id: e.id || randomUUID(),
-        company: e.company,
-        title: e.title,
-        startDate: e.startDate,
-        endDate: e.endDate,
-        current: e.current ?? false,
-        bullets: e.bullets ?? [],
+      education: withIds(input.education).map(dated),
+      projects: withIds(input.projects).map((project) => ({
+        ...project,
+        bullets: project.bullets ?? [],
       })),
-      education: (input.education ?? []).map((ed) => ({
-        id: ed.id || randomUUID(),
-        institution: ed.institution,
-        degree: ed.degree,
-        fieldOfStudy: ed.fieldOfStudy,
-        startDate: ed.startDate,
-        endDate: ed.endDate,
-      })),
-      projects: (input.projects ?? []).map((p) => ({
-        id: p.id || randomUUID(),
-        name: p.name,
-        description: p.description,
-        url: p.url,
-        bullets: p.bullets ?? [],
-      })),
-      certifications: (input.certifications ?? []).map((c) => ({
-        id: c.id || randomUUID(),
-        name: c.name,
-        issuer: c.issuer,
-        issueDate: c.issueDate,
-      })),
+      certifications: withIds(input.certifications),
+      achievements: withIds(input.achievements),
+      publications: withIds(input.publications),
+      links: withIds(input.links),
     };
   }
 
@@ -290,6 +296,7 @@ interface MasterCareerProfileInput {
     location?: string;
     email?: string;
   };
+  summary?: string; // the resume's own opening paragraph, word for word
   education?: Array<{
     id: string; // generate a random UUID
     institution: string;
@@ -342,365 +349,74 @@ interface MasterCareerProfileInput {
 
 IMPORTANT:
 1. For every element in education, experiences, projects, skills, certifications, links, you MUST generate and provide a valid random UUID for the "id" field.
-2. Return ONLY valid JSON, no explanations.`;
+2. Write dates as YYYY-MM, or YYYY when only the year is given.
+3. Never invent anything: leave out whatever the resume does not say.
+4. Return ONLY valid JSON, no explanations.`;
   }
 
-  private parseWithHeuristics(text: string): MasterCareerProfileInput {
+  private parseWithHeuristics(text: string, laidOut: boolean): ReadResume {
+    // A resume is a few thousand letters; anything vast is not one.
+    text = text
+      .slice(0, MOST_LETTERS)
+      .split('\n')
+      .slice(0, MOST_LINES)
+      .map((line) => line.slice(0, LONGEST_LINE))
+      .join('\n');
     const isLatex =
       text.includes('\\documentclass') ||
       text.includes('\\begin{document}') ||
       text.includes('\\header{');
-
-    if (isLatex) {
-      return this.parseLatexHeuristics(text);
-    }
-
-    const lines = text
-      .split('\n')
-      .map((l) => l.trim())
-      .filter(Boolean);
-    const result: MasterCareerProfileInput = {
-      identity: {
-        fullName: 'Extracted Candidate',
-        headline: 'Software Professional',
-      },
-      education: [],
-      experiences: [],
-      projects: [],
-      skills: [],
-      certifications: [],
-      links: [],
-    };
-
-    // Find basic contact details in the first few lines
-    for (let i = 0; i < Math.min(5, lines.length); i++) {
-      const line = lines[i];
-      if (line.includes('@') && !result.identity.email) {
-        const emailMatch =
-          /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.exec(line);
-        if (emailMatch) result.identity.email = emailMatch[0];
-      }
-      if (i === 0) {
-        result.identity.fullName = line;
-      } else if (i === 1 && !line.includes('@')) {
-        result.identity.headline = line;
-      }
-    }
-
-    let currentSection = '';
-    for (const line of lines) {
-      const upperLine = line.toUpperCase();
-      if (
-        upperLine.includes('EXPERIENCE') ||
-        upperLine.includes('WORK HISTORY') ||
-        upperLine.includes('EMPLOYMENT')
-      ) {
-        currentSection = 'experience';
-        continue;
-      }
-      if (upperLine.includes('EDUCATION') || upperLine.includes('ACADEMIC')) {
-        currentSection = 'education';
-        continue;
-      }
-      if (upperLine.includes('PROJECT')) {
-        currentSection = 'projects';
-        continue;
-      }
-      if (upperLine.includes('SKILL') || upperLine.includes('TECHNOLOG')) {
-        currentSection = 'skills';
-        continue;
-      }
-      if (
-        upperLine.includes('CERTIFICATION') ||
-        upperLine.includes('CREDENTIAL')
-      ) {
-        currentSection = 'certifications';
-        continue;
-      }
-
-      if (currentSection === 'skills') {
-        const parts = line
-          .split(/[,;|•]/)
-          .map((s) => s.trim())
-          .filter(Boolean);
-        for (const part of parts) {
-          if (part.length > 1 && part.length < 30) {
-            result.skills ??= [];
-            result.skills.push({
-              id: randomUUID(),
-              name: part,
-            });
-          }
-        }
-      } else if (currentSection === 'experience' && line.length > 5) {
-        // Try to identify company and title
-        if (
-          line.includes(' at ') ||
-          line.includes(' @ ') ||
-          line.includes('|') ||
-          line.includes('-')
-        ) {
-          const parts = line.split(/[|@-]| at /).map((s) => s.trim());
-          if (parts[0] && parts[1]) {
-            result.experiences ??= [];
-            result.experiences.push({
-              id: randomUUID(),
-              company: parts[1],
-              title: parts[0],
-              bullets: [],
-            });
-          }
-        } else if (
-          ((result.experiences?.length ?? 0) > 0 && line.startsWith('•')) ||
-          line.startsWith('-')
-        ) {
-          const exps = result.experiences;
-          if (exps && exps.length > 0) {
-            const last = exps[exps.length - 1];
-            last.bullets ??= [];
-            last.bullets.push(line.replace(/^[•-]\s*/, ''));
-          }
-        }
-      } else if (currentSection === 'education' && line.length > 5) {
-        if (
-          line.includes('Degree') ||
-          line.includes('BS') ||
-          line.includes('MS') ||
-          line.includes('University') ||
-          line.includes('College')
-        ) {
-          result.education ??= [];
-          result.education.push({
-            id: randomUUID(),
-            institution: line,
-          });
-        }
-      } else if (currentSection === 'projects' && line.length > 5) {
-        if (line.startsWith('•') || line.startsWith('-')) {
-          const projs = result.projects;
-          if (projs && projs.length > 0) {
-            const last = projs[projs.length - 1];
-            last.bullets ??= [];
-            last.bullets.push(line.replace(/^[•-]\s*/, ''));
-          }
-        } else {
-          result.projects ??= [];
-          result.projects.push({
-            id: randomUUID(),
-            name: line,
-            bullets: [],
-          });
-        }
-      }
-    }
-
-    return result;
+    return isLatex
+      ? readResumeText(latexToText(text), true)
+      : readResumeText(text, laidOut);
   }
+}
 
-  private parseLatexHeuristics(text: string): MasterCareerProfileInput {
-    const result: MasterCareerProfileInput = {
-      identity: {
-        fullName: 'Extracted Candidate',
-        headline: 'Software Professional',
-      },
-      education: [],
-      experiences: [],
-      projects: [],
-      skills: [],
-      certifications: [],
-      links: [],
-    };
-
-    // Extract Name
-    const nameMatch =
-      /\{\\Huge(?:\s+\\bfseries|\s+\\scshape|\s+\\textbf)*\s*([^{}\\\n]+)\}/i.exec(
-        text,
-      ) ??
-      /\\textbf\{\\Huge(?:\s+\\scshape)?\s*([^}]+)\}/i.exec(text) ??
-      /\\Huge(?:\s+\\scshape\s+|\s+\\bfseries\s+)*([^{}\\\n]+)/i.exec(text);
-
-    if (nameMatch?.[1]) {
-      result.identity.fullName = nameMatch[1].replace(/[{}\\]/g, '').trim();
-    }
-
-    // Extract Email
-    const emailHref = /\\href\{mailto:([^}]+)\}/i.exec(text);
-    const emailPlain = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.exec(
-      text,
+/** Every word of the PDF with its place on the page. */
+export async function readPdfPieces(parser: PDFParse): Promise<PdfPiece[][]> {
+  // `load` gives the pdf.js document; the library's own text drops positions.
+  const pdf = await (
+    parser as unknown as { load(): Promise<PdfDocument> }
+  ).load();
+  const pages: PdfPiece[][] = [];
+  for (let number = 1; number <= Math.min(pdf.numPages, 12); number += 1) {
+    const page = await pdf.getPage(number);
+    const { items } = await page.getTextContent();
+    pages.push(
+      items.slice(0, MOST_PIECES).flatMap((item, index): PdfPiece[] =>
+        item.str === undefined || !item.transform
+          ? []
+          : [
+              {
+                text: item.str,
+                x: item.transform[4],
+                y: item.transform[5],
+                width: item.width ?? 0,
+                size: item.height ?? 0,
+                font: item.fontName,
+                flows:
+                  items[index - 1]?.hasEOL === true &&
+                  Boolean(items[index - 1]?.str),
+              },
+            ],
+      ),
     );
-    if (emailHref?.[1]) {
-      result.identity.email = emailHref[1].trim();
-    } else if (emailPlain?.[0]) {
-      result.identity.email = emailPlain[0].trim();
-    }
-
-    // Extract Links from \href{url}{label}
-    const linkMatches = text.matchAll(
-      /\\href\{(https?:\/\/[^}]+)\}\{([^}]+)\}/gi,
-    );
-    for (const match of linkMatches) {
-      const url = match[1];
-      const label = match[2];
-      if (url && !url.startsWith('mailto:')) {
-        result.links ??= [];
-        result.links.push({
-          id: randomUUID(),
-          url,
-          label: label ? label.replace(/[{}\\]/g, '').trim() : url,
-        });
-      }
-    }
-
-    // Extract Summary as headline
-    const summaryMatch =
-      /(?:\\header|\\section\*?)\{Summary\}[\s\S]*?(?:\{\\usefont[^{}]*\}|\n)([\s\S]*?)(?=(?:\\header|\\section\*?|\n\s*\\vspace))/i.exec(
-        text,
-      );
-    if (summaryMatch?.[1]) {
-      const summaryText = summaryMatch[1].replace(/[{}\\]/g, '').trim();
-      const firstSentence = summaryText.split('.')[0];
-      if (firstSentence && firstSentence.length > 5) {
-        result.identity.headline = firstSentence.slice(0, 100).trim();
-      }
-    }
-
-    // Parse sections
-    const sectionSplit = text.split(/(?:\\section\*?|\\header)\{([^}]+)\}/i);
-    for (let i = 1; i < sectionSplit.length; i += 2) {
-      const title = (sectionSplit[i] ?? '').toUpperCase().trim();
-      const content = sectionSplit[i + 1] ?? '';
-
-      if (title.includes('SKILL')) {
-        // Strip LaTeX formatting and parse skill items
-        const cleanContent = content
-          .replace(/\\textbf\{[^}]+\}/g, '')
-          .replace(/\\vspace\*?\{[^}]+\}/g, '')
-          .replace(/\\\\/g, '\n')
-          .replace(/[{}\\]/g, '');
-
-        const skillTokens = cleanContent
-          .split(/[,;\n•]/)
-          .map((s) => s.replace(/^[-\s]+/, '').trim())
-          .filter((s) => s.length > 1 && s.length < 35 && !s.includes('='));
-
-        for (const token of skillTokens) {
-          result.skills ??= [];
-          result.skills.push({
-            id: randomUUID(),
-            name: token,
-          });
-        }
-      } else if (title.includes('EXPERIENCE') || title.includes('WORK')) {
-        // Look for \textbf{Company, Title}\hfill dates
-        const expBlocks = content.split(/\\textbf\{/);
-        for (const block of expBlocks) {
-          if (!block.trim()) continue;
-          const endBrace = block.indexOf('}');
-          if (endBrace === -1) continue;
-
-          const headerText = block.slice(0, endBrace).trim();
-          const rest = block.slice(endBrace);
-
-          const parts = headerText.split(/[,–-]/).map((p) => p.trim());
-          const company = parts[0] ?? 'Organization';
-          const expTitle = parts[1] ?? 'Software Engineer';
-
-          // Extract dates from \hfill ... \\
-          const hfillMatch = /\\hfill\s*([^\n\\]+)/.exec(rest);
-          const dates = hfillMatch?.[1]?.trim() ?? '';
-
-          // Extract bullets from \item
-          const bullets = Array.from(rest.matchAll(/\\item\s+([^\n\\]+)/g))
-            .map((m) => m[1].replace(/[{}\\]/g, '').trim())
-            .filter(Boolean);
-
-          result.experiences ??= [];
-          result.experiences.push({
-            id: randomUUID(),
-            company,
-            title: expTitle,
-            startDate: dates.split(/[-–]/)[0]?.trim(),
-            endDate: dates.split(/[-–]/)[1]?.trim(),
-            bullets,
-          });
-        }
-      } else if (title.includes('PROJECT')) {
-        const projBlocks = content.split(/\\textbf\{/);
-        for (const block of projBlocks) {
-          if (!block.trim()) continue;
-          const endBrace = block.indexOf('}');
-          if (endBrace === -1) continue;
-
-          const projName = block
-            .slice(0, endBrace)
-            .replace(/[{}\\]/g, '')
-            .trim();
-          const rest = block.slice(endBrace);
-
-          // Extract link if any
-          const urlMatch = /\\href\{([^}]+)\}/.exec(rest);
-
-          // Extract bullets from \item
-          const bullets = Array.from(rest.matchAll(/\\item\s+([^\n\\]+)/g))
-            .map((m) => m[1].replace(/[{}\\]/g, '').trim())
-            .filter(Boolean);
-
-          result.projects ??= [];
-          result.projects.push({
-            id: randomUUID(),
-            name: projName,
-            url: urlMatch?.[1],
-            bullets,
-          });
-        }
-      } else if (title.includes('EDUCATION')) {
-        const eduBlocks = content.split(/\\textbf\{/);
-        for (const block of eduBlocks) {
-          if (!block.trim()) continue;
-          const endBrace = block.indexOf('}');
-          if (endBrace === -1) continue;
-
-          const institution = block
-            .slice(0, endBrace)
-            .replace(/[{}\\]/g, '')
-            .trim();
-          const rest = block.slice(endBrace);
-
-          // Degree line
-          const lines = rest
-            .split('\n')
-            .map((l) => l.replace(/\\hfill|\\\\|[{}\\]/g, '').trim())
-            .filter(Boolean);
-          const degreeLine = lines.find(
-            (l) =>
-              l.includes('B.') ||
-              l.includes('M.') ||
-              l.includes('Bachelor') ||
-              l.includes('Degree'),
-          );
-
-          result.education ??= [];
-          result.education.push({
-            id: randomUUID(),
-            institution,
-            degree: degreeLine,
-          });
-        }
-      } else if (title.includes('CERTIFICATION')) {
-        const certItems = Array.from(content.matchAll(/\\item\s+([^\n\\]+)/g))
-          .map((m) => m[1].replace(/[{}\\]/g, '').trim())
-          .filter(Boolean);
-
-        for (const c of certItems) {
-          result.certifications ??= [];
-          result.certifications.push({
-            id: randomUUID(),
-            name: c,
-          });
-        }
-      }
-    }
-
-    return result;
   }
+  return pages;
+}
+
+interface PdfDocument {
+  numPages: number;
+  getPage(number: number): Promise<{
+    getTextContent(): Promise<{
+      items: {
+        str?: string;
+        transform?: number[];
+        width?: number;
+        height?: number;
+        fontName?: string;
+        hasEOL?: boolean;
+      }[];
+    }>;
+  }>;
 }

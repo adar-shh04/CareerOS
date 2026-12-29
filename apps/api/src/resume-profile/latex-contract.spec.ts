@@ -232,14 +232,12 @@ describe('CareerOS LaTeX contract (shared by API and web)', () => {
       {} as PrismaJobsRepository,
     );
 
-    // 1. Generate + store (profile creation uses the shared generator).
+    // 1. A new resume has no LaTeX of its own: it follows the profile.
     const created = await resumeProfiles.create(WORKSPACE, {
       name: 'Analyst Resume',
       prioritySkillIds: [SKILL_ID],
     });
-    const generated = created.latexSource ?? '';
-    expect(latexStructureProblems(generated)).toEqual([]);
-    expect(generated).toContain('\\header{Experience}');
+    expect(created.latexSource).toBeUndefined();
 
     // 2. Apply accepted section content, including specials and a bullet list.
     await coach.applySectionRecommendation(WORKSPACE, {

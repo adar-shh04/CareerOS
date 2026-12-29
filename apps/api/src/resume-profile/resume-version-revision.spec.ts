@@ -200,18 +200,39 @@ describe('version-owned documents (creation)', () => {
     expect(version.document?.representedRecordIds).toBeUndefined();
   });
 
-  it('a standard source that is merely out of date (master edited since) is preserved verbatim, never regenerated', async () => {
+  it('a resume nobody has edited follows the career profile, and its earlier versions stay as they were', async () => {
     const { service, createProfile, setMaster } = setup();
     const profile = await createProfile();
+    expect(profile.latexSource).toBeUndefined();
+    const before = await service.createVersion(WS, profile.id, {});
     setMaster(
       masterOf({
         identity: { fullName: 'Ada Lovelace', headline: 'Principal Engineer' },
       }),
     );
+    const after = await service.createVersion(WS, profile.id, {});
+    expect(after.document?.kind).toBe('generated');
+    expect(after.document?.latexSource).toContain('Principal Engineer');
+    const kept = await service.findVersionById(WS, profile.id, before.id);
+    expect(kept?.document?.latexSource).toContain('Staff Engineer');
+    expect(kept?.document?.latexSource).not.toContain('Principal Engineer');
+  });
+
+  it('saving the standard document unchanged does not freeze the resume', async () => {
+    const { service, createProfile, setMaster } = setup();
+    const profile = await createProfile();
     const version = await service.createVersion(WS, profile.id, {});
-    expect(version.document?.kind).toBe('custom_preserved');
-    expect(version.document?.latexSource).toContain('Staff Engineer'); // the old text, untouched
-    expect(version.document?.latexSource).not.toContain('Principal Engineer');
+    await service.update(WS, profile.id, {
+      ...profile,
+      latexSource: version.document?.latexSource,
+    });
+    setMaster(
+      masterOf({
+        identity: { fullName: 'Ada Lovelace', headline: 'Principal Engineer' },
+      }),
+    );
+    const reread = await service.findById(WS, profile.id);
+    expect(reread?.latexSource).toBeUndefined();
   });
 
   it('the server owns the document key: a client-supplied one is overwritten, other metadata is kept', async () => {

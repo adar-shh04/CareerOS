@@ -34,7 +34,7 @@
 - [x] PostgreSQL schema with Prisma v7 migrations.
 - [x] Encrypted BYOK credential storage (`ByokCredential` — AES-256-GCM).
 - [x] `ByokService` — store, retrieve, decrypt, delete provider keys per workspace.
-- [x] Multi-field onboarding (`CompleteOnboardingDto`: name, workspaceName, field, targetRole, careerDirection, skills, locationPreference, workArrangement, jobSearchPreferences).
+- [x] Onboarding in 4 or 5 steps that keeps everything from an imported resume, with a review to correct it. Every question changes the resume, the job search or the match scores.
 - [x] Workspace initialization seeds Master Career Profile and initial Resume Profile.
 
 - [x] Sign-in through the website's own address, so website and API can be on different domains.

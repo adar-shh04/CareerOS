@@ -22,7 +22,7 @@ const { PrismaJobsRepository } = await import(
   '../dist/jobs/prisma-jobs.repository.js'
 );
 
-const port = 3011;
+const port = Number(process.env.INTEGRATION_PORT ?? 3011);
 const baseUrl = `http://127.0.0.1:${port}`;
 const server = spawn(process.execPath, ['dist/main.js'], {
   cwd: process.cwd(),
@@ -388,7 +388,8 @@ async function registerAndOnboard(session, email, workspaceName) {
 
   const onboarding = await session.request('POST', '/workspaces/onboarding/complete', {
     name: workspaceName,
-    workspaceName,
+    targetRole: 'Backend Engineer',
+    skills: [],
   });
   assert.equal(onboarding.status, 201, JSON.stringify(onboarding.body));
   
