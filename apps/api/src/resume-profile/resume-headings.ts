@@ -31,14 +31,17 @@ const HEADINGS: [Section, string][] = [
     'achievements',
     'achievement achievements awards award honours honors accomplishments scholarships recognition',
   ],
-  ['summary', 'summary profile objective about overview'],
+  [
+    'summary',
+    'summary profile objective about overview statement introduction',
+  ],
   [
     'other',
     'references reference interests hobbies declaration contact details activities',
   ],
 ];
 const BESIDE_HEADINGS = new Set(
-  'professional work relevant clinical teaching legal industry career research key core technical soft hard area areas of and in the my me academic educational selected notable personal additional other recent current bar statement history background training development volunteer volunteering voluntary field practical continuing licensing special computer it information extra curricular extracurricular major main executive brief medical nursing courtroom board council side freelance hobby open source'.split(
+  'professional work relevant clinical teaching legal industry career research key core technical soft hard area areas of and in the my me academic educational selected notable personal additional other recent current bar history background training development volunteer volunteering voluntary field practical continuing licensing special computer it information extra curricular extracurricular major main executive brief medical nursing courtroom board council side freelance hobby open source'.split(
     ' ',
   ),
 );

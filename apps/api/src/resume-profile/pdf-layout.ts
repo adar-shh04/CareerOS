@@ -36,8 +36,8 @@ export const NEW_COLUMN = '\f';
 /** Marks a line with a heading's words but not its looks, e.g. a skill. */
 export const NOT_HEADING = '\u2060';
 
-const MARK = /^[•●▪■◦‣⁃∙·*–—-]$/u;
-const LEADING_MARK = /^[•●▪■◦‣⁃∙·*–—-]\s+/u;
+const MARK = /^[•●▪■◆◇♦❖➤►◦‣⁃∙·*–—-]$/u;
+const LEADING_MARK = /^[•●▪■◆◇♦❖➤►◦‣⁃∙·*–—-]\s+/u;
 
 /**
  * Turns positioned text back into the resume it came from. PDFs hold only
@@ -138,9 +138,23 @@ function toLines(pieces: PdfPiece[]): Line[] {
         y: row.y,
         size: row.size,
         flows: words[0].flows === true,
-        cells: cells.map((cell) => ({ ...cell, text: joinAccents(cell.text) })),
+        cells: cells.map((cell) => ({
+          ...cell,
+          text: closeUp(joinAccents(cell.text)),
+        })),
       };
     });
+}
+
+/** "S K I L L S" is one word with its letters spread out. */
+function closeUp(text: string): string {
+  return /^(?:\p{L} {1,4}){3,}\p{L}$/u.test(text.trim())
+    ? text
+        .trim()
+        .split(/ {2,}/)
+        .map((word) => word.replace(/ /g, ''))
+        .join(' ')
+    : text;
 }
 
 const ACCENT = new RegExp('^(?:[¨´`ˆ˜¸ˇ˚]|\\p{M})$', 'u');
@@ -169,6 +183,7 @@ function joinAccents(text: string): string {
       new RegExp(`\\s?(${accent})\\s?(\\p{L})`, 'gu'),
       (_all, mark: string, letter: string) => letter + (marks[mark] ?? mark),
     )
+    .replace(/ı(?=\p{M})/gu, 'i')
     .normalize('NFC');
 }
 
@@ -244,7 +259,7 @@ function writeColumn(
       const text = line.cells
         .map((cell) => cell.text.trim())
         .join('\t')
-        .replace(/^([•●▪■◦‣⁃∙·*–—-])\s*\t/u, '$1 ');
+        .replace(/^([•●▪■◆◇♦❖➤►◦‣⁃∙·*–—-])\s*\t/u, '$1 ');
       const marked = LEADING_MARK.test(text);
       const samePage: boolean = previous?.page === page;
       const gap = previous && samePage ? previous.line.y - line.y : 0;
@@ -349,7 +364,7 @@ function wraps(
 
 /** Nothing ends with one of these, so the next line belongs to it. */
 const UNFINISHED =
-  /(?:,|&|\b(?:a|an|the|of|in|on|at|and|or|with|to|for|by|from|as|into|near|over|under|between|across|during|after|before|than|that|which|who|their|its|our|my|is|are|was|were))$/i;
+  /(?:,|&|\b(?:a|an|the|of|and|or|with|to|for|from|near|between|their|its|our|my))$/i;
 
 function joinWrapped(above: string, below: string): string {
   // A word split at the end of a line, unless the hyphen is its own.

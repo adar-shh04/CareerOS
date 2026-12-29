@@ -12,13 +12,13 @@ export type ReadResume = MasterCareerProfileInput & { summary?: string };
 /* ── Words that tell a job from an employer ───────────────────────────── */
 
 const JOB =
-  /(?<!\p{L})(?:nurse|midwife|matron|doctor|physician|surgeon|dentist|pharmacist|therapist|physiotherapist|paramedic|carer|caregiver|radiographer|registrar|houseman|resident|fellow|teacher|tutor|lecturer|professor|instructor|trainer|headteacher|headmaster|warden|librarian|lawyer|attorney|advocate|solicitor|barrister|counsel|paralegal|clerk|judge|associate|intern|trainee|apprentice|assistant|officer|executive|director|manager|lead|leader|head|chief|ceo|cto|cfo|coo|vp|president|principal|founder|co-founder|owner|partner|consultant|adviser|advisor|specialist|coordinator|co-ordinator|administrator|supervisor|foreman|inspector|analyst|accountant|auditor|bookkeeper|cashier|teller|banker|trader|underwriter|actuary|economist|engineer|developer|programmer|architect|designer|tester|technician|technologist|scientist|researcher|chemist|biologist|surveyor|planner|buyer|electrician|plumber|carpenter|welder|mechanic|fitter|machinist|operator|driver|pilot|courier|chef|cook|baker|waiter|waitress|barista|bartender|housekeeper|receptionist|secretary|typist|agent|representative|salesperson|salesman|saleswoman|merchandiser|recruiter|marketer|strategist|writer|copywriter|editor|journalist|reporter|producer|photographer|translator|interpreter|artist|musician|guard|soldier|constable|firefighter|volunteer|member|ambassador|facilitator|counsellor|counselor|social worker|worker|staff|labourer|farmer|gardener|cleaner|hr|sde|swe)(?!\p{L})/iu;
+  /(?<!\p{L})(?:nurse|attendant|steward|stewardess|stockman|postman|midwife|matron|doctor|physician|surgeon|dentist|pharmacist|therapist|physiotherapist|paramedic|carer|caregiver|radiographer|registrar|houseman|resident|fellow|teacher|tutor|lecturer|professor|instructor|trainer|headteacher|headmaster|warden|librarian|lawyer|attorney|advocate|solicitor|barrister|counsel|paralegal|clerk|judge|associate|intern|trainee|apprentice|assistant|officer|executive|director|manager|lead|leader|head|chief|ceo|cto|cfo|coo|vp|president|principal|founder|co-founder|owner|partner|consultant|adviser|advisor|specialist|coordinator|co-ordinator|administrator|supervisor|foreman|inspector|analyst|accountant|auditor|bookkeeper|cashier|teller|banker|trader|underwriter|actuary|economist|engineer|developer|programmer|architect|designer|tester|technician|technologist|scientist|researcher|chemist|biologist|surveyor|planner|buyer|electrician|plumber|carpenter|welder|mechanic|fitter|machinist|operator|driver|pilot|courier|chef|cook|baker|waiter|waitress|barista|bartender|housekeeper|receptionist|secretary|typist|agent|representative|salesperson|salesman|saleswoman|merchandiser|recruiter|marketer|strategist|writer|copywriter|editor|journalist|reporter|producer|photographer|translator|interpreter|artist|musician|guard|soldier|constable|firefighter|volunteer|member|ambassador|facilitator|counsellor|counselor|social worker|worker|staff|labourer|farmer|gardener|cleaner|hr|sde|swe)(?!\p{L})/iu;
 const EMPLOYER =
   /(?<!\p{L})(?:hospitals?|clinics?|healthcare|nursing home|pharmacy|schools?|colleges?|university|institute|academy|vidyalaya|llp|llc|ltd|limited|inc|pvt|plc|gmbh|corp|corporation|company|co|bank|group|partners|associates|chambers|law firm|court|ministry|department|council|commission|authority|municipality|police|army|navy|foundation|trust|ngo|charity|society|association|solutions|technologies|systems|services|industries|enterprises|consulting|consultancy|consultants|labs?|laboratories|studios?|agency|media|hotels?|resorts?|restaurant|cafe|stores?|supermarket|mall|airlines?|logistics|motors|constructions?|builders|centre|center|government|govt)(?!\p{L})/iu;
 const SCHOOL =
   /(?<!\p{L})(?:university|college|institute|school|academy|polytechnic|vidyalaya|vishwavidyalaya|faculty|conservatoire|conservatory|seminary|[ée]cole|lyc[ée]e|universit[éàä]t?|universidade?|hochschule|fachhochschule|escuela|escola|facultad|instituto|iit|nit|iim|aiims|afmc|iisc|bits)(?!\p{L})/iu;
 const DEGREE =
-  /(?:\b(?:bachelors?|masters?|doctorate|doctor of|diploma|(?:advanced |higher |national |postgraduate |graduate )?certificate (?:in|of)|nvq|btec|hnd|hnc|degree|associate of|associate degree|phd|ph\.\s?d|mbbs|mbchb|bds|mds|llb|llm|ll\.\s?b|ll\.\s?m|mba|bba|bca|mca|gnm|anm|pgce|pgdm|pgdca|cbse|icse|hsc|ssc|sslc|a[- ]levels?|gcses?|ged|matriculation|intermediate|high school diploma|higher secondary|secondary|class (?:x|xii|10|12)|10th|12th|foundation programme|postgraduate|b\.?\s?sc|m\.?\s?sc|b\.?\s?com|m\.?\s?com|b\.?\s?tech|m\.?\s?tech|b\.?\s?ed|m\.?\s?ed|b\.?\s?pharm|m\.?\s?pharm|pharm\.?\s?d|b\.?\s?arch|m\.?\s?phil)\b|\b(?:BA|MA|BS|MS|BE|ME|MD|JD|B\.A|M\.A|B\.S|M\.S|B\.E|M\.E|M\.D|J\.D)\b)/i;
+  /(?:\b(?:bachelors?|masters?|doctorate|doctor of|diploma|laurea|licenciatura|licenciado|licenciada|grado|bacharelado|magister|maîtrise|diplom|baccalaur[eé]ate?|staatsexamen|(?:advanced |higher |national |postgraduate |graduate )?certificate (?:in|of)|nvq|btec|hnd|hnc|degree|associate of|associate degree|phd|ph\.\s?d|mbbs|mbchb|bds|mds|llb|llm|ll\.\s?b|ll\.\s?m|mba|bba|bca|mca|gnm|anm|pgce|pgdm|pgdca|cbse|icse|hsc|ssc|sslc|a[- ]levels?|gcses?|ged|matriculation|intermediate|high school diploma|higher secondary|secondary|class (?:x|xii|10|12)|10th|12th|foundation programme|postgraduate|b\.?\s?sc|m\.?\s?sc|b\.?\s?com|m\.?\s?com|b\.?\s?tech|m\.?\s?tech|b\.?\s?ed|m\.?\s?ed|b\.?\s?pharm|m\.?\s?pharm|pharm\.?\s?d|b\.?\s?arch|m\.?\s?phil)\b|\b(?:BA|MA|BS|MS|BE|ME|MD|JD|B\.A|M\.A|B\.S|M\.S|B\.E|M\.E|M\.D|J\.D)\b)/i;
 /** Two capital letters are a degree; "me" and "be" in a sentence are not. */
 const isDegree = (text: string) => {
   const match = DEGREE.exec(text);
@@ -27,8 +27,8 @@ const isDegree = (text: string) => {
 
 /* ── Reading ──────────────────────────────────────────────────────────── */
 
-const BULLET = /^(?:[•●▪■◦‣⁃∙·*–—-]|o(?=\s{1,3}\p{Lu})|\d{1,2}[.)])\s*/u;
-const BREAKS = /\s*(?:\||•|·|\t|\s[–—-]+\s|\s{3,})\s*/;
+const BULLET = /^(?:[•●▪■◆◇♦❖➤►◦‣⁃∙·*–—-]|o(?=\s{1,3}\p{Lu})|\d{1,2}[.)])\s*/u;
+const BREAKS = /\s*(?:\||[•·◆◇♦❖]|\t|\s[–—-]+\s|\s{3,})\s*/;
 const EMAIL = /[\w.%+-]+@[\w-]+(?:\.[\w-]+)+/;
 const PHONE = /(?:\+|\b)\d[\d\s().-]{7,17}\d\b/;
 const LINK =
@@ -233,7 +233,11 @@ function readTop(top: string[], contact: string[]) {
     );
   // An opening paragraph often has no heading.
   const opening = lines.find(
-    (line) => line.length > 60 && /[.!]$/.test(line) && !EMAIL.test(line),
+    (line) =>
+      line.length > 40 &&
+      line.split(/\s+/).length > 6 &&
+      /[.!]$/.test(line) &&
+      !EMAIL.test(line),
   );
   return { fullName, headline, email, location, links, opening };
 }
@@ -372,16 +376,37 @@ function readJobs(lines: string[], laidOut: boolean): Job[] {
   });
 }
 
-/** "Radio Lagos, Lagos" is an employer and its town, not a place. */
-const namesTown = (before: string, after: string) =>
-  before.toLowerCase() !== after.toLowerCase() &&
-  before.toLowerCase().split(/\s+/).includes(after.toLowerCase());
+const PLACE_WORDS =
+  /^(?:new|north|south|east|west|northern|southern|eastern|western|city|greater|upper|lower|san|santa|saint|st|los|las|el|al|the|of|and|united|republic|kingdom|states|state|county|province|region|district|metro|area|central|old|port|cape|great|mount|de|la|le)$/i;
+
+/** All of it is a place: "New Delhi, India", but not "Radio Lagos" or "Oman Gas". */
+function isPlaceOnly(text: string): boolean {
+  if (/^(?:remote|hybrid)$/i.test(text)) return true;
+  if (EMPLOYER.test(text) || JOB.test(text)) return false;
+  return text.split(/,\s*/).every((part) => {
+    if (readPlaces(part).countries.length === 0) return false;
+    const words = part.split(/\s+/);
+    const known = words.filter((word) => readPlaces(word).countries.length > 0);
+    return (
+      known.length === 0 ||
+      words.every((word) => known.includes(word) || PLACE_WORDS.test(word))
+    );
+  });
+}
 
 /** How much a piece of text reads like a job rather than who it was for. */
 function titleScore(text: string): number {
   // "The Daily Courier" has a job in its name; people don't put "The" in theirs.
   if (/^the\s/i.test(text)) return -1;
-  if (!JOB.test(text)) return EMPLOYER.test(text) ? -2 : 0;
+  if (!JOB.test(text)) {
+    if (EMPLOYER.test(text)) return -2;
+    // Words for people end like this, whatever the profession.
+    return /(?:^(?:senior|junior|assistant|deputy|chief|trainee|lead|head)\s|\p{Ll}(?:er|or|ist|ian|ant|eer|man|woman)$)/iu.test(
+      text,
+    )
+      ? 1
+      : 0;
+  }
   const words = text.split(/\s+/);
   let score = 2;
   if (JOB.test(words.at(-1) ?? '')) score += 1;
@@ -411,9 +436,9 @@ function nameJob(head: string[]): {
       parts.length > 1 &&
       !JOB.test(part) &&
       !EMPLOYER.test(part) &&
-      readPlaces(part).countries.length > 0 &&
-      ((readPlaces(before).countries.length > 0 && !namesTown(before, after)) ||
-        parts.some((other) => other !== part && EMPLOYER.test(other)))
+      (isPlaceOnly(before) ||
+        (isPlaceOnly(after) &&
+          parts.some((other) => other !== part && EMPLOYER.test(other))))
     ) {
       location ??= part;
       return [];
@@ -448,16 +473,11 @@ function nameJob(head: string[]): {
   const titleAt = scores.indexOf(Math.max(...scores));
   const title = pieces.at(titleAt) ?? '';
   const rest = pieces.filter((_piece, index) => index !== titleAt);
-  const isTown = (text: string) =>
-    /^(?:remote|hybrid)$/i.test(text) ||
-    (!EMPLOYER.test(text) && readPlaces(text).countries.length > 0);
   const company =
     rest.find((text) => EMPLOYER.test(text)) ??
-    rest.find((text) => !isTown(text)) ??
-    // "Radio Lagos" names a town, but a job needs an employer first.
-    rest.at(0) ??
+    rest.find((text) => !isPlaceOnly(text)) ??
     '';
-  location ??= rest.find((text) => text !== company && isTown(text));
+  location ??= rest.find((text) => text !== company && isPlaceOnly(text));
   return { title, company, location };
 }
 
@@ -484,11 +504,21 @@ function readEducation(lines: string[]): Study[] {
     const single = block.dates ? null : findDate(block.head.join(' | '));
     const text = single ? single.rest : block.head.join(' | ');
     const pieces = partsOf(text).flatMap((part) =>
-      isDegree(part) && (SCHOOL.test(part) || block.head.length === 1)
+      part.includes(', ') &&
+      (isDegree(part) || SCHOOL.test(part)) &&
+      (block.head.length === 1 || (isDegree(part) && SCHOOL.test(part)))
         ? part.split(/,\s*/)
         : [part],
     );
-    const degree = pieces.find(isDegree);
+    const degree =
+      pieces.find(isDegree) ??
+      // Whatever stands beside a school, unless it is a town or a grade.
+      (pieces.some((piece) => SCHOOL.test(piece))
+        ? pieces.find(
+            (piece) =>
+              !SCHOOL.test(piece) && !isGrade(piece) && !isPlaceOnly(piece),
+          )
+        : undefined);
     let institution =
       pieces.find((piece) => piece !== degree && SCHOOL.test(piece)) ??
       pieces.find((piece) => piece !== degree && !isGrade(piece));
@@ -596,7 +626,7 @@ function readSkills(lines: string[]): string[] {
     const named = label.includes(' ') && !readHeading(label) ? label : '';
     const line = labelled ? `${named} | ${labelled[2]}` : text;
     // Commas inside brackets belong to the skill: "Office (Word, Excel)".
-    for (const part of line.split(/[;|•·\t]|\s{3,}|,(?![^(]*\))/)) {
+    for (const part of line.split(/[;|•·◆◇♦❖\t]|\s{3,}|,(?![^(]*\))/)) {
       const skill = tidy(part).replace(/\.$/, '');
       const words = skill.split(/\s+/).length;
       if (skill.length < 2 && !/^[CR]$/.test(skill)) continue;
