@@ -54,7 +54,6 @@ export function ConsoleShell({ children, userName, userEmail, userAvatar }: Cons
   const pathname = usePathname();
   const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [peeking, setPeeking] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
@@ -71,11 +70,12 @@ export function ConsoleShell({ children, userName, userEmail, userAvatar }: Cons
 
   const closeMenu = () => setMenuOpen(false);
 
-  // On desktop the panel shows icons only. It opens over the page while the
-  // cursor is on it, or when it is reached with the keyboard.
-  const folded = !peeking;
-  // Labels fade rather than unmount, so links keep their names when folded.
-  const labelClass = `whitespace-nowrap transition-opacity duration-200 ${folded ? "lg:opacity-0" : ""}`;
+  // On desktop the panel shows icons only, and opens over the page while the
+  // cursor is on it or it is reached with the keyboard. The browser decides
+  // that (see the classes below): events get lost during page changes, which
+  // left the panel stuck open. Labels fade, so links keep their names.
+  const labelClass =
+    "whitespace-nowrap transition-opacity duration-200 lg:opacity-0 lg:group-hover/panel:opacity-100 lg:group-has-focus-visible/panel:opacity-100";
 
   const renderNavItem = (item: NavItem) => {
     const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -86,7 +86,6 @@ export function ConsoleShell({ children, userName, userEmail, userAvatar }: Cons
         href={item.href}
         onClick={closeMenu}
         aria-current={active ? "page" : undefined}
-        title={folded ? item.name : undefined}
         className={`flex h-11 shrink-0 items-center gap-3 overflow-hidden rounded-full px-4.5 text-sm transition-colors ${
           active
             ? "bg-mint font-bold text-ink"
@@ -123,20 +122,7 @@ export function ConsoleShell({ children, userName, userEmail, userAvatar }: Cons
       />
       <aside
         style={{ viewTransitionName: "console-sidebar" }}
-        onPointerEnter={(event) => {
-          // A tap would open it with no cursor to leave again.
-          if (event.pointerType === "mouse") setPeeking(true);
-        }}
-        onPointerLeave={() => setPeeking(false)}
-        onFocus={(event) => {
-          if (event.target.matches(":focus-visible")) setPeeking(true);
-        }}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setPeeking(false);
-        }}
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col overflow-hidden border-r border-line bg-surface transition-[width,transform,visibility,box-shadow] duration-250 lg:visible lg:translate-x-0 print:hidden ${
-          folded ? "lg:w-20" : "lg:w-60"
-        } ${peeking ? "lg:shadow-float" : ""} ${
+        className={`group/panel fixed inset-y-0 left-0 z-50 flex w-72 flex-col overflow-hidden border-r border-line bg-surface transition-[width,transform,visibility,box-shadow] duration-250 lg:visible lg:w-20 lg:translate-x-0 lg:not-hover:delay-100 lg:hover:w-60 lg:hover:shadow-float lg:has-focus-visible:w-60 lg:has-focus-visible:shadow-float print:hidden ${
           menuOpen ? "visible translate-x-0" : "invisible -translate-x-full"
         }`}
       >
@@ -171,7 +157,6 @@ export function ConsoleShell({ children, userName, userEmail, userAvatar }: Cons
           <button
             type="button"
             onClick={() => void logout()}
-            title={folded ? "Sign out" : undefined}
             className="flex h-11 shrink-0 items-center gap-3 overflow-hidden rounded-full px-4.5 text-sm font-medium text-ink-soft transition-colors hover:bg-danger-wash hover:text-danger"
           >
             <LogOut className="h-4.5 w-4.5 shrink-0" />
