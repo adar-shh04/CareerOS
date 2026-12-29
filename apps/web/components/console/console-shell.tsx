@@ -54,7 +54,6 @@ export function ConsoleShell({ children, userName, userEmail, userAvatar }: Cons
   const pathname = usePathname();
   const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [peeking, setPeeking] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
@@ -69,18 +68,14 @@ export function ConsoleShell({ children, userName, userEmail, userAvatar }: Cons
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  /** After choosing a page: closes the phone menu and folds the panel again. */
-  const closeMenu = () => {
-    setMenuOpen(false);
-    setPeeking(false);
-  };
+  const closeMenu = () => setMenuOpen(false);
 
-  // On desktop the panel is open on Home and folds to icons inside an area.
-  // Pointing at it, or reaching it with the keyboard, opens it over the page.
-  const isHome = pathname === "/dashboard";
-  const folded = !isHome && !peeking;
-  // Labels fade rather than unmount, so links keep their names when folded.
-  const labelClass = `whitespace-nowrap transition-opacity duration-200 ${folded ? "lg:opacity-0" : ""}`;
+  // On desktop the panel shows icons only, and opens over the page while the
+  // cursor is on it or it is reached with the keyboard. The browser decides
+  // that (see the classes below): events get lost during page changes, which
+  // left the panel stuck open. Labels fade, so links keep their names.
+  const labelClass =
+    "whitespace-nowrap transition-opacity duration-200 lg:opacity-0 lg:group-hover/panel:opacity-100 lg:group-has-focus-visible/panel:opacity-100";
 
   const renderNavItem = (item: NavItem) => {
     const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -91,7 +86,6 @@ export function ConsoleShell({ children, userName, userEmail, userAvatar }: Cons
         href={item.href}
         onClick={closeMenu}
         aria-current={active ? "page" : undefined}
-        title={folded ? item.name : undefined}
         className={`flex h-11 shrink-0 items-center gap-3 overflow-hidden rounded-full px-4.5 text-sm transition-colors ${
           active
             ? "bg-mint font-bold text-ink"
@@ -124,21 +118,11 @@ export function ConsoleShell({ children, userName, userEmail, userAvatar }: Cons
       {/* Holds the panel's place, so opening it over an area never shifts the page. */}
       <div
         aria-hidden="true"
-        className={`hidden shrink-0 transition-[width] duration-250 lg:block print:hidden ${isHome ? "w-60" : "w-20"}`}
+        className="hidden w-20 shrink-0 lg:block print:hidden"
       />
       <aside
         style={{ viewTransitionName: "console-sidebar" }}
-        onMouseEnter={() => setPeeking(true)}
-        onMouseLeave={() => setPeeking(false)}
-        onFocus={(event) => {
-          if (event.target.matches(":focus-visible")) setPeeking(true);
-        }}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setPeeking(false);
-        }}
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col overflow-hidden border-r border-line bg-surface transition-[width,transform,visibility,box-shadow] duration-250 lg:visible lg:translate-x-0 print:hidden ${
-          folded ? "lg:w-20" : "lg:w-60"
-        } ${!isHome && peeking ? "lg:shadow-float" : ""} ${
+        className={`group/panel fixed inset-y-0 left-0 z-50 flex w-72 flex-col overflow-hidden border-r border-line bg-surface transition-[width,transform,visibility,box-shadow] duration-250 lg:visible lg:w-20 lg:translate-x-0 lg:not-hover:delay-100 lg:hover:w-60 lg:hover:shadow-float lg:has-focus-visible:w-60 lg:has-focus-visible:shadow-float print:hidden ${
           menuOpen ? "visible translate-x-0" : "invisible -translate-x-full"
         }`}
       >
@@ -173,7 +157,6 @@ export function ConsoleShell({ children, userName, userEmail, userAvatar }: Cons
           <button
             type="button"
             onClick={() => void logout()}
-            title={folded ? "Sign out" : undefined}
             className="flex h-11 shrink-0 items-center gap-3 overflow-hidden rounded-full px-4.5 text-sm font-medium text-ink-soft transition-colors hover:bg-danger-wash hover:text-danger"
           >
             <LogOut className="h-4.5 w-4.5 shrink-0" />
