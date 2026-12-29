@@ -23,8 +23,8 @@ This section records what the owner asks for, in their terms. Read it before sta
 |---|---|
 | **Home shows the real thing, not just a summary.** New job leads they can act on, cold emails that need a look, and what to do next, all on Home. The current cards are the right idea with too little detail. | Not started |
 | **Side panel opens only while the cursor is on it** and stays shut otherwise. It must still work by keyboard and touch. | Not started |
-| **Onboarding review.** Go through it as a new user and check it asks the right things. | Not started |
-| **Onboarding answers must visibly help.** Trace every answer to where it is used. Anything that changes nothing for the person is either put to use or not asked. The owner calls this very important. | Not started |
+| **Onboarding review.** Go through it as a new user and check it asks the right things. An uploaded resume must be read accurately, with every field in the right place, and measured on real PDF and Word files. | In progress: `docs/progress/ONBOARDING_WORK.md` |
+| **Onboarding answers must visibly help.** Trace every answer to where it is used. Anything that changes nothing for the person is either put to use or not asked. The owner calls this very important. | In progress |
 | **Resume PDF export** from the resume's own LaTeX. | Done |
 | **Cold emailing.** One draft per contact, approved by the person, sent from their own Gmail with a small daily limit, stopping on a reply. The contact list never goes in this repository. | Not started |
 | **Licences and documents** with expiry dates, for professions that cannot apply without them. | Not started |
