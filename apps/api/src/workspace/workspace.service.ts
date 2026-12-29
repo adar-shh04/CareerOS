@@ -1,9 +1,18 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { generateLatexFromProfile } from '@repo/types';
+import { randomUUID } from 'node:crypto';
 
+import { Injectable, NotFoundException } from '@nestjs/common';
+
+import { CareerProfileService } from '../career-profile/career-profile.service';
+import { cleanImport } from '../career-profile/clean-import';
 import { PrismaService } from '../database/prisma.service';
 import { Prisma, PrismaClient } from '../generated/prisma/client';
 import { CompleteOnboardingDto } from './workspace.dto';
+
+/** What was typed, or nothing if it was left empty. */
+const said = (value: string | undefined): string | undefined => {
+  const text = value?.trim() ?? '';
+  return text === '' ? undefined : text;
+};
 
 function slugify(value: string): string {
   return value
@@ -106,7 +115,10 @@ export async function ensureDefaultWorkspaceForUser(
 
 @Injectable()
 export class WorkspaceService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly careerProfiles: CareerProfileService,
+  ) {}
 
   async ensureDefaultWorkspace(
     userId: string,
@@ -142,14 +154,8 @@ export class WorkspaceService {
         });
 
     const onboardingMetadata = {
-      field: dto.field ?? 'General',
-      careerDirection: dto.careerDirection ?? dto.targetRole,
-      targetRole: dto.targetRole ?? 'Professional',
-      experienceLevel: dto.experienceLevel ?? 'mid',
-      locationPreference: dto.locationPreference,
-      workArrangement: dto.workArrangement ?? 'any',
-      skills: dto.skills ?? [],
-      jobSearchPreferences: dto.jobSearchPreferences ?? {},
+      targetRole: dto.targetRole,
+      experienceLevel: dto.experienceLevel,
       completedAt: new Date().toISOString(),
     };
     const metadataString = JSON.stringify(onboardingMetadata);
@@ -168,7 +174,6 @@ export class WorkspaceService {
         this.prisma.client.organization.update({
           where: { id: organizationId },
           data: {
-            name: dto.workspaceName || defaultOrg.name,
             metadata: metadataString,
           },
         }),
@@ -191,7 +196,6 @@ export class WorkspaceService {
         this.prisma.client.organization.update({
           where: { id: membership.organizationId },
           data: {
-            name: dto.workspaceName,
             metadata: metadataString,
           },
         }),
@@ -205,83 +209,54 @@ export class WorkspaceService {
         .catch(() => undefined);
     }
 
-    // Seed Master Career Profile if not yet created
-    const existingMaster =
-      await this.prisma.client.masterCareerProfile.findUnique({
-        where: { organizationId },
+    const { email, headline, summary, ...records } = cleanImport(dto.profile);
+    if (!(await this.careerProfiles.findByWorkspace(organizationId))) {
+      const user = await this.prisma.client.user.findUniqueOrThrow({
+        where: { id: userId },
       });
-
-    if (!existingMaster) {
-      await this.prisma.client.masterCareerProfile
-        .create({
-          data: {
-            organizationId,
+      try {
+        await this.careerProfiles.save(organizationId, {
+          identity: {
             fullName: dto.name,
-            headline: dto.targetRole
-              ? `${dto.targetRole}${dto.field ? ` · ${dto.field}` : ''}`
-              : undefined,
-            location: dto.locationPreference,
-            skills: dto.skills?.length
-              ? {
-                  create: dto.skills.map((skillName) => ({
-                    name: skillName,
-                    proficiency: 'intermediate',
-                  })),
-                }
-              : undefined,
+            headline: said(dto.headline) ?? headline ?? dto.targetRole,
+            location: said(dto.location),
+            email: email ?? user.email,
           },
-        })
-        .catch((error: unknown) => {
-          // A concurrent onboarding request already created it (unique per
-          // workspace) — the profile exists, which is all this step needs.
-          if (
-            !(
-              error instanceof Prisma.PrismaClientKnownRequestError &&
-              error.code === 'P2002'
-            )
-          ) {
-            throw error;
-          }
+          ...records,
+          skills: [
+            ...new Map(
+              dto.skills
+                .map((name) => name.trim())
+                .filter(Boolean)
+                .map((name) => [name.toLowerCase(), name]),
+            ).values(),
+          ].map((name) => ({ id: randomUUID(), name })),
         });
+      } catch (error) {
+        // A second click can get here first; the profile exists, which is all
+        // this step needs.
+        if (
+          !(
+            error instanceof Prisma.PrismaClientKnownRequestError &&
+            error.code === 'P2002'
+          )
+        ) {
+          throw error;
+        }
+      }
     }
 
-    // Seed initial Resume Profile for this target role if not yet created
+    // The first resume. It has no LaTeX of its own, so it follows the profile.
     const existingResume = await this.prisma.client.resumeProfile.findFirst({
       where: { organizationId },
     });
-
     if (!existingResume) {
-      const defaultLatex = generateLatexFromProfile({
-        id: '',
-        workspaceId: organizationId,
-        version: 1,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        identity: {
-          fullName: dto.name,
-          headline: dto.targetRole
-            ? `${dto.targetRole}${dto.field ? ` · ${dto.field}` : ''}`
-            : undefined,
-          location: dto.locationPreference,
-        },
-        education: [],
-        experiences: [],
-        projects: [],
-        achievements: [],
-        skills: (dto.skills ?? []).map((s) => ({ id: '', name: s })),
-        technologies: [],
-        publications: [],
-        hackathons: [],
-        certifications: [],
-        links: [],
-      });
-
       await this.prisma.client.resumeProfile.create({
         data: {
           organizationId,
-          name: `${dto.targetRole ?? 'Primary'} Resume Profile`,
-          roleFocus: dto.targetRole ?? 'General',
-          styleSettings: { latexSource: defaultLatex },
+          name: `${dto.targetRole} resume`,
+          roleFocus: dto.targetRole,
+          summaryGuidance: summary,
         },
       });
     }

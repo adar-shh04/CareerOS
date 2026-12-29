@@ -154,6 +154,18 @@ export function escapeLatex(text: string | undefined | null): string {
   return text.replace(/[\\&%$#_{}~^]/g, (ch) => LATEX_SPECIALS[ch] ?? ch);
 }
 
+const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+
+/** "2021-06" as people write it: "Jun 2021". Anything else stays as it is. */
+export function readableDate(date: string | undefined | null): string {
+  const [, year, month] = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(date ?? "") ?? [];
+  const name = MONTHS[Number(month) - 1];
+  return year && name ? `${name} ${year}` : (date ?? "");
+}
+
+const between = (start?: string, end?: string): string =>
+  [readableDate(start), readableDate(end)].filter(Boolean).join(" - ");
+
 /** Make a URL safe as the first argument of \href. */
 export function sanitizeLatexUrl(url: string | undefined | null): string {
   if (!url) return "";
@@ -338,7 +350,7 @@ ${escapeLatex(summaryText)}
   // Education section
   const eduItems = education
     .map((edu) => {
-      const dates = [edu.startDate, edu.endDate].filter(Boolean).join(" - ");
+      const dates = between(edu.startDate, edu.endDate);
       const degree = [edu.degree, edu.fieldOfStudy].filter(Boolean).join(", ");
       return `\\textbf{${escapeLatex(edu.institution)}}\\hfill ${escapeLatex(dates)}\\\\
 ${degree ? `${escapeLatex(degree)}\\hfill \\\\` : ""}`;
@@ -355,10 +367,9 @@ ${eduItems}
   // Experience section — bullets only from the profile; none are invented.
   const expItems = experiences
     .map((exp) => {
-      const dates = [exp.startDate, exp.current ? "Present" : exp.endDate]
-        .filter(Boolean)
-        .join(" - ");
-      const roleLine = `\\textbf{${escapeLatex(exp.company)}${exp.title ? `, ${escapeLatex(exp.title)}` : ""}}\\hfill ${exp.location ? `${escapeLatex(exp.location)}, ` : ""}${escapeLatex(dates)}\\\\`;
+      const dates = between(exp.startDate, exp.current ? "Present" : exp.endDate);
+      const role = [exp.company, exp.title].filter(Boolean).map(escapeLatex).join(", ");
+      const roleLine = `\\textbf{${role}}\\hfill ${exp.location ? `${escapeLatex(exp.location)}, ` : ""}${escapeLatex(dates)}\\\\`;
       const bullets = (exp.bullets ?? [])
         .filter((b) => b.trim())
         .map((b) => escapeLatex(b));

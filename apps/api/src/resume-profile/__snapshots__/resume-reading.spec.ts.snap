@@ -1,0 +1,322 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`reading a resume reads the plain-text resume of a engineer 1`] = `
+{
+  "achievements": [
+    {
+      "title": "Best Young Engineer award, 2021",
+    },
+  ],
+  "certifications": [],
+  "education": [
+    {
+      "degree": "B.Tech in Civil Engineering",
+      "endDate": "2016",
+      "institution": "Indian Institute of Technology Madras",
+      "startDate": "2012",
+    },
+  ],
+  "experiences": [
+    {
+      "bullets": [
+        "Managed a crew of 45 on the outer ring road",
+        "Finished two bridges 3 months early",
+      ],
+      "company": "Larsen Constructions Ltd",
+      "current": true,
+      "location": "Hyderabad, India",
+      "startDate": "2020-03",
+      "title": "Senior Site Engineer",
+    },
+    {
+      "bullets": [
+        "Checked drawings and site safety",
+      ],
+      "company": "Metro Builders Pvt Ltd",
+      "current": false,
+      "endDate": "2020-02",
+      "location": "Chennai, India",
+      "startDate": "2016-08",
+      "title": "Junior Engineer",
+    },
+  ],
+  "identity": {
+    "email": "rahul.v@example.com",
+    "fullName": "Rahul Verma",
+    "headline": "Civil Engineer",
+    "location": "Hyderabad, India",
+  },
+  "links": [
+    {
+      "label": "98765 43210",
+      "url": "tel:9876543210",
+    },
+    {
+      "label": "GitHub",
+      "url": "https://github.com/rahulv-example",
+    },
+  ],
+  "projects": [
+    {
+      "bullets": [
+        "Built a filter for 200 homes",
+      ],
+      "description": "Arduino, 3D printing",
+      "name": "Low-cost water filter",
+    },
+  ],
+  "publications": [],
+  "skills": [
+    {
+      "name": "AutoCAD",
+    },
+    {
+      "name": "STAAD.Pro",
+    },
+    {
+      "name": "Quantity surveying",
+    },
+    {
+      "name": "C",
+    },
+    {
+      "name": "R",
+    },
+  ],
+  "summary": "Civil engineer who has delivered road and bridge projects worth $40M. Looking for site leadership roles.",
+}
+`;
+
+exports[`reading a resume reads the plain-text resume of a lawyer 1`] = `
+{
+  "achievements": [],
+  "certifications": [
+    {
+      "issueDate": "2019",
+      "name": "Bar Council of Delhi",
+    },
+  ],
+  "education": [
+    {
+      "degree": "BA LLB (Hons)",
+      "endDate": "2019",
+      "institution": "National Law University, Delhi",
+      "startDate": "2014",
+    },
+  ],
+  "experiences": [
+    {
+      "bullets": [
+        "Drafted pleadings for 40+ commercial suits",
+        "Appeared before the Delhi High Court",
+      ],
+      "company": "Khanna & Partners LLP",
+      "current": true,
+      "startDate": "2020-01",
+      "title": "Associate",
+    },
+    {
+      "bullets": [
+        "Researched tenancy law for 15 clients",
+      ],
+      "company": "Legal Aid Clinic",
+      "current": false,
+      "endDate": "2018-07",
+      "startDate": "2018-05",
+      "title": "Intern",
+    },
+  ],
+  "identity": {
+    "email": "arjun.mehta@example.com",
+    "fullName": "Arjun Mehta",
+    "headline": "Associate",
+    "location": "Delhi, India",
+  },
+  "links": [],
+  "projects": [],
+  "publications": [],
+  "skills": [
+    {
+      "name": "Litigation",
+    },
+    {
+      "name": "Legal research",
+    },
+    {
+      "name": "Contract drafting",
+    },
+  ],
+  "summary": "Litigation associate with experience in commercial disputes.",
+}
+`;
+
+exports[`reading a resume reads the plain-text resume of a nurse 1`] = `
+{
+  "achievements": [],
+  "certifications": [
+    {
+      "issuer": "Maharashtra Nursing Council",
+      "name": "Registered Nurse",
+    },
+    {
+      "issueDate": "2023",
+      "issuer": "American Heart Association",
+      "name": "Basic Life Support (BLS)",
+    },
+  ],
+  "education": [
+    {
+      "degree": "B.Sc. Nursing",
+      "endDate": "2018",
+      "institution": "Armed Forces Medical College",
+      "startDate": "2014",
+    },
+  ],
+  "experiences": [
+    {
+      "bullets": [
+        "Care for 4 ventilated patients per shift",
+        "Trained 12 new nurses in infection control",
+      ],
+      "company": "Sahyadri Hospital",
+      "current": true,
+      "location": "Pune",
+      "startDate": "2021-06",
+      "title": "Staff Nurse, ICU",
+    },
+    {
+      "bullets": [
+        "Gave medication and IV therapy to 20 patients a day",
+        "Cut fall incidents by 30%",
+      ],
+      "company": "City Care Hospital",
+      "current": false,
+      "endDate": "2021-05",
+      "location": "Mumbai",
+      "startDate": "2018-07",
+      "title": "Ward Nurse",
+    },
+  ],
+  "identity": {
+    "email": "priya.nair@example.com",
+    "fullName": "Priya Nair",
+    "headline": "Staff Nurse | ICU",
+    "location": "Pune, India",
+  },
+  "links": [
+    {
+      "label": "+91 90000 00000",
+      "url": "tel:+919000000000",
+    },
+    {
+      "label": "LinkedIn",
+      "url": "https://linkedin.com/in/priyanair-example",
+    },
+  ],
+  "projects": [],
+  "publications": [],
+  "skills": [
+    {
+      "name": "Critical care",
+    },
+    {
+      "name": "Triage",
+    },
+    {
+      "name": "IV therapy",
+    },
+    {
+      "name": "Ventilator management",
+    },
+    {
+      "name": "Patient education",
+    },
+    {
+      "name": "English",
+    },
+    {
+      "name": "Hindi",
+    },
+    {
+      "name": "Malayalam",
+    },
+  ],
+  "summary": "Registered nurse with 6 years of experience in intensive care and emergency wards.",
+}
+`;
+
+exports[`reading a resume reads the plain-text resume of a teacher 1`] = `
+{
+  "achievements": [],
+  "certifications": [],
+  "education": [
+    {
+      "degree": "PGCE Secondary Mathematics",
+      "endDate": "2019",
+      "institution": "University of Leeds",
+      "startDate": "2018",
+    },
+    {
+      "degree": "BSc (Hons) Mathematics, First Class",
+      "endDate": "2017",
+      "institution": "University of York",
+      "startDate": "2014",
+    },
+  ],
+  "experiences": [
+    {
+      "bullets": [
+        "Teach KS3 and KS4 mathematics to classes of 30",
+        "Raised GCSE pass rates from 62% to 81% over three years by introducing weekly small-group sessions for students who had fallen behind",
+        "Lead the school's coding club",
+      ],
+      "company": "Oakwood High School",
+      "current": true,
+      "location": "Leeds",
+      "startDate": "2019-09",
+      "title": "Maths Teacher",
+    },
+    {
+      "bullets": [
+        "Supported pupils with special educational needs",
+      ],
+      "company": "St Mary's Primary School",
+      "current": false,
+      "endDate": "2019-07",
+      "startDate": "2017-09",
+      "title": "Teaching Assistant",
+    },
+  ],
+  "identity": {
+    "email": "sarah.oconnor@example.com",
+    "fullName": "Sarah O'Connor",
+    "headline": "Maths Teacher",
+    "location": "Leeds, United Kingdom",
+  },
+  "links": [
+    {
+      "label": "0113 496 0000",
+      "url": "tel:01134960000",
+    },
+  ],
+  "projects": [],
+  "publications": [],
+  "skills": [
+    {
+      "name": "Classroom Management",
+    },
+    {
+      "name": "behaviour policy",
+    },
+    {
+      "name": "seating plans",
+    },
+    {
+      "name": "Microsoft Office (Word, Excel)",
+    },
+    {
+      "name": "Google Classroom",
+    },
+  ],
+}
+`;

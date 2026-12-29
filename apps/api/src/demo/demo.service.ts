@@ -91,10 +91,7 @@ export class DemoService implements OnModuleInit, OnModuleDestroy {
     const workspace = await this.workspaces.ensureDefaultWorkspace(userId);
     await this.workspaces.completeOnboarding(userId, workspace.id, {
       name: SAMPLE_PERSON.fullName,
-      workspaceName: `${SAMPLE_PERSON.fullName}'s workspace`,
-      field: 'Software Engineering',
       targetRole: 'Backend Engineer',
-      careerDirection: 'Backend and platform engineering',
       skills: [],
     });
     await this.profiles.save(workspace.id, sampleProfile());

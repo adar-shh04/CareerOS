@@ -166,7 +166,7 @@ export class ResumeParserService {
           data: new Uint8Array(buffer),
           verbosity: 0,
         });
-        const text = await readPdf(parser);
+        const text = layOutPages(await readPdfPieces(parser));
         if (text.trim().length === 0) {
           throw new BadRequestException(
             'Could not extract text from the PDF file.',
@@ -361,7 +361,7 @@ IMPORTANT:
 }
 
 /** Every word of the PDF with its place on the page. */
-async function readPdf(parser: PDFParse): Promise<string> {
+export async function readPdfPieces(parser: PDFParse): Promise<PdfPiece[][]> {
   // `load` gives the pdf.js document; the library's own text drops positions.
   const pdf = await (
     parser as unknown as { load(): Promise<PdfDocument> }
@@ -390,7 +390,7 @@ async function readPdf(parser: PDFParse): Promise<string> {
       ),
     );
   }
-  return layOutPages(pages);
+  return pages;
 }
 
 interface PdfDocument {

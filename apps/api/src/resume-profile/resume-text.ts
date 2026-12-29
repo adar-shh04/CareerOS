@@ -12,13 +12,13 @@ export type ReadResume = MasterCareerProfileInput & { summary?: string };
 /* ── Words that tell a job from an employer ───────────────────────────── */
 
 const JOB =
-  /(?<!\p{L})(?:nurse|attendant|steward|stewardess|stockman|postman|midwife|matron|doctor|physician|surgeon|dentist|pharmacist|therapist|physiotherapist|paramedic|carer|caregiver|radiographer|registrar|houseman|resident|fellow|teacher|tutor|lecturer|professor|instructor|trainer|headteacher|headmaster|warden|librarian|lawyer|attorney|advocate|solicitor|barrister|counsel|paralegal|clerk|judge|associate|intern|trainee|apprentice|assistant|officer|executive|director|manager|lead|leader|head|chief|ceo|cto|cfo|coo|vp|president|principal|founder|co-founder|owner|partner|consultant|adviser|advisor|specialist|coordinator|co-ordinator|administrator|supervisor|foreman|inspector|analyst|accountant|auditor|bookkeeper|cashier|teller|banker|trader|underwriter|actuary|economist|engineer|developer|programmer|architect|designer|tester|technician|technologist|scientist|researcher|chemist|biologist|surveyor|planner|buyer|electrician|plumber|carpenter|welder|mechanic|fitter|machinist|operator|driver|pilot|courier|chef|cook|baker|waiter|waitress|barista|bartender|housekeeper|receptionist|secretary|typist|agent|representative|salesperson|salesman|saleswoman|merchandiser|recruiter|marketer|strategist|writer|copywriter|editor|journalist|reporter|producer|photographer|translator|interpreter|artist|musician|guard|soldier|constable|firefighter|volunteer|member|ambassador|facilitator|counsellor|counselor|social worker|worker|staff|labourer|farmer|gardener|cleaner|hr|sde|swe)(?!\p{L})/iu;
+  /(?<!\p{L})(?:nurse|tailor|jeweller|attendant|steward|stewardess|stockman|postman|midwife|matron|doctor|physician|surgeon|dentist|pharmacist|therapist|physiotherapist|paramedic|carer|caregiver|radiographer|registrar|houseman|resident|fellow|teacher|tutor|lecturer|professor|instructor|trainer|headteacher|headmaster|warden|librarian|lawyer|attorney|advocate|solicitor|barrister|counsel|paralegal|clerk|judge|associate|intern|trainee|apprentice|assistant|officer|executive|director|manager|lead|leader|head|chief|ceo|cto|cfo|coo|vp|president|principal|founder|co-founder|owner|partner|consultant|adviser|advisor|specialist|coordinator|co-ordinator|administrator|supervisor|foreman|inspector|analyst|accountant|auditor|bookkeeper|cashier|teller|banker|trader|underwriter|actuary|economist|engineer|developer|programmer|architect|designer|tester|technician|technologist|scientist|researcher|chemist|biologist|surveyor|planner|buyer|electrician|plumber|carpenter|welder|mechanic|fitter|machinist|operator|driver|pilot|courier|chef|cook|baker|waiter|waitress|barista|bartender|housekeeper|receptionist|secretary|typist|agent|representative|salesperson|salesman|saleswoman|merchandiser|recruiter|marketer|strategist|writer|copywriter|editor|journalist|reporter|producer|photographer|translator|interpreter|artist|musician|guard|soldier|constable|firefighter|volunteer|member|ambassador|facilitator|counsellor|counselor|social worker|worker|staff|labourer|farmer|gardener|cleaner|hr|sde|swe)(?!\p{L})/iu;
 const EMPLOYER =
   /(?<!\p{L})(?:hospitals?|clinics?|healthcare|nursing home|pharmacy|schools?|colleges?|university|institute|academy|vidyalaya|llp|llc|ltd|limited|inc|pvt|plc|gmbh|corp|corporation|company|co|bank|group|partners|associates|chambers|law firm|court|ministry|department|council|commission|authority|municipality|police|army|navy|foundation|trust|ngo|charity|society|association|solutions|technologies|systems|services|industries|enterprises|consulting|consultancy|consultants|labs?|laboratories|studios?|agency|media|hotels?|resorts?|restaurant|cafe|stores?|supermarket|mall|airlines?|logistics|motors|constructions?|builders|centre|center|government|govt)(?!\p{L})/iu;
 const SCHOOL =
-  /(?<!\p{L})(?:university|college|institute|school|academy|polytechnic|vidyalaya|vishwavidyalaya|faculty|conservatoire|conservatory|seminary|[ée]cole|lyc[ée]e|universit[éàä]t?|universidade?|hochschule|fachhochschule|escuela|escola|facultad|instituto|iit|nit|iim|aiims|afmc|iisc|bits)(?!\p{L})/iu;
+  /(?<!\p{L})(?:university|college|institute|school|academy|polytechnic|vidyalaya|vishwavidyalaya|faculty|conservatoire|conservatory|seminary|[ée]cole|lyc[ée]e|universit[éàä]t?|universidade?|\p{L}*schule|\p{L}*skolan?|escuela|escola|facultad|instituto|iit|nit|iim|aiims|afmc|iisc|bits)(?!\p{L})/iu;
 const DEGREE =
-  /(?:\b(?:bachelors?|masters?|doctorate|doctor of|diploma|laurea|licenciatura|licenciado|licenciada|grado|bacharelado|magister|maîtrise|diplom|baccalaur[eé]ate?|staatsexamen|(?:advanced |higher |national |postgraduate |graduate )?certificate (?:in|of)|nvq|btec|hnd|hnc|degree|associate of|associate degree|phd|ph\.\s?d|mbbs|mbchb|bds|mds|llb|llm|ll\.\s?b|ll\.\s?m|mba|bba|bca|mca|gnm|anm|pgce|pgdm|pgdca|cbse|icse|hsc|ssc|sslc|a[- ]levels?|gcses?|ged|matriculation|intermediate|high school diploma|higher secondary|secondary|class (?:x|xii|10|12)|10th|12th|foundation programme|postgraduate|b\.?\s?sc|m\.?\s?sc|b\.?\s?com|m\.?\s?com|b\.?\s?tech|m\.?\s?tech|b\.?\s?ed|m\.?\s?ed|b\.?\s?pharm|m\.?\s?pharm|pharm\.?\s?d|b\.?\s?arch|m\.?\s?phil)\b|\b(?:BA|MA|BS|MS|BE|ME|MD|JD|B\.A|M\.A|B\.S|M\.S|B\.E|M\.E|M\.D|J\.D)\b)/i;
+  /(?:\b(?:bachelors?|masters?|doctorate|doctor of|diploma|apprenticeship|laurea|licenciatura|licenciado|licenciada|grado|bacharelado|magister|maîtrise|diplom|baccalaur[eé]ate?|staatsexamen|(?:advanced |higher |national |postgraduate |graduate )?certificate (?:in|of)|nvq|btec|hnd|hnc|degree|associate of|associate degree|phd|ph\.\s?d|mbbs|mbchb|bds|mds|llb|llm|ll\.\s?b|ll\.\s?m|mba|bba|bca|mca|gnm|anm|pgce|pgdm|pgdca|cbse|icse|hsc|ssc|sslc|a[- ]levels?|gcses?|ged|matriculation|intermediate|high school diploma|higher secondary|secondary|class (?:x|xii|10|12)|10th|12th|foundation programme|postgraduate|b\.?\s?sc|m\.?\s?sc|b\.?\s?com|m\.?\s?com|b\.?\s?tech|m\.?\s?tech|b\.?\s?ed|m\.?\s?ed|b\.?\s?pharm|m\.?\s?pharm|pharm\.?\s?d|b\.?\s?arch|m\.?\s?phil)\b|\b(?:BA|MA|BS|MS|BE|ME|MD|JD|B\.A|M\.A|B\.S|M\.S|B\.E|M\.E|M\.D|J\.D)\b)/i;
 /** Two capital letters are a degree; "me" and "be" in a sentence are not. */
 const isDegree = (text: string) => {
   const match = DEGREE.exec(text);
@@ -38,7 +38,7 @@ const id = () => randomUUID();
 const tidy = (text: string) =>
   text
     .replace(/\s+/g, ' ')
-    .replace(/^[\s,;:|–—-]+|[\s,;:|–—-]+$/g, '')
+    .replace(/^[\s,;:|/•▪◆–—-]+|[\s,;:|/•▪◆–—-]+$/g, '')
     .trim();
 const partsOf = (line: string) => line.split(BREAKS).map(tidy).filter(Boolean);
 
@@ -229,7 +229,8 @@ function readTop(top: string[], contact: string[]) {
         line.length <= 90 &&
         !/\d{4}/.test(line) &&
         !/[.!?]$/.test(line) &&
-        (JOB.test(line) || line.split(/\s+/).length <= 6),
+        (JOB.test(line) ||
+          (/^\p{Lu}/u.test(line) && line.split(/\s+/).length <= 6)),
     );
   // An opening paragraph often has no heading.
   const opening = lines.find(
@@ -394,6 +395,10 @@ function isPlaceOnly(text: string): boolean {
   });
 }
 
+/** "Staff Nurse, ICU": where in the place they worked, not who for. */
+const DEPARTMENT =
+  /(?<!\p{L})(?:icu|opd|er|a&e|ward|unit|team|division|department|dept|shift|sales|marketing|finance|operations|engineering|r&d|research|maths|mathematics|science|english|surgery|emergency|part[- ]time|full[- ]time|contract|freelance|remote|litigation|\p{L}+(?:ology|iatrics|etrics|ics)|[iv]+)(?!\p{L})/iu;
+
 /** How much a piece of text reads like a job rather than who it was for. */
 function titleScore(text: string): number {
   // "The Daily Courier" has a job in its name; people don't put "The" in theirs.
@@ -450,7 +455,17 @@ function nameJob(head: string[]): {
     // "Acme, Staff Nurse": the job can only be the second half.
     if (titleScore(after) > 0 && titleScore(before) <= 0)
       return [before, after];
-    if (parts.length === 1 && titleScore(before) > titleScore(after)) {
+    if (
+      titleScore(before) > titleScore(after) &&
+      !DEPARTMENT.test(after) &&
+      parts.every(
+        (other) =>
+          other === part ||
+          isPlaceOnly(other) ||
+          // An unknown one-word town, beside a job that names its employer.
+          (!EMPLOYER.test(other) && !/[\s,]/.test(other)),
+      )
+    ) {
       return [before, after];
     }
     if (parts.length === 1 && JOB.test(before) && !JOB.test(after)) {
@@ -571,7 +586,11 @@ function readCertifications(lines: string[]) {
   if (
     items.length > 1 &&
     items.length % 2 === 0 &&
-    items.every((item, index) => Boolean(findDate(item)) === (index % 2 === 1))
+    items.every((item, index) =>
+      index % 2 === 1
+        ? findDate(item) !== null
+        : findDate(item) === null && !item.includes(', '),
+    )
   ) {
     items = items.flatMap((item, index) =>
       index % 2 === 0 ? [`${item} | ${items[index + 1]}`] : [],

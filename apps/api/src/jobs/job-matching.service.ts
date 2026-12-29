@@ -4,6 +4,7 @@ import type { MasterCareerProfile } from '../career-profile/career-profile.types
 import { readPlaces } from '../job-search/places';
 import { isWantedWork } from '../job-search/professions';
 import { judgePlace, type SearchWishes } from '../job-search/suitability';
+import { toYearMonth } from '../resume-profile/resume-dates';
 import type { ResumeProfile } from '../resume-profile/resume-profile.types';
 import type { CanonicalJob, MatchInput, MatchOutput } from './jobs.types';
 import { DEFAULT_WEIGHTS } from './jobs.types';
@@ -14,6 +15,14 @@ import {
   SENIORITY_LEVELS,
 } from './seniority';
 import { canonicalSkillKey } from './skill-identity';
+
+const YEARS_AT_LEVEL: Record<SearchWishes['level'], number> = {
+  entry: 0,
+  mid: 4,
+  senior: 7,
+  lead: 10,
+  executive: 12,
+};
 
 /**
  * JobMatchingService — deterministic, explainable job-to-profile matching.
@@ -49,9 +58,10 @@ export class JobMatchingService {
       resumeProfile,
       wishes?.roles,
     );
-    const experienceScore = this.scoreExperience(requirements, masterProfile);
+    const years = this.yearsOf(masterProfile, wishes);
+    const experienceScore = this.scoreExperience(requirements, years);
     const locationScore = this.scoreLocation(job, masterProfile, wishes);
-    const seniorityScore = this.scoreSeniority(requirements, masterProfile);
+    const seniorityScore = this.scoreSeniority(requirements, years);
 
     const dimensionScores = {
       skill: skillResult.score,
@@ -273,12 +283,11 @@ export class JobMatchingService {
   /** Experience fit against the job's stated minimum years; neutral when unstated. */
   private scoreExperience(
     requirements: ResolvedJobRequirements,
-    profile: MasterCareerProfile,
+    years: number,
   ): number {
     const requiredYears = requirements.requiredYears;
     if (requiredYears === undefined) return 0.5; // Not stated — neutral.
 
-    const years = this.estimateExperienceYears(profile);
     if (requiredYears === 0) return years > 0 ? 1.0 : 0.8;
     const ratio = years / requiredYears;
     // Cap at 1; also give partial credit below threshold.
@@ -337,11 +346,10 @@ export class JobMatchingService {
   /** Seniority fit against the job's resolved level; neutral when unknown. */
   private scoreSeniority(
     requirements: ResolvedJobRequirements,
-    profile: MasterCareerProfile,
+    years: number,
   ): number {
     if (!requirements.seniority) return 0.5; // Unknown — neutral.
     const jobLevel = SENIORITY_LEVELS[requirements.seniority];
-    const years = this.estimateExperienceYears(profile);
 
     // Map years of experience to profile seniority level.
     let profileLevel: number;
@@ -440,6 +448,17 @@ export class JobMatchingService {
     return parts.join(' ');
   }
 
+  /** Years from the profile's jobs or, with no dated job, from the level chosen. */
+  private yearsOf(
+    profile: MasterCareerProfile,
+    wishes?: SearchWishes | null,
+  ): number {
+    const dated = profile.experiences.some((job) => job.startDate);
+    return dated || !wishes
+      ? this.estimateExperienceYears(profile)
+      : YEARS_AT_LEVEL[wishes.level];
+  }
+
   private estimateExperienceYears(profile: MasterCareerProfile): number {
     const experiences = profile.experiences;
     let totalMonths = 0;
@@ -461,8 +480,8 @@ export class JobMatchingService {
 
   private parseYearMonth(dateStr?: string): Date | null {
     if (!dateStr) return null;
-    // Accept "YYYY", "YYYY-MM", or "YYYY-MM-DD".
-    const parts = dateStr.split('-');
+    // However it was typed: "2021-06", "June 2021" or "06/2021".
+    const parts = (toYearMonth(dateStr) ?? '').split('-');
     const year = parseInt(parts[0] ?? '', 10);
     const month = parseInt(parts[1] ?? '1', 10) - 1;
     if (isNaN(year)) return null;

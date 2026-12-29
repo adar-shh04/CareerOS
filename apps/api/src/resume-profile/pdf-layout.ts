@@ -353,7 +353,8 @@ function wraps(
   ) {
     return true;
   }
-  if (!close) return false;
+  // "Skills: ..." opens something of its own.
+  if (!close || /^\p{Lu}[\p{L}\s&]{2,30}:\s/u.test(cell.text)) return false;
   if (someFlow && line.flows) return true;
   if (left > perLetter * (word.length + 1) * 1.15 + line.size * 0.3) {
     return false;

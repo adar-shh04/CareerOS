@@ -10,7 +10,7 @@ import { DEFAULT_MATCHING_WEIGHTS } from '@repo/types';
  *       locations (T-06). Older stored matches lack it, so they recompute.
  *   4 — roles wanted and countries someone can work in; skills beyond tech.
  */
-export const MATCHER_VERSION = 4;
+export const MATCHER_VERSION = 5;
 
 export const DEFAULT_WEIGHTS_KEY = 'default';
 
