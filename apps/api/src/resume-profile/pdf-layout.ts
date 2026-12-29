@@ -200,7 +200,8 @@ function findGutter(lines: Line[]): number | undefined {
   const headings = cells.filter((cell) => isHeading(cell.text));
   let best: { x: number; crossing: number } | undefined;
 
-  for (const { x: start } of headings) {
+  const starts = new Set(headings.map((cell) => Math.round(cell.x)));
+  for (const start of [...starts].slice(0, 30)) {
     const x = start - 3;
     if (x < from + (to - from) * 0.18 || x > from + (to - from) * 0.85)
       continue;

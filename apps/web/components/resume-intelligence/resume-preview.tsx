@@ -371,7 +371,7 @@ export function ResumePreview({
                 className="flex items-center gap-1 text-2xs text-muted hover:text-brand-deep transition-colors cursor-pointer"
               >
                 <RefreshCw className="w-3 h-3" />
-                Reset to Canonical Template
+                Use the standard template
               </button>
               )}
             </div>

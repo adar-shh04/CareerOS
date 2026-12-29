@@ -26,26 +26,23 @@ Invalidate the current session.
 
 ## Workspace / Onboarding
 
-### `POST /workspaces/onboarding`
-Complete onboarding. Creates or updates the workspace, seeds the Master Career Profile and initial Resume Profile.
+### `POST /workspaces/onboarding/complete`
+Finish onboarding. Creates the career profile from the answers and the imported resume, and a first resume that follows the profile.
 
 **Body:**
 ```json
 {
   "name": "string",
-  "workspaceName": "string",
-  "field": "string (e.g. Software Engineering, Healthcare, Finance)",
+  "headline": "string (optional)",
+  "location": "string (optional)",
   "targetRole": "string",
-  "careerDirection": "string",
+  "experienceLevel": "entry | mid | senior | lead | executive (optional)",
   "skills": ["string"],
-  "locationPreference": "string",
-  "workArrangement": "remote | hybrid | onsite | any",
-  "jobSearchPreferences": {}
+  "profile": "the result of /resume-profiles/parse, after checking it (optional)"
 }
 ```
 
-**Note:** `field` accepts any career field — not restricted to Software Engineering.  
-**Note:** BYOK configuration is never required during onboarding.
+What was typed wins over the imported resume. Unknown fields in `profile` are dropped and long ones cut. Where someone can work is saved separately, through `PUT /workspaces/:workspaceId/job-search`.
 
 ### `GET /workspaces/:workspaceId`
 Return workspace metadata for the authenticated user.

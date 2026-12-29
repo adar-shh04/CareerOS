@@ -11,10 +11,10 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json()) as OnboardingProfileInput;
 
-    if (!body.name || !body.workspaceName) {
+    if (!body.name || !body.targetRole) {
       return NextResponse.json(
         {
-          message: "Name and workspace name are required.",
+          message: "Your name and a job title are needed.",
           statusCode: 400,
         },
         { status: 400 },

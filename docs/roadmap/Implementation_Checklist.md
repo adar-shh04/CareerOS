@@ -40,7 +40,7 @@
 - [x] Email/password authentication via Better Auth v1.4.
 - [x] Database-backed session management with `activeOrganizationId`.
 - [x] `BetterAuthGuard` (global authentication) and `WorkspaceMemberGuard` (workspace authorization).
-- [x] Multi-field onboarding: name, workspaceName, field, targetRole, careerDirection, skills, locationPreference, workArrangement.
+- [x] Onboarding in 4 or 5 steps that keeps everything from an imported resume, with a review to correct it. Every question changes the resume, the job search or the match scores.
 - [x] Onboarding seeds Master Career Profile and initial Resume Profile — BYOK not required.
 - [x] Encrypted BYOK credential storage (AES-256-GCM, `ByokCredential` table).
 - [x] `ByokService`: store, retrieve-decrypted, delete, list providers.

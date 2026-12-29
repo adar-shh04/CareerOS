@@ -17,6 +17,11 @@ import { layOutPages, type PdfPiece } from './pdf-layout';
 import { toYearMonth } from './resume-dates';
 import { type ReadResume, readResumeText } from './resume-text';
 
+const MOST_LETTERS = 60_000;
+const MOST_LINES = 2_000;
+const LONGEST_LINE = 3_000;
+const MOST_PIECES = 4_000;
+
 @Injectable()
 export class ResumeParserService {
   private readonly logger = new Logger(ResumeParserService.name);
@@ -350,6 +355,13 @@ IMPORTANT:
   }
 
   private parseWithHeuristics(text: string, laidOut: boolean): ReadResume {
+    // A resume is a few thousand letters; anything vast is not one.
+    text = text
+      .slice(0, MOST_LETTERS)
+      .split('\n')
+      .slice(0, MOST_LINES)
+      .map((line) => line.slice(0, LONGEST_LINE))
+      .join('\n');
     const isLatex =
       text.includes('\\documentclass') ||
       text.includes('\\begin{document}') ||
@@ -371,7 +383,7 @@ export async function readPdfPieces(parser: PDFParse): Promise<PdfPiece[][]> {
     const page = await pdf.getPage(number);
     const { items } = await page.getTextContent();
     pages.push(
-      items.flatMap((item, index): PdfPiece[] =>
+      items.slice(0, MOST_PIECES).flatMap((item, index): PdfPiece[] =>
         item.str === undefined || !item.transform
           ? []
           : [
