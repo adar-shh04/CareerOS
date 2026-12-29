@@ -58,7 +58,7 @@
 
 - [x] One design system across the landing page, sign-in, onboarding and console (`docs/design/DESIGN_SYSTEM.md`).
 - [x] Home hub: one card per area with its state and last activity (`GET /workspaces/:id/overview`, never calls AI).
-- [x] Side panel that folds to icons inside an area.
+- [x] Side panel that shows icons and opens on hover or keyboard focus.
 - [x] Shared console shell with animated page changes, loading, error and not-found screens.
 - [x] Console screens usable from 360px wide and by keyboard for navigation, search and job details.
 - [ ] Contrast of white labels on the brand teal (about 2.9:1; see the design system's known trade-off).

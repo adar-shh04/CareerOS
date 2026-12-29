@@ -71,7 +71,7 @@ function ReviewItem({
   };
 
   return (
-    <li className="flex flex-col gap-3 py-4 last:pb-0 lg:flex-row lg:items-end lg:justify-between lg:gap-6">
+    <li className="flex flex-col gap-3 py-4 last:pb-0 2xl:flex-row 2xl:items-end 2xl:justify-between 2xl:gap-6">
       <div className="min-w-0">
         <p className="text-xs font-semibold text-brand-deep">{EMAIL_KIND_LABELS[email.kind]}</p>
         <p className="mt-0.5 font-semibold break-words text-ink">{email.subject}</p>
@@ -94,7 +94,7 @@ function ReviewItem({
       </div>
 
       <form
-        className="flex flex-wrap items-end gap-2 lg:shrink-0 lg:justify-end"
+        className="flex flex-wrap items-end gap-2 2xl:shrink-0 2xl:justify-end"
         onSubmit={(event) => {
           event.preventDefault();
           void send("confirm", target === NEW ? { company, role } : { applicationId: target });

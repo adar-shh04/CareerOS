@@ -52,8 +52,9 @@ const LEADING_MARK = /^[•●▪■◦‣⁃∙·*–—-]\s+/u;
 export function layOutPages(pages: PdfPiece[][]): string {
   const read = pages.map((pieces) => toLines(pieces));
   const gutter = read.map(findGutter).find((x) => x !== undefined);
-  if (gutter === undefined) return;
-  writeColumn(read, tightSpacing(read), ordinaryLook(read));
+  if (gutter === undefined) {
+    return writeColumn(read, tightSpacing(read), ordinaryLook(read));
+  }
 
   const header: Line[][] = [];
   const left: Line[][] = [];
@@ -108,6 +109,11 @@ function toLines(pieces: PdfPiece[]): Line[] {
         .sort((a, b) => a.x - b.x);
       for (const piece of words) {
         const last = cells.at(-1);
+        // LaTeX prints an accent on its own, over a letter already there.
+        if (last && ACCENT.test(piece.text.trim()) && piece.x < last.right) {
+          last.text = accentAt(last, piece);
+          continue;
+        }
         const gap = last ? piece.x - last.right : Infinity;
         if (last && (gap < row.size || MARK.test(last.text))) {
           if (MARK.test(last.text)) last.wordsAt = piece.x;
@@ -135,6 +141,15 @@ function toLines(pieces: PdfPiece[]): Line[] {
         cells: cells.map((cell) => ({ ...cell, text: joinAccents(cell.text) })),
       };
     });
+}
+
+const ACCENT = new RegExp('^(?:[¨´`ˆ˜¸ˇ˚]|\\p{M})$', 'u');
+
+/** Puts a lone accent before the letter it was printed over. */
+function accentAt(cell: Cell, accent: PdfPiece): string {
+  const perLetter = (cell.right - cell.x) / Math.max(cell.text.length, 1);
+  const at = Math.max(0, Math.round((accent.x - cell.x) / perLetter));
+  return cell.text.slice(0, at) + accent.text.trim() + cell.text.slice(at);
 }
 
 /** LaTeX places accents on their own, before the letter: "¨u" is "ü". */

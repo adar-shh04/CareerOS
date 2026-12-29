@@ -55,27 +55,31 @@ export function readHeading(line: string): Section | null {
   if (words.length === 0 || words.length > 6) return null;
   // Mid-sentence words are lower case; headings are not.
   if (!/^[\p{Lu}#]/u.test(line.trim())) return null;
+  const phrase = words.join(' ');
   if (
     /^(?:work|employment|career|professional) (?:history|background)$/.test(
-      words.join(' '),
+      phrase,
     )
   ) {
     return 'experience';
   }
-  if (/^(?:professional )?training$/.test(words.join(' ')))
-    return 'certifications';
-  if (/^(?:academic|educational)s? (?:background|history|record|profile|details)$/.test(words.join(' '))) return 'education';
+  if (/^(?:professional )?training$/.test(phrase)) return 'certifications';
+  if (
+    /^(?:academic|educational) (?:background|history|record|profile|details)$/.test(
+      phrase,
+    )
+  ) {
+    return 'education';
+  }
   const known = HEADINGS.find(([, names]) => {
     const list = names.split(' ');
     return words.some((word) => list.includes(word));
   });
   if (!known) return null;
   const all = new Set(HEADINGS.flatMap(([, names]) => names.split(' ')));
-  if (!words.every((word) => all.has(word) || BESIDE_HEADINGS.has(word))) {
-    return null;
-  }
-  return known[0];
-}#]/u.test(line.trim()) ? known[0] : null;
+  return words.every((word) => all.has(word) || BESIDE_HEADINGS.has(word))
+    ? known[0]
+    : null;
 }
 
 export const isHeading = (line: string): boolean => readHeading(line) !== null;

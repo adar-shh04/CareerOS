@@ -19,6 +19,15 @@ import Link from "next/link";
 
 import { StartDemo } from "../demo/start-demo";
 import { ContactForm, FeedbackForm } from "../marketing/feedback-forms";
+import { LandingMenu } from "./landing-menu";
+
+const links = [
+  { href: "/what-we-do", label: "What we do" },
+  { href: "/how-it-works", label: "How it works" },
+  { href: "#growth", label: "Growth" },
+  { href: "#help-support", label: "Help & support" },
+  { href: "#contact", label: "Contact" },
+];
 
 const modules = [
   { icon: Compass, title: "Career Profile", text: "Build a living source of truth for your experience, strengths, goals, and next direction." },
@@ -41,9 +50,9 @@ export default function LandingPage({ demo = false }: { demo?: boolean }) {
           <span>Career<span>OS</span></span>
         </Link>
         <nav className="desktop-nav" aria-label="Primary navigation">
-          <Link href="/what-we-do">What we do</Link><Link href="/how-it-works">How it works</Link><a href="#growth">Growth</a><a href="#help-support">Help &amp; support</a><a href="#contact">Contact</a>
+          {links.map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}
         </nav>
-        <div className="nav-actions">{!demo && <Link className="text-link" href="/login">Sign in</Link>}{demo ? <StartDemo className="button button-small" /> : <Link className="button button-small" href="/register">Get started <ArrowRight aria-hidden="true" /></Link>}</div>
+        <div className="nav-actions">{!demo && <Link className="text-link" href="/login">Sign in</Link>}{demo ? <StartDemo className="button button-small" /> : <Link className="button button-small" href="/register">Get started <ArrowRight aria-hidden="true" /></Link>}<LandingMenu links={demo ? links : [...links, { href: "/login", label: "Sign in" }]} /></div>
       </header>
 
       <section className="hero" aria-labelledby="hero-title">

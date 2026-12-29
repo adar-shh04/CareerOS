@@ -273,9 +273,9 @@ export function ResumeStudioOverview() {
                       {version.outputFormat}
                     </span>
                   </div>
-                  <div className="text-2xs text-muted flex items-center gap-3">
+                  <div className="text-2xs text-muted flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span>Profile: {profile.name}</span>
-                    <span>·</span>
+                    <span className="hidden sm:inline">·</span>
                     <span className="flex items-center gap-1">
                       <Clock className="w-3 h-3 text-muted" />
                       {new Date(version.createdAt).toLocaleDateString(undefined, {

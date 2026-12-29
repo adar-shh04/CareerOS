@@ -379,11 +379,12 @@ const namesTown = (before: string, after: string) =>
 
 /** How much a piece of text reads like a job rather than who it was for. */
 function titleScore(text: string): number {
+  // "The Daily Courier" has a job in its name; people don't put "The" in theirs.
+  if (/^the\s/i.test(text)) return -1;
   if (!JOB.test(text)) return EMPLOYER.test(text) ? -2 : 0;
   const words = text.split(/\s+/);
   let score = 2;
   if (JOB.test(words.at(-1) ?? '')) score += 1;
-  if (/^the\s/i.test(text)) score -= 2;
   if (EMPLOYER.test(text)) score -= words.length > 2 ? 2 : 1;
   return score;
 }
@@ -393,6 +394,7 @@ function nameJob(head: string[]): {
   company: string;
   location?: string;
 } {
+  if (head.length === 0) return { title: '', company: '' };
   const parts = head.flatMap((line) =>
     partsOf(
       line.replace(LINK, ' | ').replace(/\s+(?:at|@)\s+(?=\p{Lu})/u, ' | '),
@@ -430,20 +432,21 @@ function nameJob(head: string[]): {
       return [before, after];
     }
     // "City Hospital, Pune": an employer and its town.
-    if (!JOB.test(part) && !EMPLOYER.test(after) && after.length < 40) {
+    if (
+      titleScore(part) <= 0 &&
+      !JOB.test(after) &&
+      !EMPLOYER.test(after) &&
+      after.length < 40
+    ) {
       location ??= after;
       return [before];
     }
     return [part];
   });
 
-  const titleAt = pieces
-    .map((text, index) => ({ index, score: titleScore(text) }))
-    .reduce((best, one) => (one.score > best.score ? one : best), {
-      index: pieces.length > 0 ? 0 : -1,
-      score: pieces.length > 0 ? titleScore(pieces[0]) : 0,
-    }).index;
-  const title = pieces[titleAt] ?? '';
+  const scores = pieces.map(titleScore);
+  const titleAt = scores.indexOf(Math.max(...scores));
+  const title = pieces.at(titleAt) ?? '';
   const rest = pieces.filter((_piece, index) => index !== titleAt);
   const isTown = (text: string) =>
     /^(?:remote|hybrid)$/i.test(text) ||
@@ -452,7 +455,7 @@ function nameJob(head: string[]): {
     rest.find((text) => EMPLOYER.test(text)) ??
     rest.find((text) => !isTown(text)) ??
     // "Radio Lagos" names a town, but a job needs an employer first.
-    rest[0] ??
+    rest.at(0) ??
     '';
   location ??= rest.find((text) => text !== company && isTown(text));
   return { title, company, location };

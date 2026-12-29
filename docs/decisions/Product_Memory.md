@@ -22,7 +22,8 @@ This section records what the owner asks for, in their terms. Read it before sta
 | Wanted | State |
 |---|---|
 | **Home shows the real thing, not just a summary.** New job leads they can act on, cold emails that need a look, and what to do next, all on Home. The current cards are the right idea with too little detail. | Not started |
-| **Side panel opens only while the cursor is on it** and stays shut otherwise. It must still work by keyboard and touch. | Not started |
+| **Side panel opens only while the cursor is on it** and stays shut otherwise. It must still work by keyboard and touch. | Done |
+| **The site must look right on every device:** phones, tablets and desktops. Check pages at 320, 375, 768, 1024 and 1280 pixels before merging anything visible. | Ongoing |
 | **Onboarding review.** Go through it as a new user and check it asks the right things. An uploaded resume must be read accurately, with every field in the right place, and measured on real PDF and Word files. | In progress: `docs/progress/ONBOARDING_WORK.md` |
 | **Onboarding answers must visibly help.** Trace every answer to where it is used. Anything that changes nothing for the person is either put to use or not asked. The owner calls this very important. | In progress |
 | **Resume PDF export** from the resume's own LaTeX. | Done |
