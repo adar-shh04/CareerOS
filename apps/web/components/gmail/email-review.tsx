@@ -2,6 +2,7 @@
 
 import type { ConfirmEmailInput, EmailEventRecord } from "@repo/types";
 import { ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 import type { TrackedApplication } from "@/lib/api";
@@ -14,10 +15,13 @@ export function EmailReview({
   emails,
   applications,
   onDone,
+  limit = emails.length,
 }: {
   emails: EmailEventRecord[];
   applications: TrackedApplication[];
   onDone: () => void;
+  /** Show this many, with a link to the rest. */
+  limit?: number;
 }) {
   if (emails.length === 0) return null;
 
@@ -27,10 +31,18 @@ export function EmailReview({
         {emails.length === 1 ? "1 email needs your answer" : `${String(emails.length)} emails need your answer`}
       </h2>
       <ul className="mt-3 divide-y divide-line">
-        {emails.map((email) => (
+        {emails.slice(0, limit).map((email) => (
           <ReviewItem key={email.id} email={email} applications={applications} onDone={onDone} />
         ))}
       </ul>
+      {emails.length > limit && (
+        <Link
+          href="/applications"
+          className="mt-4 inline-block text-sm font-semibold text-brand-deep hover:underline"
+        >
+          See all {emails.length} in Applications
+        </Link>
+      )}
     </section>
   );
 }

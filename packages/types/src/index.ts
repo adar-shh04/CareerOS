@@ -1138,8 +1138,27 @@ export interface ConfirmEmailInput {
 /* ── Home overview ────────────────────────────────────────────────────── */
 
 /** What each area of the console holds and what last happened there. */
+/** A job the person hasn't decided about yet, with enough to decide from. */
+export type JobLead = Pick<
+  JobOpportunity,
+  | "id"
+  | "title"
+  | "company"
+  | "location"
+  | "isRemote"
+  | "needsVisa"
+  | "salaryRange"
+  | "postedAt"
+  | "source"
+  | "sourceUrl"
+  | "matchScore"
+  | "requiredSkills"
+  | "missingSkills"
+>;
+
 export interface WorkspaceOverview {
   profile: {
+    fullName: string;
     updatedAt: string;
     hasIdentity: boolean;
     roles: number;
@@ -1151,7 +1170,15 @@ export interface WorkspaceOverview {
   jobs: {
     total: number;
     saved: number;
-    topMatch: { id: string; title: string; company: string; score: number } | null;
+    /** The best-fitting jobs not yet saved, dismissed or applied to. */
+    leads: JobLead[];
+    /** How many such jobs there are in all, and how many arrived in the last day. */
+    undecided: number;
+    newToday: number;
+    /** Saved jobs with no application yet, newest first. */
+    toApply: { id: string; title: string; company: string }[];
+    /** "off" in the demo; "none" until the person says what to look for. */
+    search: "off" | "none" | "running" | "idle";
     last: { action: "added" | "saved"; title: string; company: string; at: string } | null;
   };
   applications: {

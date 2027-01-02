@@ -1,15 +1,16 @@
-import type { WorkspaceOverview } from "@repo/types";
+import type { EmailEventRecord, WorkspaceOverview } from "@repo/types";
 import { FileText, MessageCircle, Radar, Route, TrendingUp, UserRound } from "lucide-react";
 
-import { FollowUpReminders } from "@/components/dashboard/follow-up-reminders";
-import { NextStep } from "@/components/dashboard/next-step";
 import { PageHeader } from "@/components/ui/page-header";
 import type { TrackedApplication } from "@/lib/api";
 import { ACTIVE_STAGES, STAGE_LABELS } from "@/lib/application-board";
 import { nextAppointment } from "@/lib/email-details";
 
 import { AreaCard } from "./area-card";
-import { getNextStep, getProfileChecklist } from "./next-step";
+import { HomeEmails } from "./home-emails";
+import { JobLeads } from "./job-leads";
+import { getProfileChecklist } from "./profile-checklist";
+import { TaskList } from "./task-list";
 
 const count = (n: number, one: string, many = `${one}s`) => `${String(n)} ${n === 1 ? one : many}`;
 
@@ -17,24 +18,34 @@ interface HomeViewProps {
   firstName: string;
   overview: WorkspaceOverview;
   applications: TrackedApplication[];
+  emails: EmailEventRecord[];
+  serverNow: string;
 }
 
-/** The console home: every area as a card, then what needs attention. */
-export function HomeView({ firstName, overview, applications }: HomeViewProps) {
+/** The console home: what needs the person, jobs to decide on, then every area. */
+export function HomeView({ firstName, overview, applications, emails, serverNow }: HomeViewProps) {
   const { profile, jobs, resumes, coach, insights } = overview;
   const { byStatus, last: lastStage } = overview.applications;
   const { items, completeness } = getProfileChecklist(profile);
   const active = ACTIVE_STAGES.reduce((sum, stage) => sum + byStatus[stage], 0);
   const missing = items.filter((item) => !item.completed);
   const upcoming = nextAppointment(applications);
-  const nextStep = getNextStep(overview, items);
 
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
         title={`Welcome back, ${firstName}`}
-        description="Everything you're working on, and where you left each part."
+        description="What to do next, and where everything stands."
       />
+
+      <HomeEmails emails={emails} applications={applications} />
+
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[2fr_3fr]">
+        <TaskList overview={overview} applications={applications} serverNow={serverNow} />
+        <JobLeads jobs={overview.jobs} />
+      </div>
+
+      <h2 className="-mb-4 text-xl font-medium tracking-tight text-ink">Where everything stands</h2>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <AreaCard
@@ -59,16 +70,18 @@ export function HomeView({ firstName, overview, applications }: HomeViewProps) {
           name="Job Radar"
           icon={Radar}
           headline={
-            jobs.topMatch
-              ? `${String(jobs.topMatch.score)}% match: ${jobs.topMatch.title}`
-              : jobs.total > 0
-                ? count(jobs.total, "job")
+            jobs.total > 0
+              ? `${count(jobs.total, "job")} on your radar`
+              : jobs.search === "running"
+                ? "Searching for jobs"
                 : "Add your first job"
           }
           detail={
             jobs.total > 0
-              ? `${count(jobs.total, "job")} on your radar, ${String(jobs.saved)} saved`
-              : "Paste a description or a link to see how well it fits"
+              ? `${String(jobs.undecided)} to decide on, ${String(jobs.saved)} saved`
+              : jobs.search === "running"
+                ? "They'll appear here in a few minutes"
+                : "Paste a description or a link to see how well it fits"
           }
           last={
             jobs.last && {
@@ -160,11 +173,6 @@ export function HomeView({ firstName, overview, applications }: HomeViewProps) {
           }
           empty={insights.jobsCompared > 0 ? `Compared with ${count(insights.jobsCompared, "job")}` : undefined}
         />
-      </div>
-
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <NextStep {...nextStep} completeness={completeness} items={items} />
-        <FollowUpReminders applications={applications} />
       </div>
     </div>
   );

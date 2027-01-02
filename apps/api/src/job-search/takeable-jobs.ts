@@ -2,6 +2,23 @@ import type { Prisma } from '../generated/prisma/client';
 import { EMAIL_JOB_SOURCE } from '../jobs/job-source';
 import type { SearchWishes } from './suitability';
 
+/** Open jobs the workspace hasn't saved, dismissed or started an application for. */
+export function undecidedJobs(
+  workspaceId: string,
+  now = new Date(),
+): Prisma.JobWhereInput {
+  return {
+    AND: [{ OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }],
+    workspaceStates: {
+      none: {
+        organizationId: workspaceId,
+        OR: [{ isSaved: true }, { isDismissed: true }],
+      },
+    },
+    applications: { none: { organizationId: workspaceId } },
+  };
+}
+
 type Where = Pick<SearchWishes, 'homeCountry' | 'countries' | 'remote'>;
 
 /**

@@ -1,13 +1,40 @@
 import { Injectable } from '@nestjs/common';
-import type { ApplicationStatus, WorkspaceOverview } from '@repo/types';
+import type {
+  ApplicationStatus,
+  JobLead,
+  JobOpportunity,
+  WorkspaceOverview,
+} from '@repo/types';
 import { APPLICATION_STATUSES } from '@repo/types';
 
 import { AiCapabilityService } from '../byok/ai-capability.service';
 import { PrismaService } from '../database/prisma.service';
-import { findWishes } from '../job-search/search-wishes';
-import { takeableJobs } from '../job-search/takeable-jobs';
+import { isDemo } from '../demo/demo-mode';
+import { isSearchRunning } from '../job-search/job-search.service';
+import { toWishes } from '../job-search/search-wishes';
+import { takeableJobs, undecidedJobs } from '../job-search/takeable-jobs';
 import { EMAIL_JOB_SOURCE } from '../jobs/job-source';
 import { JobsService } from '../jobs/jobs.service';
+
+const DAY = 24 * 3_600_000;
+const LEADS = 5;
+const TO_APPLY = 5;
+
+const toLead = (job: JobOpportunity): JobLead => ({
+  id: job.id,
+  title: job.title,
+  company: job.company,
+  location: job.location,
+  isRemote: job.isRemote,
+  needsVisa: job.needsVisa,
+  salaryRange: job.salaryRange,
+  postedAt: job.postedAt,
+  source: job.source,
+  sourceUrl: job.sourceUrl,
+  matchScore: job.matchScore,
+  requiredSkills: job.requiredSkills,
+  missingSkills: job.missingSkills,
+});
 
 /** Newest of several dated entries, ignoring missing ones. */
 function newest<T extends { at: string }>(...entries: (T | null)[]): T | null {
@@ -53,15 +80,20 @@ export class OverviewService {
   async getOverview(workspaceId: string): Promise<WorkspaceOverview> {
     const db = this.prisma.client;
     // Listing first also brings stored match scores up to date for the gap.
-    const topJobs = await this.jobsService.listByWorkspace(workspaceId, {
+    await this.jobsService.listByWorkspace(workspaceId, {
       limit: 1,
       hideDismissed: true,
     });
 
-    const topJob = topJobs.at(0);
-
+    const search = await db.jobSearch.findUnique({
+      where: { organizationId: workspaceId },
+    });
+    const takeable = takeableJobs(workspaceId, search && toWishes(search));
+    const undecided = {
+      AND: [takeable, undecidedJobs(workspaceId)],
+    };
     const visibleJob = {
-      ...takeableJobs(workspaceId, await findWishes(this.prisma, workspaceId)),
+      ...takeable,
       workspaceStates: {
         none: { organizationId: workspaceId, isDismissed: true },
       },
@@ -81,6 +113,10 @@ export class OverviewService {
       matches,
       capability,
       toReview,
+      leads,
+      undecidedCount,
+      newToday,
+      toApply,
     ] = await Promise.all([
       db.masterCareerProfile.findUnique({
         where: { organizationId: workspaceId },
@@ -176,6 +212,27 @@ export class OverviewService {
       db.emailEvent.count({
         where: { organizationId: workspaceId, state: 'review' },
       }),
+      this.jobsService.listByWorkspace(workspaceId, {
+        limit: LEADS,
+        undecidedOnly: true,
+      }),
+      db.job.count({ where: undecided }),
+      db.job.count({
+        where: { ...undecided, createdAt: { gt: new Date(Date.now() - DAY) } },
+      }),
+      db.workspaceJobState.findMany({
+        where: {
+          organizationId: workspaceId,
+          isSaved: true,
+          isDismissed: false,
+          job: { applications: { none: { organizationId: workspaceId } } },
+        },
+        orderBy: { updatedAt: 'desc' },
+        take: TO_APPLY,
+        select: {
+          job: { select: { id: true, title: true, company: true } },
+        },
+      }),
     ]);
 
     const byStatus = Object.fromEntries(
@@ -189,6 +246,7 @@ export class OverviewService {
     return {
       profile: profile
         ? {
+            fullName: profile.fullName,
             updatedAt: profile.updatedAt.toISOString(),
             hasIdentity:
               profile.fullName.trim() !== '' &&
@@ -203,15 +261,17 @@ export class OverviewService {
       jobs: {
         total: totalJobs,
         saved: savedJobs,
-        topMatch:
-          topJob?.matchScore != null
-            ? {
-                id: topJob.id,
-                title: topJob.title,
-                company: topJob.company,
-                score: topJob.matchScore,
-              }
-            : null,
+        leads: leads.map(toLead),
+        undecided: undecidedCount,
+        newToday,
+        toApply: toApply.map(({ job }) => job),
+        search: isDemo()
+          ? 'off'
+          : !search
+            ? 'none'
+            : isSearchRunning(search)
+              ? 'running'
+              : 'idle',
         last: newest(
           lastAdded && {
             action: 'added' as const,

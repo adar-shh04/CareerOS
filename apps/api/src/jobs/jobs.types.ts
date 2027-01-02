@@ -91,6 +91,8 @@ export interface ListJobsQuery {
   savedOnly?: boolean;
   /** Exclude jobs this workspace dismissed. */
   hideDismissed?: boolean;
+  /** Only open jobs this workspace hasn't saved, dismissed or applied to. */
+  undecidedOnly?: boolean;
   limit?: number;
   offset?: number;
 }

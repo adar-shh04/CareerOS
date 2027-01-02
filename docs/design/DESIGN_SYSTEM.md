@@ -15,7 +15,8 @@ glass interface). They are kept for history and are superseded by this one.
 
 The landing page promises "a clearer route". The console delivers on it by always showing
 where each part of a career stands and what to do next. Home is a hub, not a tracker for
-any single thing: one card per area, each with its current state and what last happened
+any single thing. What needs the person comes first (emails, next steps, jobs to decide
+on), each with a button that settles it; then one card per area, each with its current state and what last happened
 there. Paper planes and the dashed route belong to the landing page. Inside the console
 the content leads, and the brand shows through colour, type and shape.
 
