@@ -2,9 +2,9 @@
 
 CareerOS is an open-source, self-hostable platform for managing your career. You describe your experience once. CareerOS uses it to show how well each job fits, build a resume for it, and keep track of every application.
 
-![The CareerOS home page: a card for each area showing its current state and last activity](docs/screenshots/home.png)
+![The CareerOS home page: an email to answer, next steps with dates, and the best jobs to decide on](docs/screenshots/home.png)
 
-Home shows every part of your career at a glance: where each one stands and what you last did there.
+Home starts with what needs you: emails to answer, what to do next, and the best jobs you haven't decided on. Below that, a card for each area shows where it stands.
 
 It is not a job board or a bulk-apply bot. It never applies or sends messages for you, and it works without any AI.
 

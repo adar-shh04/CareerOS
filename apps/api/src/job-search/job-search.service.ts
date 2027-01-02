@@ -62,6 +62,13 @@ type ToAdd = CreateJobInput & {
   fingerprint: string;
 };
 
+export function isSearchRunning(
+  row: Pick<JobSearch, 'runningSince'> | null,
+): boolean {
+  const since = row?.runningSince?.getTime();
+  return since !== undefined && since > Date.now() - STALE_RUN;
+}
+
 @Injectable()
 export class JobSearchService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(JobSearchService.name);
@@ -101,7 +108,7 @@ export class JobSearchService implements OnModuleInit, OnModuleDestroy {
         monthlyLimitUsd: row.monthlyLimitUsd,
       },
       keys: { apify: keys.apify !== null, adzuna: keys.adzuna !== null },
-      running: this.isRunning(row),
+      running: isSearchRunning(row),
       lastRunAt: row?.lastRunAt?.toISOString() ?? null,
       lastReport: (row?.lastReport as JobSearchReport | null) ?? null,
     };
@@ -529,11 +536,6 @@ export class JobSearchService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.client.jobSearch.findUnique({
       where: { organizationId: workspaceId },
     });
-  }
-
-  private isRunning(row: JobSearch | null): boolean {
-    const since = row?.runningSince?.getTime();
-    return since !== undefined && since > Date.now() - STALE_RUN;
   }
 
   /** The workspace's own keys, else the ones whoever runs the server set. */

@@ -1,7 +1,7 @@
 # CareerOS Product Memory
 
-**Version:** 1.3  
-**Last updated:** 2026-12-29  
+**Version:** 1.4  
+**Last updated:** 2027-01-02  
 **Status:** Living document
 
 ## Identity and mission
@@ -21,7 +21,7 @@ This section records what the owner asks for, in their terms. Read it before sta
 
 | Wanted | State |
 |---|---|
-| **Home shows the real thing, not just a summary.** New job leads they can act on, cold emails that need a look, and what to do next, all on Home. The current cards are the right idea with too little detail. | Not started |
+| **Home shows the real thing, not just a summary.** New job leads they can act on, cold emails that need a look, and what to do next, all on Home. The current cards are the right idea with too little detail. | Done, except cold emails, which join it when that feature is built |
 | **Side panel opens only while the cursor is on it** and stays shut otherwise. It must still work by keyboard and touch. | Done |
 | **The site must look right on every device:** phones, tablets and desktops. Check pages at 320, 375, 768, 1024 and 1280 pixels before merging anything visible. | Ongoing |
 | **Onboarding review.** Go through it as a new user and check it asks the right things. An uploaded resume must be read accurately, with every field in the right place, and measured on real PDF and Word files. | Done. 97.5% of fields right on resumes it had never seen; see `docs/guides/resume-reading.md` |
@@ -82,7 +82,8 @@ This section records what the owner asks for, in their terms. Read it before sta
 
 - **One visual identity (decided 2026-12-25):** the landing page is the source of truth. The console, sign-in and onboarding use its colours, type, shapes and buttons. See `docs/design/DESIGN_SYSTEM.md`; earlier design documents are superseded.
 - The product should be professional and fast. Content leads; brand illustration stays on the landing page.
-- **Home is a hub (decided 2026-12-25):** CareerOS is a career platform, not an application tracker. After sign-in, Home shows one card per area with its current state and last activity. Each card opens its area.
+- **Home is a hub (decided 2026-12-25):** CareerOS is a career platform, not an application tracker. After sign-in, Home shows what needs the person, then one card per area with its current state and last activity. Each card opens its area.
+- **Home is for acting (decided 2027-01-02):** emails to answer, next steps and undecided jobs come before the cards, and each can be settled without leaving Home. A job stops being a lead once it is saved, hidden or applied to. A saved job becomes a next step until the person applies. Something nobody has to do, such as adding certifications, is not a next step.
 - **Board order belongs to the user:** application cards can be dragged between and within columns, and that order is stored.
 - Motion answers a user action and respects reduced-motion settings. Avoid decorative motion and dashboard clutter.
 - Explanations are a first-class UI element, not a hidden model artifact.

@@ -15,7 +15,7 @@ import {
 } from '../generated/prisma/client';
 import { findWishes } from '../job-search/search-wishes';
 import type { SearchWishes } from '../job-search/suitability';
-import { takeableJobs } from '../job-search/takeable-jobs';
+import { takeableJobs, undecidedJobs } from '../job-search/takeable-jobs';
 import { EMAIL_JOB_SOURCE } from './job-source';
 import type {
   CreateJobInput,
@@ -272,6 +272,7 @@ export class PrismaJobsRepository {
         },
       });
     }
+    if (query.undecidedOnly) and.push(undecidedJobs(workspaceId));
 
     return this.prisma.client.job.findMany({
       where: and.length > 0 ? { AND: and } : {},
