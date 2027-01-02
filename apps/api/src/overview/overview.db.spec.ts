@@ -135,7 +135,9 @@ describeWithDatabase('Home overview (PostgreSQL)', () => {
 
   it('keeps workspaces apart', async () => {
     const jobs = await jobsOnHome(other);
-    expect(titles(jobs.leads)).toEqual(['Someone else’s']);
+    // Other suites may have left shared jobs behind; only this one's count.
+    const ours = jobs.leads.filter(({ id }) => Object.values(ids).includes(id));
+    expect(titles(ours)).toEqual(['Someone else’s']);
     expect(jobs.toApply).toEqual([]);
   });
 
